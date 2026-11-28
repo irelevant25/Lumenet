@@ -118,12 +118,7 @@ internal static class Program
         ServeUi(app);
         app.MapGet("/api/health", () => new HealthAnswer(AppInfo.Name, AppInfo.Version));
         MapSoundFiles(app);
-
-        // Once a page has 64 KB it has not read yet, SignalR holds every send to all pages until that page
-        // reads: a page that stops reading (a tablet's tab in the background, a frozen browser) held up the
-        // key presses and the playback of every page, for 9 s in a test. Without that limit no send waits for
-        // a page; what a page leaves unread waits for it in memory until it reads or its connection ends.
-        app.MapHub<DeskHub>(DeskHubPath, options => options.TransportMaxBufferSize = 0);
+        app.MapHub<DeskHub>(DeskHubPath);
         return app;
     }
 
@@ -482,6 +477,10 @@ internal static class Program
             // limit of 32 KB would close the connection for a show of a few dozen cues.
             options.MaximumReceiveMessageSize = MaxMessageBytes;
         });
+
+        // No send waits for a page, and a page that takes in nothing for 10 s is let go: a page that stops
+        // reading (a tablet's tab in the background) held up every page before (DeskHubLifetimeManager).
+        services.AddSingleton<HubLifetimeManager<DeskHub>, DeskHubLifetimeManager>();
 
         // SignalR writes an error with a stack trace for every hub call that ends in an
         // exception, also when the hub only refused a mistake of the user. UserErrorFilter

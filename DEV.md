@@ -560,13 +560,15 @@ state as soon as a box answers.
   LUMENET_WRITE_CONTRACT=1`, then the page's build says where the page has to follow. The page keeps
   its own types beside it (with their notes, and fields an older desk program may leave out); where
   they meet the contract, the build checks that they fit.
-* **No page holds up the others:** the hub is mapped without SignalR's limit of 64 KB that a page may leave
-  unread (`TransportMaxBufferSize = 0` in `Program.cs`). With the limit, a page that stopped reading (a
-  tablet's tab in the background, a frozen browser) held every send to all pages until it read again, and
-  with that the key presses of every page and the playback of all of them, for 9 s in a test. Now what a
-  page leaves unread waits for it in memory; a page that neither reads nor sends is let go after SignalR's
-  client timeout (30 s), and connects again by itself with the whole desk once it wakes. `SlowPageTests`
-  keeps it so.
+* **No page holds up the others** (`Api/DeskHubLifetimeManager.cs`): SignalR finishes a send to all pages only
+  when every page has taken it in, and a page may leave 64 KB unread before its sends wait. So a page that
+  stopped reading (a tablet's tab in the background, a frozen browser) held up the key presses of every page
+  and the playback of all of them, for 9 s in a test. The hub's own manager hands a message to every page and
+  returns at once (each page still gets its messages in order), and sends each page a ping every second
+  behind what it has: a page whose ping has waited 10 s (setting `Hub:LetGoAfter`, in seconds) is let go,
+  so what waits for it stays small, also for a page that reads a trickle and falls ever further behind. It
+  connects again by itself with the whole desk once it reads. (A page that read nothing at all was closed by
+  the server itself after about 9 s in the tests.) `SlowPageTests` keeps both.
 * **Universes:** a project has 1 to 8 (`Desk.Universes`, project file version 5: `universes`); the channels
   are numbered on through them inside, 1 to 4096, and the arrays are made for 4096 once. The user never
   sees that number: the page and the desk's messages write a channel 1 to 512 in its universe, "113 (U2)"
@@ -1162,7 +1164,7 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (964 tests: a page that stops reading holding up no other page; the console (its checks, its list of groups, a clock's units, the desk that keeps
+`dotnet test backend/DmxBox.sln` (965 tests: a page that stops reading holding up no other page, and let go; the console (its checks, its list of groups, a clock's units, the desk that keeps
 it, its clocks with the clock set by hand, a project file of version 12 with lights and groups by their places,
 the hub and undo, the consoles of examples 6 and 11, example 11 played from its console alone, and its shortcuts file; its faders
 for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
@@ -1454,12 +1456,15 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
-* **A page that stops reading (2026-11-29):** the backend's 964 tests pass. On a test copy of the desk (port
+* **A page that stops reading (2026-11-29):** the backend's 965 tests pass. On a test copy of the desk (port
   5081) with example 11 and an effect running, one client stopped reading its connection: before the change
   another client's call waited 9.2 s and the playback stood still meanwhile; after it every call took 0 to
-  2 ms and the playback kept its 30 updates a second for 45 s, while the desk's memory grew by about 18 MB
-  and the silent client was let go within 43 s. `SlowPageTests` fails without the change (a call waits
-  past the test client's 5 s) and passes with it in under a second.
+  2 ms and the playback kept its 30 updates a second for 45 s. The first change (no limit of what a page
+  leaves unread) let a page that keeps its connection alive without reading make the desk hold ever more;
+  a review of it found that, and the hub's own manager took its place the same day. With it the silent
+  client was gone after about 10 s, and with a new one every 15 s the desk's memory stayed at 70 MB from
+  the first 45 s on. `SlowPageTests` fails without the manager (a call waits past the test client's 5 s)
+  and passes with it.
 * **The console (2026-11-28):** the backend's 963 tests and the page's 353 pass, with lint and the build. Seen
   in a browser on a test copy of the desk (port 5081) with example 6 and its console: at 1600 by 1000 and
   1920 by 1080, laid out with Edit, as a tablet of 1180 by 820 (no scrolling) and as a phone of 400 pixels

@@ -560,6 +560,13 @@ state as soon as a box answers.
   LUMENET_WRITE_CONTRACT=1`, then the page's build says where the page has to follow. The page keeps
   its own types beside it (with their notes, and fields an older desk program may leave out); where
   they meet the contract, the build checks that they fit.
+* **No page holds up the others:** the hub is mapped without SignalR's limit of 64 KB that a page may leave
+  unread (`TransportMaxBufferSize = 0` in `Program.cs`). With the limit, a page that stopped reading (a
+  tablet's tab in the background, a frozen browser) held every send to all pages until it read again, and
+  with that the key presses of every page and the playback of all of them, for 9 s in a test. Now what a
+  page leaves unread waits for it in memory; a page that neither reads nor sends is let go after SignalR's
+  client timeout (30 s), and connects again by itself with the whole desk once it wakes. `SlowPageTests`
+  keeps it so.
 * **Universes:** a project has 1 to 8 (`Desk.Universes`, project file version 5: `universes`); the channels
   are numbered on through them inside, 1 to 4096, and the arrays are made for 4096 once. The user never
   sees that number: the page and the desk's messages write a channel 1 to 512 in its universe, "113 (U2)"
@@ -1155,7 +1162,7 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (963 tests: the console (its checks, its list of groups, a clock's units, the desk that keeps
+`dotnet test backend/DmxBox.sln` (964 tests: a page that stops reading holding up no other page; the console (its checks, its list of groups, a clock's units, the desk that keeps
 it, its clocks with the clock set by hand, a project file of version 12 with lights and groups by their places,
 the hub and undo, the consoles of examples 6 and 11, example 11 played from its console alone, and its shortcuts file; its faders
 for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
@@ -1447,6 +1454,12 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **A page that stops reading (2026-11-29):** the backend's 964 tests pass. On a test copy of the desk (port
+  5081) with example 11 and an effect running, one client stopped reading its connection: before the change
+  another client's call waited 9.2 s and the playback stood still meanwhile; after it every call took 0 to
+  2 ms and the playback kept its 30 updates a second for 45 s, while the desk's memory grew by about 18 MB
+  and the silent client was let go within 43 s. `SlowPageTests` fails without the change (a call waits
+  past the test client's 5 s) and passes with it in under a second.
 * **The console (2026-11-28):** the backend's 963 tests and the page's 353 pass, with lint and the build. Seen
   in a browser on a test copy of the desk (port 5081) with example 6 and its console: at 1600 by 1000 and
   1920 by 1080, laid out with Edit, as a tablet of 1180 by 820 (no scrolling) and as a phone of 400 pixels
@@ -1467,9 +1480,8 @@ receivers listen at 5568 and the desk sends from a port of its own.
   scene down. Then the page Motions: each of its eight movements moved the heads around its own center, the
   two new colors turned the wheels, Roll stepped through the slots and Flip between red and blue; in a
   browser one movement and one color stayed on at a time, a color effect took the place of a color and the
-  other way round. Found on the way, not changed: a page that stops reading its connection (the headless
-  browser here; a tablet's tab in the background could) holds up every call that tells all pages, about
-  8 s, until the desk drops it. Not tried yet: a real tablet with several fingers at once, and
+  other way round. Found on the way: a page that stopped reading its connection (the headless browser
+  here) held up every call that tells all pages, for seconds; fixed the next day (see above). Not tried yet: a real tablet with several fingers at once, and
   console keys on a real MIDI controller (the page's tests press them as a key of a controller reaches it).
 * **DMX IN of dmxbox 4 (2026-11-28):** a socket of its own beside DMX OUT (a male XLR on J8), its receiver on
   the isolated side of DMX OUT. The board grew to 86 × 82 mm; ERC and DRC (with the nets of the schematic) have

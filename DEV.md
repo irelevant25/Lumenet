@@ -47,14 +47,14 @@ firmware (`firmware/pic32`). The first box 1, on a perfboard, is still played by
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 2's DMX line. |
 | `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 1 on its perfboard) and of dmxbox 2 (`pic32/`, its perfboard design). |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lumenet desk, `Lumenet.exe` (`backend/Lumenet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
-| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of other desks). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
+| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of other desks). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
 | `frontend/` | Angular: the page of the Lumenet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
 | `run.cmd` | Starts the Lumenet desk: backend and frontend together. |
 | `sim.cmd` | Starts a simulated device, as if it were plugged in: a dmxbox, an Art-Net node, an sACN receiver, an Enttec DMX USB Pro, or a MIDI controller with its page in the browser. |
 | `publish.cmd` | Makes `Lumenet.exe`, the whole desk in one file. |
 | `.github/` | The workflow that makes `Lumenet.exe` after every push to `main` and puts it on the Releases page. |
-| `examples/` | The example projects of the desk, which its Load window lists, and an example show file of a theatre console, to import. |
+| `examples/` | The example projects of the desk, which its Load window lists, and an example show file of a theatre console, to import; in `shortcuts/` shortcuts for the console of an example, a file of Export with the Keyboard part only (made from the example, so its keys name buttons of the example's console). |
 | `docs/` | The screenshots of the README and the manual. |
 | `boxes/` | The four boxes, a folder each ([its README](boxes/README.md)), with `datasheets/` of their parts, `scripts/` (the code the boxes' scripts share: schematic, board, routing, checks, JLCPCB files, drawings, cases, pictures) and `archive/` (the designs with an Ethernet port). |
 | `boxes/box4/` | dmxbox 4: the KiCad project (`dmxbox4.*`, its own footprints in `dmxbox4.pretty`), its drawings as PDF, `jlcpcb/` (what JLCPCB needs to make and fit the board), `case_print/` (the case printed in PETG: STL for the printer), `case/` (the aluminium case with its holes, for JLCMC, instead), `3d/` (Blender model and pictures), [BOM.md](boxes/box4/BOM.md) (ordering and putting it together), `firmware/` (its `box.h`, the SDK's board file, `build.cmd` and `flash.cmd`), and `scripts/`, which make the board, the drawings, the pictures and the cases from `circuit.py`. |
@@ -686,6 +686,30 @@ state as soon as a box answers.
   to the pages listed in `Server:AllowedOrigins`, plus the page the backend hands out itself. With `Urls` set
   to `http://localhost:5080` the desk stays on this PC for good.
 
+### The console
+
+The Console view's pages of controls are a part of the project, like the stage plan: the desk program keeps
+them (`VirtualConsole/ConsolePlan.cs`, `Core/Desk.Console.cs`) and checks them whole (the grid of 16 by 10
+squares, no control over another, numbers unique in the console, what each kind may drive), and the page
+sends them whole (`SetConsole`, one step of the history for changes in quick succession, as while a control is
+dragged). In a project file they are "console" (version 12); a light or a group is named by its place in the
+plan's lists, as in the steps. The groups of buttons are a list of the plan (`Groups`: those made in the
+Groups window, then every group a control names), so that a group can be made before a button is in it. What the controls do is the page's (`desk/store/desk-store-console.ts`): a
+button switches the desk's own memory fader, channel, group, effect or sound as their keys do, so its lamp is
+the desk's state and needs no state of its own; a group of buttons switches the others off; a flash and a solo
+hold while the button is held, a solo through `HoldSolo` as SOLO UP does. The clocks are the one thing that
+runs: when each was started is the desk program's (`StartConsoleClock`, `StartConsoleClocks` for a group,
+`ConsoleClocksChanged` with how long ago), so every device counts the same. A button is the key console.12 and
+a key of a matrix console.12.2.3 for `actionWithId` (desk-actions.ts), so shortcuts, MIDI and OSC press them
+through the page like any key, and `momentary` makes a shortcut or a MIDI key hold a button that flashes. A
+fader of the console is fader.console.12.3 for MIDI and OSC (`ControlTarget`, `FaderKind.Console`): the desk
+program looks it up in the console (`IMidiDesk.ConsoleFader`) and moves a fader of the desk itself, with
+pickup and motors as for its own; one of a group of lights, a light or a pad only the page can move, so
+`MidiPageFaders` sends it to the page that presses the keys (`MidiFader`), which says where those faders
+stand (`ReportMidiFaders`, as the lamps). The
+view (`console/`) fits the grid into the height the window has under it, measured, so that a tablet in the
+mobile layout does not scroll; on a phone the squares keep 46 pixels and the grid scrolls sideways.
+
 ### Effects
 
 An effect is no list of steps: the desk program works it out anew for every frame, from its shape and the
@@ -707,7 +731,8 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   wins, as before. Then the intensity, color and pixel effects (`EffectFrame.PutLight`): each light is read
   once from that output (`LightState`: its dimmers, or else the strongest color of each cell, as its
   brightness, and its colors as shares), changed, and written back once. Then solo, the limits, the master
-  and Black out, on light only. Then the attributes, the latest taking precedence, and on them the
+  and Black out, on light only. Then the attributes, the latest taking precedence for each part of a
+  light on its own (where it points, its color wheel, the rest: `PlanRoles.AttributePartsOf`), and on them the
   movement effects (`PutAttributes`): pan and tilt from where the head points, in 16 bits where its kind
   has fine channels. An intensity effect opens the closed shutter of a head from a library; a color effect
   turns a color wheel to its nearest slot. A color effect lights a light the rest leaves dark (under 16 of
@@ -1019,6 +1044,7 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
   | `fader.effect-speed.N` | its live speed | 0.5 to 600 BPM, by octaves |
   | `fader.effect-size.N`, `fader.effect-spread.N` | its live size and spread | 0 to 100 % |
   | `fader.slot.channel.K`, `fader.slot.memory.K`, `fader.slot.effect.K` | the Kth fader of the page shown | as above |
+  | `fader.console.N.P` | fader P of the console's control N (a knob: 1; a pad: 1 pan, 2 tilt) | as the fader it moves; a group or a light its intensity, a pad 0 to 1 across |
 
 * **Messages:** Note On and Off, Control Change (absolute; a pair N and N + 32 for 14 bits, the coarse one
   clearing the fine half; relative in three kinds: 1 up and 127 down, 65 up and 63 down, 1 up and 65 down,
@@ -1036,12 +1062,13 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
   `midi.json.bad`, and the desk starts without one. Export puts the devices and mappings into its file as
   `midi`.
 * **The hub:** `GetMidi`, `SetMidiDevice`, `SetMidiMappings`, `LearnMidi`, `UseMidiPreset`, `GetMidiSetup`,
-  `SetMidiSetup` and `WatchMidi` only from the PC, `ClaimMidi`, `ReportMidiLamps` and `ReportMidiPages`; to the
-  pages `MidiChanged`, `MidiMessages`, `MidiKey` and `MidiRole`.
+  `SetMidiSetup` and `WatchMidi` only from the PC, `ClaimMidi`, `ReportMidiLamps`, `ReportMidiFaders` and
+  `ReportMidiPages`; to the pages `MidiChanged`, `MidiMessages`, `MidiKey`, `MidiFader` and `MidiRole`.
 * **The page:** `desk/midi.ts` (the types), `desk/desk-midi.ts` (the state, the keys it presses, the lamps and
-  pages it tells), `desk/action-lamps.ts`, `desk/midi-targets.ts` (the list of the MIDI view, loaded only with
-  it), and the components `midi-view` (the view, route `/midi`, after Notes), `midi-devices`, `midi-monitor`
-  and `midi-targets`. **Listen** of the MIDI view is the Keyboard tab's (`Keyboard.listen('midi')`): its
+  pages it tells), `desk/action-lamps.ts`, `desk/midi-targets.ts` (the list of the MIDI tab, loaded only with
+  it), and the components `midi-view` (the MIDI tab of Settings, `/settings#midi`; a view of its own, `/midi`,
+  until 2026-11-28, and that address opens the tab now), `midi-devices`, `midi-monitor` and `midi-targets`.
+  **Listen** of the MIDI tab is the Keyboard tab's (`Keyboard.listen('midi')`): its
   pick goes to `Keyboard.midiPicked`, which the list shows (marked, the focus on Learn) and nothing more.
   Listening for MIDI a fader can be picked too: a fader of the desk says its target as `data-fader`
   ("fader.channel.12", on the strips, the master, the rate, the speed of a sequence, the live faders of an
@@ -1077,7 +1104,7 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
   others are listed as refused. `MidiState.Osc` (`OscView`: on, port, off/listening/failed, the problem)
   goes to the pages with the MIDI; the hub's `SetOsc(on, port)` works only on the PC. `--Osc:Bind=127.0.0.1`
   keeps a test desk on the loopback (the tests' server has it).
-* **The page:** `osc-panel` on the MIDI view (the switch, the port, what it does, where to send), the
+* **The page:** `osc-panel` on the MIDI tab of Settings (the switch, the port, what it does, where to send), the
   addresses in `midi-targets` while OSC listens (`oscAddress`), and `isKnownTarget` for the list.
 * Nothing goes back over OSC yet (no feedback to TouchOSC).
 * Windows may hold the first packet of a new flow (a sender and this port) back for a moment while its
@@ -1128,11 +1155,14 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (928 tests: the client, also against the simulator with two outputs, RDM
+`dotnet test backend/DmxBox.sln` (963 tests: the console (its checks, its list of groups, a clock's units, the desk that keeps
+it, its clocks with the clock set by hand, a project file of version 12 with lights and groups by their places,
+the hub and undo, the consoles of examples 6 and 11, example 11 played from its console alone, and its shortcuts file; its faders
+for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
 through the client (the lights the simulator finds, GET and SET, refusals, a light that is not there, answers
 that come later over a line that loses packets) and through the hub with a simulated dmxbox 4, the
 desk, solo, sequences and the stack with a clock the tests set by hand, the rate and its tempo, undo and the autosave, the
-stage plan and its picture, fixtures, their attributes, their steps and their notes, the notes, the
+stage plan and its picture, fixtures, their attributes (a position and a color from two memories together), their steps and their notes, the notes, the
 universes, project files with Export and Import, the examples, the import of show files, the links to the
 boxes and their wiring with the blackout button, the hub, LAN with a pretend PC and a pretend phone, the
 crossfades of sequences and the stack, steps of the stack and of sequences that add and releases, at random
@@ -1166,12 +1196,17 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (329 tests of the page; the RDM tab (the lights read one after the other, address,
+`npm test -- --watch=false` (353 tests of the page; the Console view (a first page laid out, a group of
+buttons with its clock, a flash held by a finger, a MIDI key and a shortcut, a matrix, a slider and a clock,
+moving and setting up a control while laid out, a matrix of moving heads with a color wheel and its key
+pressed again, a light switched off with its shutter closed, a key of the desk chosen, Del of a page that asks,
+the groups with + and the Groups window, Learn and Shortcut in a control's settings, a fader of a group moved
+by MIDI) and its grid, scales, colors and groups; the RDM tab (the lights read one after the other, address,
 mode and name changed, a refusal, Identify switched off when the tab is left, a box without RDM, Search, a page
 not connected yet); the tabs of Settings with the address and the arrow keys, the
 Backup tab (the folder of Google Drive, Back up now, a Save that backs up), the About tab (the question before
 an update, its steps, a GitHub that does not answer), Export as one ZIP and Import that lists the parts of a
-file; OSC on the MIDI view with its addresses; the window of a cue's moment, Learn, the moments in
+file; OSC on the MIDI tab with its addresses; the window of a cue's moment, Learn, the moments in
 the cards and on the cue sheet, the cue sheet itself, the setups of the first start and the usual shortcuts
 with their reset; for the sounds the SOUND section with LISTEN and its
 volume in decibels (-20 dB at first), every sound in one color, the row on Main with
@@ -1188,10 +1223,11 @@ keys of a controller pressed as shortcuts with their locks and holds, the keys o
 and pages told, the panel, Listen, and Export and Import; for sequences Add, Release and Effect in the table,
 the releases following their steps, and the steps that are on; the Mute box of a cue, the time under the
 pointer on the wave, what of the sound editor works while the stack is live, and no output added
-twice). `npm run lint` checks the page with ESLint:
+twice; a moving head whose position, color wheel and the rest come each from the fader that took it last,
+as the desk program does it). `npm run lint` checks the page with ESLint:
 the rules of angular-eslint, the accessibility of the templates among them (`frontend/eslint.config.js`).
 The release workflow lints the page and runs the tests of the page, the desk program and the firmware
-(`firmware	estuild.cmd`) before it makes Lumenet.exe.
+(`firmware\test\build.cmd`) before it makes Lumenet.exe.
 
 On Windows the first packets of a new UDP flow (a socket and a receiver) can be held back for a moment while
 the firewall looks at the flow, and what follows meanwhile is dropped. The tests of the network outputs
@@ -1411,6 +1447,30 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The console (2026-11-28):** the backend's 963 tests and the page's 353 pass, with lint and the build. Seen
+  in a browser on a test copy of the desk (port 5081) with example 6 and its console: at 1600 by 1000 and
+  1920 by 1080, laid out with Edit, as a tablet of 1180 by 820 (no scrolling) and as a phone of 400 pixels
+  (squares of 46 pixels, scrolling sideways). Example 11, a concert played from the console alone, was made on
+  that copy (SetConsole took its four pages whole), and its pages and stage plan seen there at 1920 by 1080,
+  as a tablet and as a phone. Then the second round, seen on the same copy: Clear and Groups above the page,
+  the Groups window, a button's and a slider's settings with MIDI and shortcuts, and the MIDI tab of Settings;
+  then clocks in hours, minutes and seconds, BPM and dB over their numbers (the General section 68.56 pixels
+  wide at 99 and at 128 BPM), and the scale of the faders in decibels, upright and lying. Then latest
+  takes precedence by parts, read as Art-Net on loopback from that copy with example 11: Singer, White and
+  the dimmer up gave every head the singer's pan and tilt, the wheel on white, the shutter open and full, and
+  so did the other order (dimmer, Audience, Red, then Singer kept red); the shortcuts file came in through
+  Import with Keyboard ticked (the 13 usual shortcuts kept), and 3, Shift+Q and Shift+S played look 3, Singer
+  and Red. Then the page Moods of example 11, read the same way: each of its 12 scenes gave its mood's
+  color wheel, the shutter open and the dimmer, the heads swaying on the singer (slow), circling around
+  Crossed (medium) or drawing eights over the audience (fast), and the backs and bars from a quarter up to
+  full (a breath from half, a wave, a beat); Party's colors ran over the PARs, and a look of Busk took the
+  scene down. Then the page Motions: each of its eight movements moved the heads around its own center, the
+  two new colors turned the wheels, Roll stepped through the slots and Flip between red and blue; in a
+  browser one movement and one color stayed on at a time, a color effect took the place of a color and the
+  other way round. Found on the way, not changed: a page that stops reading its connection (the headless
+  browser here; a tablet's tab in the background could) holds up every call that tells all pages, about
+  8 s, until the desk drops it. Not tried yet: a real tablet with several fingers at once, and
+  console keys on a real MIDI controller (the page's tests press them as a key of a controller reaches it).
 * **DMX IN of dmxbox 4 (2026-11-28):** a socket of its own beside DMX OUT (a male XLR on J8), its receiver on
   the isolated side of DMX OUT. The board grew to 86 × 82 mm; ERC and DRC (with the nets of the schematic) have
   nothing to report, FreeRouting routed it at the first attempt, and every part JLCPCB fits was in stock. The

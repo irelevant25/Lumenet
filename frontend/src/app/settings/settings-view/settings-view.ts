@@ -1,6 +1,7 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MidiView } from '../../midi/midi-view/midi-view';
 import { OutputsPanel } from '../../outputs/outputs-panel/outputs-panel';
 import { RdmPanel } from '../../rdm/rdm-panel/rdm-panel';
 import { SoundOutputPanel } from '../../sounds/sound-output/sound-output';
@@ -24,8 +25,10 @@ import { ViewsPanel } from '../views-panel/views-panel';
  * - Sound: the device of the sounds, its outputs, listening, the Soundcraft mixer (sound-output).
  * - Colors: the colors of the keys (key-colors-panel).
  * - Keyboard: the shortcuts (keyboard-panel).
+ * - MIDI: the MIDI controllers of the PC, what their controls do, and OSC (midi-view; a view of its
+ *   own until 2026-11-28, whose address /midi opens this tab now).
  * - Outputs: the dmxboxes, Art-Net nodes, sACN and DMX USB interfaces of the project
- *   (outputs-panel). The MIDI controllers and OSC have a view of their own (midi-view).
+ *   (outputs-panel).
  * - RDM: the lights with RDM on the DMX lines of the boxes, their addresses, modes and names
  *   (rdm-panel).
  * - Backup: a copy of everything in a folder, one that Google Drive or another cloud syncs
@@ -43,6 +46,7 @@ import { ViewsPanel } from '../views-panel/views-panel';
     KeyboardPanel,
     LanPanel,
     MainViewPanel,
+    MidiView,
     OutputsPanel,
     RdmPanel,
     SoundOutputPanel,

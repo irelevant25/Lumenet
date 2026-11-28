@@ -60,6 +60,11 @@ export class DeskMidi {
   private readonly sent = new Map<string, string>();
   private readonly waiting = new Map<string, MidiLamp>();
   private lampTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Where the faders of the console that this page moves stand, as the desk program has it; and those that wait to go.
+  private readonly sentFaders = new Map<string, number>();
+  private readonly waitingFaders = new Map<string, number>();
+  private faderTimer: ReturnType<typeof setTimeout> | null = null;
   private claimedAt = Number.NEGATIVE_INFINITY;
   private started = false;
 
@@ -70,9 +75,14 @@ export class DeskMidi {
       this.lines.update((kept) => [...kept, ...lines].slice(-KEPT_LINES)),
     );
     connection.on('MidiKey', (key, down) => this.keyboard.midiKey(key, down));
+    connection.on('MidiFader', (fader, position) =>
+      this.store.moveConsoleFaderNamed(fader, position),
+    );
     connection.on('MidiRole', (role) => {
       this.sent.clear();
       this.waiting.clear();
+      this.sentFaders.clear();
+      this.waitingFaders.clear();
       this.keys.set(role.keys ?? []);
       this.controls.set(role.controls);
     });
@@ -87,6 +97,14 @@ export class DeskMidi {
         ...actionLamp(key, this.store, path),
       }));
       untracked(() => this.sendLamps(lamps));
+    });
+
+    // While this page presses the keys: where the faders of the console stand that it moves itself
+    // (a group, a light, a pad), for the pickup and the motors of the controllers.
+    effect(() => {
+      if (!this.controls()) return;
+      const positions = this.store.consolePageFaders();
+      untracked(() => this.sendFaders(positions));
     });
 
     // While this page presses the keys: the pages of faders it shows, for the slots.
@@ -124,6 +142,7 @@ export class DeskMidi {
       document.removeEventListener('pointerdown', used, true);
       document.removeEventListener('keydown', used, true);
       if (this.lampTimer !== null) clearTimeout(this.lampTimer);
+      if (this.faderTimer !== null) clearTimeout(this.faderTimer);
     });
 
     if (this.connection.online()) void this.connected();
@@ -222,6 +241,22 @@ export class DeskMidi {
       const changed = [...this.waiting.values()];
       this.waiting.clear();
       if (changed.length > 0 && this.controls()) this.connection.send('ReportMidiLamps', changed);
+    }, LAMPS_EVERY_MS);
+  }
+
+  // The faders of the console that moved since the desk program last heard of them, a moment later, together.
+  private sendFaders(positions: ReadonlyMap<string, number>): void {
+    for (const [fader, position] of positions) {
+      if (this.sentFaders.get(fader) === position) continue;
+      this.sentFaders.set(fader, position);
+      this.waitingFaders.set(fader, position);
+    }
+    if (this.waitingFaders.size === 0 || this.faderTimer !== null) return;
+    this.faderTimer = setTimeout(() => {
+      this.faderTimer = null;
+      const changed = [...this.waitingFaders].map(([fader, position]) => ({ fader, position }));
+      this.waitingFaders.clear();
+      if (changed.length > 0 && this.controls()) this.connection.send('ReportMidiFaders', changed);
     }, LAMPS_EVERY_MS);
   }
 }

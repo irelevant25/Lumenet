@@ -84,6 +84,16 @@ internal partial class DeskHub
         _midi.ReportLamps(Context.ConnectionId, lamps);
     }
 
+    /// <summary>
+    /// The page that presses the keys of the controllers tells where the faders of the console stand
+    /// that it moves (a group of lights, a light, a pad): for the pickup and the motors.
+    /// </summary>
+    /// <param name="faders">The faders that changed, or all of them.</param>
+    public void ReportMidiFaders(MidiFaderPosition[] faders)
+    {
+        _midi.ReportFaders(Context.ConnectionId, faders);
+    }
+
     /// <summary>The page that presses the keys of the controllers tells which pages of faders it shows: the slots follow.</summary>
     /// <param name="pages">The pages.</param>
     public void ReportMidiPages(MidiPages pages)

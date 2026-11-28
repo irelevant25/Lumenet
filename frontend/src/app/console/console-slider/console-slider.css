@@ -1,0 +1,97 @@
+/* Faders that stand side by side, each with its value above and its name below; lying, one under the
+   other, each with its name at the left and its value at the right. */
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.title {
+  grid-row: 1;
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: 11px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* the faders take the rest, also without a title over them */
+.strips {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--faders), minmax(0, 1fr));
+  gap: var(--strip-gap);
+  min-height: 0;
+}
+
+.strip {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+}
+
+lm-fader {
+  width: 100%;
+  height: 100%;
+}
+
+.value,
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(9px, var(--square) * 0.17, 13px);
+  font-stretch: 87.5%;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  color: var(--legend);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  color: var(--legend-dim);
+  text-transform: uppercase;
+}
+
+:host(.lying) .strips {
+  grid-template-columns: none;
+  grid-template-rows: repeat(var(--faders), minmax(0, 1fr));
+}
+
+:host(.lying) .strip {
+  grid-template-columns: minmax(0, 0.28fr) minmax(0, 1fr) auto;
+  grid-template-rows: none;
+  align-items: center;
+}
+
+:host(.lying) .value {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+:host(.lying) lm-fader {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+:host(.lying) .name {
+  grid-column: 1;
+  grid-row: 1;
+  text-align: left;
+}

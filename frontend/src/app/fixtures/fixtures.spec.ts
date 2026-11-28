@@ -125,7 +125,14 @@ describe('the lights of the plan as fixtures', () => {
     expect(roles.attribute.slice(0, 6)).toEqual([true, true, true, true, true, false]);
     expect(roles.attribute[9]).toBe(false); // a hazer gives "light", as every channel did before
     expect(roles.attribute.slice(19, 24)).toEqual([false, false, false, false, true]); // the strobe of a par
-    expect(roles.attributeLights.map((item) => item.attributes)).toEqual([[0, 1, 2, 3, 4], [23]]);
+    // in parts: where the first points (its fine channel with it), the rest of it, the par's strobe
+    expect(roles.attributeParts).toEqual([[0, 1, 2], [3, 4], [23]]);
+  });
+
+  it('of the library have their color wheel as a part of its own, and know what a step of them gives', () => {
+    const roles = rolesOf({ ...EMPTY_STAGE, types: [SPOT], lights: [light('PFTXSD', { type: 1 })] });
+    expect(roles.attributeParts).toEqual([[0, 1, 2], [3], [4]]);
+    expect(roles.stepAttributes.get(1)).toEqual({ shutters: [4], wheels: [3] });
   });
 
   it('are held to their limits as the desk program holds them', () => {

@@ -7,7 +7,7 @@ namespace DmxBox.Server.Osc;
 /// OSC from other programs (QLab, TouchOSC, a show controller): while it is on, the desk listens on a
 /// UDP port, and each message works the key or fader its address names (<see cref="OscInput"/>), as a
 /// control of a MIDI controller does: the keys through the page on the PC used last, the faders in
-/// the desk itself. The messages go into the MIDI view's list of incoming messages.
+/// the desk itself. The messages go into the list of incoming messages of Settings, MIDI.
 /// <list type="bullet">
 /// <item>A message from this PC always counts; one from another device only while LAN is on, as the
 /// pages of phones and tablets. One that does not count is listed as refused.</item>

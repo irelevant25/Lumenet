@@ -1,0 +1,74 @@
+@if (page(); as page) {
+  <h3>Page {{ index() + 1 }}</h3>
+  <label for="console-page-name">Name</label>
+  <input
+    id="console-page-name"
+    type="text"
+    [maxLength]="maxLabel"
+    [value]="page.name"
+    [placeholder]="'Page ' + (index() + 1)"
+    (input)="onName($event)"
+  />
+  <div class="keys">
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      aria-label="Move the page to the left"
+      [disabled]="index() === 0"
+      (click)="moved.emit(-1)"
+    >
+      ←
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      aria-label="Move the page to the right"
+      [disabled]="index() >= pages() - 1"
+      (click)="moved.emit(1)"
+    >
+      →
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="delete"
+      title="Takes the page away with its controls (Undo brings it back)"
+      (click)="removed.emit()"
+    >
+      Del
+    </button>
+  </div>
+
+  <h3>Add</h3>
+  <div class="kinds">
+    @for (kind of kinds; track kind.name; let i = $index) {
+      <button lmLamp type="button" tone="system" class="kind" (click)="added.emit(i)">
+        {{ kind.name }}
+      </button>
+    }
+  </div>
+  @if (message()) {
+    <p class="message" role="status">{{ message() }}</p>
+  }
+  <p class="hint">
+    A new control comes to the first place with room. Drag a control to move it, its corner to make
+    it bigger or smaller; a click shows its settings.
+  </p>
+}
+<button
+  lmLamp
+  type="button"
+  tone="system"
+  class="wide"
+  [disabled]="pages() >= maxPages"
+  (click)="pageAdded.emit()"
+>
+  + Page
+</button>
+@if (!page()) {
+  <p class="hint">
+    A page is a grid of 16 by 10 squares. Pages along the top: one for each song, for example.
+  </p>
+}

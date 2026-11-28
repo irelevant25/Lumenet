@@ -25,7 +25,7 @@ The first time the page opens on a device (the PC, a phone, a tablet), it asks w
 |---|---|---|
 | **Theatre**: light and sound in one stack of cues, played with GO | Main, Stack, Stage, Sounds | sounds |
 | **Theatre with moving lights**: the same, with fixtures, effects, memories and sequences | all but Notes and MIDI | effects, sounds |
-| **Concert**: lights played live to the music | Main, Sequences, Stage, Fixtures, Effects, MIDI | effects |
+| **Concert**: lights played live to the music | Main, Console, Sequences, Stage, Fixtures, Effects | effects |
 | **Everything** | all but Notes | effects, sounds |
 
 Settings is always there too, and Notes is in none of them: Settings shows it with a tick, for a show whose
@@ -66,8 +66,8 @@ page and the examples are inside it, and so is .NET. Every release on the [Relea
 
 ## What is on the page
 
-The top bar has a link for each view: **Main**, **Memories**, **Sequences**, **Stack**, **Stage**, **Fixtures**,
-**Effects**, **Sounds**, **MIDI** and **Settings**, and **Notes** once Settings shows it (in this order until Settings gives them another). Main is the desk itself. Memories shows what is stored, and changes it with a double click. Sequences, Effects and Stack
+The top bar has a link for each view: **Main**, **Console**, **Memories**, **Sequences**, **Stack**, **Stage**, **Fixtures**,
+**Effects**, **Sounds** and **Settings**, and **Notes** once Settings shows it (in this order until Settings gives them another). Main is the desk itself. Console has the controls you lay out for playing a show live (see [The console](#the-console)). Memories shows what is stored, and changes it with a double click. Sequences, Effects and Stack
 are for the things that run by themselves (see below), Stage shows the lights of the rig in their colors,
 Fixtures plays them as fixtures, Notes holds the instructions for the show, MIDI sets up the MIDI controllers
 of the PC (see [MIDI controllers](#midi-controllers)), Settings is
@@ -158,7 +158,8 @@ the top, one line each.
   of a sequence keep their proportions (on average a step, its fade and its wait, lasts one beat), and its
   own speed counts the steps of a beat: ×2 takes two steps per beat, ×0.5 one every two beats. The fader
   under the key sets the tempo, from 30 BPM at the bottom to 300 at the top in whole beats, with a line at
-  120; the tempo stands on top of the fader (120 BPM), and a double click puts it back to 120. While Rate is
+  120; the tempo stands on top of the fader (BPM over 120, so that a third digit does not widen the column;
+  in one line on a phone), and a double click puts it back to 120. While Rate is
   dark the fader is dim; it can still be set, for the next time. A sequence goes on from where it is when
   the tempo changes. Like the master fader, the tempo is not saved with the project, and the other pages see
   it at once.
@@ -311,7 +312,8 @@ the top, one line each.
   dimmed. The note belongs to the fixture (a group has its own too) and is saved with the stage plan; the
   name on the Stage view stays as it is. The fader moves its dimmer; a light without one, such as an
   RGB bar, keeps the mix of its colors, and comes up from dark in the color it had last (white at first); a
-  moving head opens its shutter when it comes up. **Groups** stand under the fixtures, each with a fader that
+  moving head opens its shutter when it comes up, and closes it again at zero (unless a look gives the
+  shutter then). **Groups** stand under the fixtures, each with a fader that
   moves all its lights to its level, each in its own color; **New group** makes one of the fixture chosen,
   and its lights are ticked in the panel. Everything here moves the channel faders, so a memory saved
   afterwards holds it, and a memory that holds a light up holds its strip up too.
@@ -331,11 +333,14 @@ the top, one line each.
     faders of a light, with their letters and the line under them, are the same in the Stage view.
   * **Moving heads:** a pan, a tilt, a wheel, a shutter and every other channel of a light that is not a
     dimmer or a color is an attribute. Latest takes precedence for it: the fader or the memory that took
-    it last gives it, at the value it holds, not scaled by any fader. A channel fader takes its channel when
-    it moves; a memory fader takes the lights its memory holds when it leaves zero (a look holds the lights
-    it gives any level, a sequence those its steps use; the stack does it through the faders it moves);
-    when it goes back to zero, the one that took them before gives them again. The master, Black out and a
-    solo act on the light only, so a head stays where it points. Dimmers and colors still add up.
+    it last gives it, at the value it holds, not scaled by any fader. It goes by three parts of a light,
+    each on its own: where it points (pan, tilt and their fine channels), its color wheel, and the rest (a
+    shutter, a gobo ...). So a memory of a position and a memory of a color play together: Singer and then
+    White keeps the heads on the singer and turns them white. A channel fader takes its channel when it
+    moves; a memory fader takes the parts its memory holds when it leaves zero (a look holds the parts it
+    gives any level, a sequence those its steps give something; the stack does it through the faders it
+    moves); when it goes back to zero, the one that took them before gives them again. The master, Black
+    out and a solo act on the light only, so a head stays where it points. Dimmers and colors still add up.
   * **The fixture libraries:** in Edit on the Stage view, the kind **From the fixture library…** searches two
     open libraries at once, each read from its copy on GitHub (the browser keeps their lists for a week):
     the Open Fixture Library (open-fixture-library.org, MIT license, about 670 lights) and the library of
@@ -390,7 +395,8 @@ the top, one line each.
   a project of its name, without a file: the example itself stays as it is, and Save asks for a name. Each
   has notes on what it shows and how to use it, in the Notes view (Settings shows it with a tick), and none
   brings settings or shortcuts. The first four show one thing each, the next two all of it together, then
-  come the effects, the sounds, a show of light and sound cues, and cues that come on the music:
+  come the effects, the sounds, a show of light and sound cues, cues that come on the music, and a concert
+  played on the console:
   * **1 Looks and cues:** eight lamps of a small theatre, six looks in memories and a stack of nine cues,
     one of which goes on by itself.
   * **2 Chases and sequences:** a row of six lamps, two washes and a blinder: a chase, a bounce, a random sparkle at
@@ -427,6 +433,19 @@ the top, one line each.
     the verse at 0:08, the chorus at 0:16, the break at 0:24 with a flash on each clap at 0:26 and 0:27, the
     last chorus at 0:28 and the final chord at 0:36. Two effects at the tempo of the music, a skipped cue for
     haze, and a release that ends the show.
+  * **11 A concert on the console:** a band night played live from the Console view alone, without a stack:
+    four moving heads, front and back pars, two LED bars of eight cells, blinders, a strobe, a hazer and the
+    house light. Its six pages: Busk (colors and faders for the groups, eight looks of which one is on at a
+    time, effects, flashes, a solo on the singer, the tempo and clocks), Moods (a whole scene for the mood
+    and speed of a song: warm, cool, hot or party, each slow, medium or fast, with the heads moving and the
+    backs and bars moving with them; each is a sequence, and with Rate lit they follow the tapped tempo),
+    Heads (a pad, positions, colors of the wheel and two movements), Motions (eight movements of the heads
+    around a center of their own, and apart from them the eight colors of the wheel and two color effects:
+    any movement with any color), Songs (three songs, a row of parts each) and House (Doors open with a
+    countdown to the show, the bows and the walk-out). Shortcuts for its console are a file of their own,
+    examples/shortcuts/11 A concert on the console.json: Import it with Keyboard ticked (1 to 8 the looks,
+    Z X C V the flashes and the solo, Shift with the top and middle rows of letters the positions and colors
+    of the heads). Shortcuts belong to a device, so they are not in the example; the usual ones stay.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
@@ -1156,8 +1175,10 @@ it, and each sound knows which it is. The desk works the mixer over the network 
   blinks while it is on: no sound goes out, and the sounds play on unheard. LISTEN: see
   [The device](#the-device). The volume goes from -100 dB (nothing) at the bottom to 0 dB at the top, where
   every sound plays at its own level; half way is -12 dB, as the gain goes with the square of the place. It
-  is -20 dB at first, so that nothing starts loud; the volume stands on top, and a double click puts it back
-  to -20 dB. Both belong to the evening, like the master fader: a project keeps neither. While a Soundcraft
+  is -20 dB at first, so that nothing starts loud; the volume stands on top (dB over the number, -∞ for
+  nothing), and a double click puts it back to -20 dB. Its fader has the scale of a mixer's: 0, -5, -10, -20
+  and -30 dB, closer together further down, and -∞ at the bottom; so does every fader in decibels (the level
+  of a sound on the Sounds view, a slider of the volume on the Console view). Both belong to the evening, like the master fader: a project keeps neither. While a Soundcraft
   Ui mixer answers they are its PLAYER L/R, both ways (see
   [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)).
 * **The sound section** is also on the Sounds view, on the Stage view (in a line under the master
@@ -1193,6 +1214,81 @@ cannot be played. A track of the mixer has no file: a project keeps its playlist
 The sound keys (1 to 64), the sound pages, MUTE and LISTEN have shortcuts, and a MIDI controller can press
 them. Its faders can move the sound faders (fader.sound.1 to 64) and the volume of all sounds
 (fader.sound-volume: -100 dB at the bottom, 0 dB at the top, -12 dB half way, as on the page).
+
+## The console
+
+The Console view is for playing a show live, as at a concert: pages of controls that you lay out yourself on
+a grid of 16 by 10 squares, which drive what the desk has already. A button of memory 3 is the key of memory 3:
+it lights with the one on Main, and the same holds for a channel, a group, an effect or a sound. The console
+belongs to the project and is saved with it; a project with a console says version 12 in its file, which an
+older Lumenet does not open. Example 11 is a concert played from the console alone, on four pages; example 6
+has a console as well. Above the page stand **Clear** (the Clear of Main: every channel, memory and effect
+fader to zero), **Groups** and **Edit**.
+
+![The page Busk of example 11: colors and faders for the groups, eight looks, effects, flashes, a solo, the tempo and clocks](docs/screenshots/console.png)
+
+### The controls
+
+* **Button:** a memory, a channel (at a level of its own), a group of lights, a light, an effect or a sound;
+  or a key of the desk (GO, Back, Pause, Next, Stack, Black out, Clear, Solo up, Solo down, Rate, Tempo, Mute,
+  Listen); or another page of the console. **Toggle** switches it on and off, **Flash** holds it on while the
+  button is held, **Solo** does that and lets every other light go dark, as Solo up does (a memory or a
+  channel; anything else flashes). Without a label of its own it shows what it drives: the note of the memory,
+  the name of the group.
+* **Group** of a button, chosen in its settings from the groups of the console, or made by **+** beside the
+  list: of the buttons of one group only one is on. One switched on switches the others off, like the station
+  keys of a radio: one look at a time, one position of the heads at a time. A group can reach over several
+  pages. **Groups** above the page lists every group: a new name goes into every button and clock of the
+  group, ✕ takes a group away (its buttons are in none then), **+ Group** makes one.
+* **Button matrix:** a row for each group of lights (or light) and a key for each color. A key gives the
+  lights of its row its color, a dark light coming up to full with it; a moving head with a color wheel turns
+  it to the slot nearest the color (an open slot is white). A key is lit while its lights shine in its color,
+  and pressed then it takes them down again.
+* **Slider:** one fader or several side by side, each moving a memory, a channel, a group, a light, an effect
+  (how much of it, its speed, size or spread), a sound, the speed of a sequence, the master, the rate or the
+  volume of the sound, as that fader of the desk does. They stand while each has as much room down as
+  across, and lie otherwise.
+* **Knob:** the same as a slider in less room; drag up or down. A double click puts a speed back to 1x, the
+  rate to 120 BPM, an effect to its own values.
+* **XY pad:** points the moving heads of a group (or one head): pan across, tilt up and down.
+* **Clock:** the time of day; the time since a key of its group was switched on (a clock of the song); or a
+  countdown of its length from then. A click on it starts it again. Every device shows the same time. It
+  shows hours, minutes and seconds ("00:03:41"), or those of them its **Units** keep: without hours, the
+  minutes count all of it ("63:41"); one at least stays. Its lettering is small, medium or large.
+* **Label:** a word over a part of the page.
+
+Every control but a matrix has a color: its own (the color of what it drives, as on the desk), or one of
+yours. The keys of a matrix have the colors of their columns.
+
+### Laying it out
+
+**Edit** shows the squares of the grid and a panel at the right. With no control chosen, the panel has the
+page shown: its name, **←** and **→** to move it among the pages, **Del** to take it away (one with controls
+after a question), **+ Page** for a new one, and under **Add** the kinds of controls; a new one comes to the first place with room. A drag moves a
+control (only where there is room), the corner of the chosen one makes it bigger or smaller, and a click shows
+its settings in the panel: label, color, what it drives and what its kind has besides. **Copy** makes another
+like it, **Del** takes it away, and Undo brings back what was changed. The arrow keys move the chosen control
+a square. While the stack is live the console cannot be laid out, as nothing that is stored can change; it can
+always be played.
+
+### On a tablet and a phone
+
+A page fits the window on a PC and on a tablet held sideways. On a phone the squares stay big enough for a
+finger, and the page scrolls sideways. Several fingers work at once: hold the blinders and move a slider.
+
+### Keys, MIDI and OSC
+
+A button is the key console.12 (its number), and a key of a matrix console.12.2.3 (row 2, color 3). A fader of
+the console is fader.console.12.3 (fader 3 of slider 12; a knob's is 1, a pad's pan 1 and its tilt 2), whatever
+it moves, a memory, a group or a light: a controller mapped to it moves what the fader moves now.
+
+In the settings of a control, **MIDI and shortcuts** lists its keys and faders, each with the controls of
+MIDI controllers that work it and, for a key, its shortcut. **Learn** waits for the next control that moves
+on a controller (only on the PC, as the controllers belong to it), **Shortcut** for the next keys pressed, and
+✕ takes one away; Esc stops the waiting. The Keyboard and MIDI tabs of Settings list them too (Console keys,
+Console faders), and Listen picks them on the console. A controller's lights follow the buttons, and its
+motorized faders the faders of the console. A shortcut or a MIDI key of a button that flashes holds it while
+it is held.
 
 ## Screens, phones and tablets
 
@@ -1280,10 +1376,9 @@ Soundcraft Ui mixer, typed or found with Find, with its playlist; see [The devic
 set up), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
 (the outputs of the project, see [The outputs](#the-outputs)), **RDM** (the lights with RDM on the lines of
 the boxes, see [RDM](#rdm)), **Backup** (see [Backup](#backup)) and
-**About** (the version, an update, and what Lumenet is made with; see [Updates](#updates)). The address names
-the tab (`/settings#keyboard`), so a reload keeps it, and the arrow keys go from tab to tab. Every label
-stands beside its field. The MIDI controllers and OSC have a view of their own (see
-[MIDI controllers](#midi-controllers)).
+**About** (the version, an update, and what Lumenet is made with; see [Updates](#updates)). Between Keyboard
+and Outputs stands **MIDI**: the MIDI controllers and OSC (see [MIDI controllers](#midi-controllers)). The address names the tab (`/settings#keyboard`), so a reload keeps
+it, and the arrow keys go from tab to tab. Every label stands beside its field.
 
 * **Channels on a page** (Main): Auto (a row of 32 or 16 by the window, as above), or 8, 16, 32, 64 or 128.
 * **Rows of channel faders** and **rows of memory faders** (Main): 1 or 2 of each, at first 2 and 1. A
@@ -1441,9 +1536,10 @@ works whichever pages are open, on Windows and macOS (on Linux only the simulato
 DIN cable goes into MIDI IN of a dmxbox 4: the box is a MIDI device of the PC ("dmxbox 4"), and what comes
 in there reaches the desk as from any other device; what the desk sends to it goes out of the box's MIDI OUT.
 
-![The MIDI view: two simulated controllers in use and the messages that came in at the left, the faders of the pages shown with their controls at the right](docs/screenshots/midi.png)
+![The MIDI tab of Settings: two simulated controllers in use and the messages that came in at the left, the faders of the pages shown with their controls at the right](docs/screenshots/midi.png)
 
-The **MIDI** view (**MIDI** in the top bar) sets it up; only the PC can, as the controllers belong to it. At
+The **MIDI** tab of Settings sets it up; only the PC can, as the controllers belong to it. A key or a fader of the console learns its controls in its own
+settings too (see [Keys, MIDI and OSC](#keys-midi-and-osc)). At
 its left stand the controllers and the messages that came in, at its right every key and fader of the desk.
 
 * **Devices:** the MIDI devices of the PC. A ticked one the desk uses: it opens it, and on Windows no other
@@ -1527,7 +1623,7 @@ their manuals do not say. They were tried with the simulators below, not yet wit
 ### A console on DMX IN
 
 A lighting console's DMX output goes into DMX IN of a dmxbox 4, the male XLR beside DMX OUT: the console then
-plays the desk as a controller does. While the box is plugged in, the MIDI view lists its DMX IN as a device,
+plays the desk as a controller does. While the box is plugged in, Settings, MIDI lists its DMX IN as a device,
 "DMX IN (box 3)" for box 3: tick it, and Learn takes the console's channel you move. A channel moves a fader
 with its level (0 to 255; **Takes over at the desk's value** as for any fader), and presses a key from half
 (128) up, letting it go below. Nothing goes back to a console, so such a control has no Light or Motor. When
@@ -1537,7 +1633,7 @@ nothing. The box goes on sending its own DMX OUT meanwhile.
 ### Without a controller
 
 `sim.cmd` in the source code starts a simulated controller, as if it were plugged into the PC: `sim.cmd
-apc-mini-mk2`, `nanokontrol2`, `x-touch-mini` or `x-touch-compact`. The MIDI view lists it as "APC mini mk2
+apc-mini-mk2`, `nanokontrol2`, `x-touch-mini` or `x-touch-compact`. Settings, MIDI lists it as "APC mini mk2
 (simulator)", and the browser opens its page: pads and keys held with the mouse, faders and knobs moved, lit
 and moved by the desk as the real one would be. U pulls it out and plugs it in again, Q ends it (see
 [DEV.md](DEV.md#simulated-devices-simcmd)). `sim.cmd dmxbox --console` gives a simulated box a console on its DMX IN: 24

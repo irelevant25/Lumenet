@@ -7,10 +7,13 @@ import {
   intensityOf,
   LevelChanges,
   mixedColor,
+  mixesColor,
   panTiltOf,
   positionChanges,
+  shutterClosing,
   shutterOpening,
   typeOf,
+  wheelSlotFor,
 } from '../../fixtures/fixtures';
 import { universeStart } from '../universes';
 import { withItem, zeros } from './desk-store-helpers';
@@ -76,21 +79,21 @@ export abstract class DeskStoreFaders extends DeskStoreState {
 
   /**
    * A fixture to another intensity: its dimmers, or its colors keeping their mix (from dark:
-   * the color it had last, or white); a moving head's shutter opens with it.
+   * the color it had last, or white); a moving head's shutter opens with it, and closes again with
+   * it at zero, unless a look gives the shutter now.
    */
   setFixtureIntensity(light: StageLight, level: number): void {
     const shown = this.shownChannels();
+    const type = typeOf(this.stage(), light);
     const color = mixedColor(light, shown);
     if (color) this.lastColors.set(light.id, color);
-    this.setChannels(
-      intensityChanges(
-        light,
-        typeOf(this.stage(), light),
-        level,
-        shown,
-        this.lastColors.get(light.id) ?? null,
-      ),
+    const changes = new Map(
+      intensityChanges(light, type, level, shown, this.lastColors.get(light.id) ?? null),
     );
+    if (level === 0)
+      for (const [channel, value] of shutterClosing(light, type, shown))
+        if (this.channelGives(channel)) changes.set(channel, value);
+    this.setChannels(changes);
   }
 
   /** The key of a fixture: to full, and to zero when it gives light. */
@@ -120,8 +123,9 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   }
 
   /**
-   * A fixture in a color (red, green and blue, 0 to 255): its color channels mix it. A fixture
-   * that is dark comes up to full with it, so that the color shows.
+   * A fixture in a color (red, green and blue, 0 to 255): its color channels mix it; one that mixes
+   * none and has a color wheel turns it to the slot nearest the color. A fixture that is dark comes
+   * up to full with it, so that the color shows.
    */
   setFixtureColor(light: StageLight, color: [number, number, number]): void {
     this.lastColors.set(light.id, color);
@@ -129,6 +133,8 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     const intensity = intensityOf(light, shown);
     const type = typeOf(this.stage(), light);
     const changes = new Map<number, number>();
+    const slot = mixesColor(light) ? null : wheelSlotFor(light, type, color);
+    if (slot) changes.set(slot.channel, slot.value);
     if (hasDimmer(light)) {
       for (const [channel, level] of colorChanges(light, color, MAX_LEVEL))
         changes.set(channel, level);

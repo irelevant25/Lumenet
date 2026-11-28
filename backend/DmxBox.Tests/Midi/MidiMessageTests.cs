@@ -78,8 +78,10 @@ public sealed class MidiMessageTests
         Assert.Equal(new ControlTarget("fader.sound.64", FaderKind.Sound, 64, false), ControlTarget.Parse("fader.sound.64"));
         Assert.Equal(new ControlTarget("fader.sound-volume", FaderKind.SoundVolume, 0, false), ControlTarget.Parse("fader.sound-volume"));
         Assert.True(ControlTarget.Parse("sound.mute")?.IsKey);
+        Assert.Equal(new ControlTarget("fader.console.12.3", FaderKind.Console, 12, false) { Part = 3 }, ControlTarget.Parse("fader.console.12.3"));
+        Assert.Equal("fader.console.12.3", ControlTarget.ConsoleName(12, 3));
 
-        foreach (string wrong in new[] { "", "Memory.5", "fader.channel", "fader.master.1", "fader.slot.master", "fader.channel.0", "fader.channel.4097", "fader.colour.1", "memory 5", "fader.slot.sequence.1", "fader.sound", "fader.sound-volume.1", "fader.slot.sound.1" })
+        foreach (string wrong in new[] { "", "Memory.5", "fader.channel", "fader.master.1", "fader.slot.master", "fader.channel.0", "fader.channel.4097", "fader.colour.1", "memory 5", "fader.slot.sequence.1", "fader.sound", "fader.sound-volume.1", "fader.slot.sound.1", "fader.console", "fader.console.12", "fader.console.0.1", "fader.console.12.0", "fader.console.12.17", "fader.slot.console.1" })
             Assert.Null(ControlTarget.Parse(wrong));
     }
 

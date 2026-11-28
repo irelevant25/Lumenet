@@ -7,8 +7,8 @@ import { DeskStore } from './desk-store';
 /** Where the keyboard shortcuts are (the Keyboard panel of Settings); listening comes back to them. */
 const KEYBOARD_URL = '/settings#keyboard';
 
-/** Where the MIDI controllers are set; listening for them comes back there. */
-const MIDI_URL = '/midi';
+/** Where the MIDI controllers are set (the MIDI panel of Settings); listening for them comes back there. */
+const MIDI_URL = '/settings#midi';
 
 /** Two presses on the same key within this many milliseconds are a double click. */
 const DOUBLE_PRESS_MS = 250;
@@ -36,8 +36,8 @@ const PICKED_DOUBLE_CLICK_MS = 600;
  *   picks it, and Settings comes back with that key chosen in its Keyboard panel. A single click
  *   does what it always does, a moment later (when no second click has come): it opens another
  *   view, another page of faders, or presses a key, so that the key to pick can be found first.
- *   Enter on a key picks it at once. Esc stops listening. Listening for the MIDI view, a fader can
- *   be picked too (a press on it does not move it then), and the MIDI view comes back with the key
+ *   Enter on a key picks it at once. Esc stops listening. Listening for the MIDI panel, a fader can
+ *   be picked too (a press on it does not move it then), and the MIDI panel comes back with the key
  *   or fader shown in its list.
  */
 @Service()
@@ -50,9 +50,9 @@ export class Keyboard {
   readonly listening = signal(false);
   /** The key of the desk chosen in the Keyboard panel: by listening, or in its list. */
   readonly picked = signal<string | null>(null);
-  /** Who listens: the Keyboard panel for a key, or the MIDI view for a key or a fader. */
+  /** Who listens: the Keyboard panel for a key, or the MIDI panel for a key or a fader. */
   readonly pickedFor = signal<'keyboard' | 'midi'>('keyboard');
-  /** The key or fader of the desk picked by listening for the MIDI view ("memory.5", "fader.channel.12"). */
+  /** The key or fader of the desk picked by listening for the MIDI panel ("memory.5", "fader.channel.12"). */
   readonly midiPicked = signal<string | null>(null);
   /** The key whose shortcut is being recorded; null while none is. */
   readonly recording = signal<string | null>(null);
@@ -210,8 +210,9 @@ export class Keyboard {
     const key = slot ?? id;
     if (slot) this.midiSlots.set(id, key);
 
-    const hold = actionWithId(key)?.hold;
-    if (hold && this.store.soloMode()) {
+    const action = actionWithId(key);
+    const hold = action?.hold;
+    if (hold && (this.store.soloMode() || action?.momentary?.(this.store))) {
       this.midiHeld.add(key);
       hold(this.context(), true);
       return;
@@ -249,9 +250,11 @@ export class Keyboard {
 
     event.preventDefault();
 
-    // While a solo is lit, the shortcut of a key under a fader or of the independents holds it, for as long as it is held.
-    const hold = actionWithId(id)?.hold;
-    if (hold && this.store.soloMode()) {
+    // While a solo is lit, the shortcut of a key under a fader or of the independents holds it, for as
+    // long as it is held; that of a button of the console that flashes always does.
+    const action = actionWithId(id);
+    const hold = action?.hold;
+    if (hold && (this.store.soloMode() || action?.momentary?.(this.store))) {
       this.held.set(event.code, id);
       hold(this.context(), true);
       return;
@@ -300,7 +303,7 @@ export class Keyboard {
 
   // While listening, a press on a key of the desk does not reach it. A second press on the same
   // key soon after picks the key; otherwise the key gets its click a moment later. Listening for
-  // the MIDI view, a fader is held back the same way (it does not move), and two presses pick it.
+  // the MIDI panel, a fader is held back the same way (it does not move), and two presses pick it.
   private onPointerDown(event: PointerEvent): void {
     this.swallowClick = false; // a press that was held back and then never became a click
     if (!this.listening() || event.button !== 0) return;
@@ -354,8 +357,8 @@ export class Keyboard {
     event.stopImmediatePropagation();
   }
 
-  // A key is picked: Settings comes back with it chosen in its Keyboard panel, or the MIDI view with
-  // the key or fader shown in its list.
+  // A key is picked: Settings comes back with it chosen in its Keyboard panel, or in its MIDI panel
+  // with the key or fader shown in the list.
   private pick(id: string | null): void {
     if (this.pickedFor() === 'midi') this.midiPicked.set(id);
     else this.picked.set(id);
@@ -364,12 +367,12 @@ export class Keyboard {
     void this.router.navigateByUrl(this.backUrl());
   }
 
-  // Where listening comes back to: the Keyboard panel of Settings, or the MIDI view.
+  // Where listening comes back to: the Keyboard panel of Settings, or its MIDI panel.
   private backUrl(): string {
     return this.pickedFor() === 'midi' ? MIDI_URL : KEYBOARD_URL;
   }
 
-  // True while listening for the MIDI view: its faders can be picked as well as its keys.
+  // True while listening for the MIDI panel: its faders can be picked as well as its keys.
   private fadersToo(): boolean {
     return this.pickedFor() === 'midi';
   }
@@ -425,10 +428,11 @@ function keyElementUnder(event: Event, faders = false): HTMLElement | null {
 }
 
 /**
- * The name of a fader: words with dashes after "fader.", and a number of any length at the end
- * ("fader.master", "fader.channel.12", "fader.effect-speed.3"); see FADER_TARGETS in midi-targets.ts.
+ * The name of a fader: words with dashes after "fader.", and up to two numbers of any length at the
+ * end ("fader.master", "fader.channel.12", "fader.effect-speed.3", "fader.console.12.3"); see
+ * FADER_TARGETS in midi-targets.ts.
  */
-const FADER_NAME = /^fader(\.[a-z][a-z-]*)+(\.[0-9]+)?$/;
+const FADER_NAME = /^fader(\.[a-z][a-z-]*)+(\.[0-9]+){0,2}$/;
 
 /** The name of a key of the desk, if the desk knows it, or of a fader ("fader.master"). */
 function keyOf(element: Element): string | null {

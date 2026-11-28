@@ -44,8 +44,11 @@
   Rate
 </button>
 
-<!-- The tempo stands above its fader, as the level does above every other fader. -->
-<span class="readout" aria-hidden="true" [class.up]="store.rateOn()">{{ bpmText() }}</span>
+<!-- The tempo stands above its fader, as the level does above every other fader: BPM over the number,
+     so that a third digit does not make the column wider (one line on a phone and a tablet). -->
+<span class="readout" aria-hidden="true" [class.up]="store.rateOn()"
+  ><span class="unit">BPM</span><span class="number">{{ store.bpm() }}</span></span
+>
 <lm-fader
   tone="system"
   label="Tempo"

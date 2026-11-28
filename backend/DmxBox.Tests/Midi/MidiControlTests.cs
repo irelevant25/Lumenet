@@ -324,6 +324,37 @@ public sealed class MidiControlTests : IDisposable
     }
 
     [Fact]
+    public void AFaderOfTheConsoleIsTheDesksOwnOrMovedByThePageThatPressesTheKeys()
+    {
+        // Slider 12: its first fader moves memory 5, its second a group of lights, which only the page can move.
+        _desk.Console[(12, 1)] = new DeskFader(FaderKind.Memory, 5);
+        _desk.Console[(12, 2)] = new DeskFader(FaderKind.Console, 12, 2);
+        MidiMapping motor = Map(MidiMapping.Controller, 2, "fader.console.12.2") with { Feedback = true };
+        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Controller, 1, "fader.console.12.1"), motor, Map(MidiMapping.Controller, 3, "fader.console.13.1"));
+        _midi.Watch("watcher", on: true);
+
+        apc.Controller(1, 127);                                   // the desk's own memory fader
+        Assert.Equal(255, _desk[FaderKind.Memory, 5]);
+        apc.Controller(2, 127);                                   // no page on the PC to move the group
+        Assert.Empty(_pages.Faders);
+
+        _midi.Claim("pc");
+        apc.Controller(2, 64);
+        Assert.Equal([("pc", "fader.console.12.2", 129)], _pages.Faders);
+        apc.Controller(3, 64);                                    // no such control in the console
+        _midi.Tick();
+        Assert.Equal(["moved", "refused", "moved", "missing"], _pages.Lines.SelectMany(sent => sent.Lines).Select(line => line.Result));
+
+        // The page says where its faders stand; another page's word does not count. The motor follows.
+        apc.ClearSent();
+        _now += MidiFeedback.HandsOff + 0.1;
+        _midi.ReportFaders("phone", [new MidiFaderPosition("fader.console.12.2", 0)]);
+        _midi.ReportFaders("pc", [new MidiFaderPosition("fader.console.12.2", 255)]);
+        _midi.Tick();
+        Assert.Equal([new MidiMessage(MidiKind.ControlChange, 1, 2, 127)], apc.Sent);
+    }
+
+    [Fact]
     public void AMotorTheDeskDidNotFollowGoesBackToTheDesksValue()
     {
         MidiMapping motor = Map(MidiMapping.PitchBend, 0, "fader.sequence.3") with { Feedback = true };

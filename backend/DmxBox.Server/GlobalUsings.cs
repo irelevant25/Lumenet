@@ -17,3 +17,4 @@ global using DmxBox.Server.Sounds;
 global using DmxBox.Server.Stack;
 global using DmxBox.Server.Stage;
 global using DmxBox.Server.Update;
+global using DmxBox.Server.VirtualConsole;

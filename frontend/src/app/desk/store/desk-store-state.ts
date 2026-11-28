@@ -38,7 +38,7 @@ import {
 import { FunctionMode, IDLE } from '../function-mode';
 import {
   applyLimits,
-  AttributeLight,
+  AttributePart,
   fixtureLabels,
   lookHolds,
   rolesOf,
@@ -237,7 +237,7 @@ export abstract class DeskStoreState {
     // The running effects: the desk program mixes them with all of the above, so their channels
     // show what it reports (Desk.Effects.cs).
     const effects = this.playback().effectLevels;
-    if (this.roles().attributeLights.length === 0)
+    if (this.roles().attributeParts.length === 0)
       return effects ? withEffectLevels(shown ?? own.slice(), effects) : (shown ?? own);
 
     shown ??= own.slice();
@@ -262,45 +262,69 @@ export abstract class DeskStoreState {
   readonly stackOn = computed<ReadonlySet<number>>(() => new Set(this.playback().stack.on ?? []));
 
   /**
-   * Latest takes precedence, as in the desk program: each attribute of a light comes from the
-   * fader that took it last, at the level it holds, not scaled by any fader. A channel fader
-   * takes its channel when it moves; a memory fader takes the lights its memory holds when it
-   * leaves zero (a look holds a light it gives any level, a sequence one its steps use).
+   * Latest takes precedence, as in the desk program: each part of a light's attributes (where it
+   * points, its color wheel, the rest) comes from the fader that took it last, at the level it
+   * holds, not scaled by any fader. A channel fader takes its channel when it moves; a memory fader
+   * takes the parts its memory holds when it leaves zero (a look holds a part it gives any level, a
+   * sequence one its steps give something).
    */
   protected attributesTaken(shown: number[]): void {
     const own = this.channels();
-    const levels = this.memoryLevels();
     const looks = this.memoryLooks();
-    const sequences = this.sequences();
     const memoryClaims = this.memoryClaims();
     const channelClaims = this.channelClaims();
     const running = this.playback().levels;
-    const plan = this.stage();
-    const stepHolds = (step: TimedStep, light: AttributeLight): boolean => {
-      if (step.target === 'channel') return light.channels.includes(step.number - 1);
-      if (step.target === 'memory')
-        return !!looks[step.number] && lookHolds(looks[step.number], light);
-      return stepLights(plan, step).some((held) => light.channels.includes(held.address - 1));
-    };
-    for (const light of this.roles().attributeLights) {
-      let latest = -1;
-      for (let index = 0; index < MEMORY_COUNT; index++) {
-        if (!levels[index] || (latest >= 0 && memoryClaims[index] <= memoryClaims[latest]))
-          continue;
-        const look = looks[index + 1];
-        const sequence = sequences[index + 1];
-        const holds = look
-          ? lookHolds(look, light)
-          : (sequence?.steps ?? []).some((step) => stepHolds(step, light));
-        if (holds) latest = index;
-      }
-      for (const channel of light.attributes) {
+    for (const part of this.roles().attributeParts) {
+      const latest = this.latestHolding(part);
+      for (const channel of part) {
         const taken = latest >= 0 && memoryClaims[latest] > channelClaims[channel];
         shown[channel] = taken
           ? (looks[latest + 1]?.[channel] ?? running[channel] ?? 0)
           : own[channel];
       }
     }
+  }
+
+  /**
+   * True while the channel fader of an attribute gives it to the rig: no memory fader that took its
+   * part after the channel fader moved holds it. A channel that is no attribute always gives itself.
+   */
+  protected channelGives(channel: number): boolean {
+    const index = channel - 1;
+    const part = this.roles().attributeParts.find((item) => item.includes(index));
+    if (!part) return true;
+    const latest = this.latestHolding(part);
+    return !(latest >= 0 && this.memoryClaims()[latest] > this.channelClaims()[index]);
+  }
+
+  // The memory (its index from 0) that took the part last of those that are up and hold it; -1 for none.
+  private latestHolding(part: AttributePart): number {
+    const levels = this.memoryLevels();
+    const looks = this.memoryLooks();
+    const sequences = this.sequences();
+    const memoryClaims = this.memoryClaims();
+    const plan = this.stage();
+    const given = this.roles().stepAttributes;
+    const inPart = (channel: number) => part.includes(channel);
+    const stepHolds = (step: TimedStep): boolean => {
+      if (step.target === 'channel') return inPart(step.number - 1);
+      if (step.target === 'memory')
+        return !!looks[step.number] && lookHolds(looks[step.number], part);
+      if (step.value <= 0) return false;
+      return stepLights(plan, step).some((light) => {
+        const gives = given.get(light.id);
+        return !!gives && (gives.shutters.some(inPart) || (!!step.color && gives.wheels.some(inPart)));
+      });
+    };
+    let latest = -1;
+    for (let index = 0; index < MEMORY_COUNT; index++) {
+      if (!levels[index] || (latest >= 0 && memoryClaims[index] <= memoryClaims[latest])) continue;
+      const look = looks[index + 1];
+      const sequence = sequences[index + 1];
+      const holds = look ? lookHolds(look, part) : (sequence?.steps ?? []).some(stepHolds);
+      if (holds) latest = index;
+    }
+    return latest;
   }
 
   /**

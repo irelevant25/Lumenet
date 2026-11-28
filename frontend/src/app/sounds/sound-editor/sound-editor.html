@@ -75,6 +75,8 @@
       tone="sound"
       label="Level, from nothing at the left to its file as it is at the right"
       title="Double click: 0 dB"
+      [scale]="levelMarks"
+      [scaleWords]="true"
       [valueText]="sound().decibels + ' decibels'"
       [value]="levelPlace()"
       (valueChange)="onLevel($event)"

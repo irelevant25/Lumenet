@@ -23,7 +23,7 @@ public sealed record OscSetup(bool On, int Port)
     }
 }
 
-/// <summary>OSC as the MIDI view shows it.</summary>
+/// <summary>OSC as Settings, MIDI shows it.</summary>
 /// <param name="On">True while the desk is to receive OSC.</param>
 /// <param name="Port">The UDP port it receives on.</param>
 /// <param name="State">"off", "listening", or "failed" (the port cannot be had: <paramref name="Problem"/>).</param>

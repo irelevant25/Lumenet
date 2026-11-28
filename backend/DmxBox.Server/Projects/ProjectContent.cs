@@ -70,4 +70,10 @@ internal sealed record ProjectContent(byte[]?[] Looks, string[] ChannelNotes, st
 
     /// <summary>The picture under the stage plan, as a data URL; null without one. It goes with <see cref="Stage"/>.</summary>
     public string? StagePicture { get; init; }
+
+    /// <summary>
+    /// The console: pages of controls for playing the show live, see <see cref="ConsolePlan"/>; null
+    /// for a project that does not say, such as one from a file of an older version. Then it has none.
+    /// </summary>
+    public ConsolePlan? Console { get; init; }
 }

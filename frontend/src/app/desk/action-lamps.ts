@@ -14,6 +14,7 @@ import {
 import { LampLevel, channelLamp, channelPageLamp, memoryLamp, memoryPageLamp } from './lamps';
 import { MAX_SOUNDS, listenLamp, soundLamp } from '../sounds/sounds';
 import { universeStart } from './universes';
+import { findControl, parseConsoleKey } from '../console/console';
 
 /** How a key of the desk is lit: faint, half or full, and whether it blinks. */
 export interface ActionLamp {
@@ -94,9 +95,22 @@ export function actionLamp(id: string, store: DeskStore, path: string): ActionLa
       const key = slotKey(id, store);
       return key ? actionLamp(key, store, path) : FAINT;
     }
+    case 'console':
+      return consoleKeyLamp(id, store);
     default:
       return FAINT;
   }
+}
+
+// A button of the console, or a key of one of its matrices: lit as the console shows it.
+function consoleKeyLamp(id: string, store: DeskStore): ActionLamp {
+  const key = parseConsoleKey(id);
+  const control = key ? findControl(store.consolePlan(), key.id)?.control : undefined;
+  if (!key || !control) return FAINT;
+  if (control.kind === 'button') return store.consoleLamp(control);
+  if (control.kind === 'matrix' && key.row !== null && key.column !== null)
+    return { level: store.consoleCellLamp(control, key.row - 1, key.column - 1), blink: false };
+  return FAINT;
 }
 
 // Blackout blinks while it is on; Clear is always lit, as on the desk; Solo and Rate while they are on.

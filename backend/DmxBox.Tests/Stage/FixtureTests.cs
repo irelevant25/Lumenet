@@ -122,6 +122,77 @@ public sealed class FixtureTests
     }
 
     [Fact]
+    public void APositionAndAColorFromTwoMemoriesPlayTogether()
+    {
+        SetWheelSpot();
+        _desk.SetChannel(1, 10);
+        _desk.SetChannel(2, 20);
+        _desk.SaveMemory(1);   // a position: pan and tilt only
+        _desk.Clear();
+        _desk.SetChannel(3, 11);
+        _desk.SaveMemory(2);   // a color: the wheel on red only
+        _desk.Clear();
+        foreach ((int channel, int level) in new[] { (1, 200), (2, 220), (3, 18), (4, 8), (5, 255) })
+            _desk.SetChannel(channel, level);
+        _desk.SaveMemory(3);   // a whole look: blue, the shutter open, full
+        _desk.Clear();
+
+        _desk.SetChannel(4, 8);     // the shutter open and the dimmer up by hand
+        _desk.SetChannel(5, 255);
+        _desk.SetMemoryLevel(1, 255);
+        Assert.Equal([10, 20, 0, 8, 255], Output(1, 5));
+
+        _desk.SetMemoryLevel(2, 255);   // the color comes, the head keeps pointing where it did
+        Assert.Equal([10, 20, 11, 8, 255], Output(1, 5));
+
+        _desk.SetMemoryLevel(3, 255);   // a whole look takes every part
+        Assert.Equal([200, 220, 18, 8, 255], Output(1, 5));
+
+        _desk.SetMemoryLevel(3, 0);     // each part back to the one that took it before
+        Assert.Equal([10, 20, 11, 8, 255], Output(1, 5));
+
+        _desk.SetChannel(3, 0);         // the wheel's own fader, moved later: the wheel only
+        Assert.Equal([10, 20, 0, 8, 255], Output(1, 5));
+    }
+
+    [Fact]
+    public void AStepOfTheHeadTakesItsColorAndShutterAndLeavesWhereItPoints()
+    {
+        SetWheelSpot();
+        _desk.SetChannel(1, 10);
+        _desk.SetChannel(2, 20);
+        _desk.SaveMemory(1);
+        _desk.Clear();
+        _desk.SetSequence(2, loop: false, [new Step(Step.Fixture, 1, 255, 0, 1, 0) { Color = "#ff0000" }]);
+
+        _desk.SetMemoryLevel(1, 255);
+        _desk.SetMemoryLevel(2, 255);
+        _time.Pass(0.5);
+
+        Assert.Equal([10, 20, 8, 8, 255], Output(1, 5));   // red on the wheel, the shutter open, full
+    }
+
+    [Fact]
+    public void TheAttributesOfALightComeInPartsWithTheFineChannelsOfEach()
+    {
+        // A light of letters: the fine channels after a pan and a tilt are theirs; a shutter and the rest are one part.
+        int[][] parts = PlanRoles.AttributePartsOf(new StageLight(1, "Head", 11, "PTFFXSD", null, 4, 4, 0), null, [10, 11, 12, 13, 14, 15]);
+        Assert.Equal(2, parts.Length);
+        Assert.Equal([10, 11, 12, 13], parts[0]);
+        Assert.Equal([14, 15], parts[1]);
+
+        // A light of the library: the channels its fine ones refine, as the library says, and its color wheel on its own.
+        var wheel = new FixtureChannel("Color Wheel", "X") { Ranges = [new FixtureRange(0, 7, "Open") { Color = "#ffffff" }] };
+        var type = new FixtureType(1, "Maker", "Head", "5-channel", "maker/head",
+            [new FixtureChannel("Pan", "P"), new FixtureChannel("Tilt", "T"), wheel,
+             new FixtureChannel("Pan fine", "F") { Fine = 0 }, new FixtureChannel("Tilt fine", "F") { Fine = 1 }]);
+        parts = PlanRoles.AttributePartsOf(new StageLight(1, "Head", 1, "PTXFF", null, 4, 4, 0) { Type = 1 }, type, [0, 1, 2, 3, 4]);
+        Assert.Equal(2, parts.Length);
+        Assert.Equal([0, 1, 3, 4], parts[0]);
+        Assert.Equal([2], parts[1]);
+    }
+
+    [Fact]
     public void ALimitHoldsDimmersAndDevicesAndDimsTheColorsOfACellTogether()
     {
         _desk.SetStage(Plan(
@@ -233,6 +304,23 @@ public sealed class FixtureTests
 
     private static FixtureType SpotType(int id) => new(id, "Maker", "Spot", "3-channel", "maker/spot",
         [new FixtureChannel("Pan", "P"), new FixtureChannel("Tilt", "T"), new FixtureChannel("Dimmer", "D")]);
+
+    // A moving head of the library at channel 1: pan, tilt, a color wheel, a shutter and a dimmer.
+    private void SetWheelSpot()
+    {
+        var type = new FixtureType(1, "Maker", "Wheel spot", "5-channel", "maker/wheel-spot",
+        [
+            new FixtureChannel("Pan", "P"),
+            new FixtureChannel("Tilt", "T"),
+            new FixtureChannel("Color Wheel", "X")
+            {
+                Ranges = [new FixtureRange(0, 7, "Open") { Color = "#ffffff" }, new FixtureRange(8, 14, "Red") { Color = "#ff0000" }, new FixtureRange(15, 21, "Blue") { Color = "#0000ff" }],
+            },
+            new FixtureChannel("Shutter", "S") { Ranges = [new FixtureRange(0, 7, "Closed"), new FixtureRange(8, 255, "Open")] },
+            new FixtureChannel("Dimmer", "D"),
+        ]);
+        _desk.SetStage(Plan(new StageLight(1, "Spot", 1, "PTXSD", null, 4, 4, 0) { Type = 1 }) with { Types = [type] });
+    }
 
     private static void AssertRefused(string message, StagePlan plan)
     {

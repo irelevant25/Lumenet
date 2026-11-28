@@ -79,6 +79,9 @@ internal interface IMidiPagesOut
     /// <summary>A key of a controller was pressed (true) or let go: the page presses the desk's key.</summary>
     void Key(string connection, string key, bool down);
 
+    /// <summary>A control moved a fader of the console that the page moves (a group, a light, a pad): the page moves it there, 0-255.</summary>
+    void Fader(string connection, string fader, int position);
+
     /// <summary>A page on the PC is now the one that presses the keys, or no more.</summary>
     void Role(string connection, MidiRole role);
 }
@@ -119,7 +122,7 @@ internal sealed class MidiControl : BackgroundService
     private readonly Lock _looking = new();
     private readonly IMidiPorts _ports;
     private readonly MidiSetupFile _file;
-    private readonly IMidiDesk _desk;
+    private readonly MidiPageFaders _desk;
     private readonly IMidiPagesOut _pages;
     private readonly ILogger _log;
     private readonly Func<double> _now;
@@ -151,15 +154,15 @@ internal sealed class MidiControl : BackgroundService
     {
         _ports = ports;
         _file = file;
-        _desk = desk;
+        _desk = new MidiPageFaders(desk, MoveOnPage);
         _pages = pages;
         _log = log;
         Stopwatch clock = Stopwatch.StartNew();
         _now = now ?? (() => clock.Elapsed.TotalSeconds);
         _setup = file.Read();
-        _mapper = new MidiMapper(desk, PressKey);
+        _mapper = new MidiMapper(_desk, PressKey);
         _mapper.Use(_setup.Mappings);
-        _osc = new OscInput(desk, PressKey, _mapper.Resolve);
+        _osc = new OscInput(_desk, PressKey, _mapper.Resolve);
     }
 
     /// <summary>The MIDI as the pages show it.</summary>
@@ -312,6 +315,21 @@ internal sealed class MidiControl : BackgroundService
                 if (lamp?.Key is not null)
                     _lamps[lamp.Key] = lamp;
             }
+        }
+    }
+
+    /// <summary>
+    /// The page that presses the keys tells where the faders of the console stand that it moves (a
+    /// group, a light, a pad): for the pickup and the motors. Another page's word does not count.
+    /// </summary>
+    /// <param name="connection">The page's connection.</param>
+    /// <param name="faders">The faders that changed, or all of them.</param>
+    public void ReportFaders(string connection, MidiFaderPosition[] faders)
+    {
+        lock (_lock)
+        {
+            if (connection == ControlPage)
+                _desk.Report(faders ?? []);
         }
     }
 
@@ -630,6 +648,16 @@ internal sealed class MidiControl : BackgroundService
         return true;
     }
 
+    // Moves a fader of the console on the page that presses the keys; false when there is none on the PC.
+    private bool MoveOnPage(string fader, int position)
+    {
+        if (ControlPage is not { } page)
+            return false;
+
+        _pages.Fader(page, fader, position);
+        return true;
+    }
+
     // A changed setup: checked, kept in midi.json, and used. Call with the lock held.
     private void Apply(MidiSetup setup)
     {
@@ -751,6 +779,12 @@ internal sealed class HubMidiPages : IMidiPagesOut
     public void Key(string connection, string key, bool down)
     {
         Queue(connection, () => _hub.Clients.Client(connection).MidiKey(key, down));
+    }
+
+    /// <inheritdoc />
+    public void Fader(string connection, string fader, int position)
+    {
+        Queue(connection, () => _hub.Clients.Client(connection).MidiFader(fader, position));
     }
 
     /// <inheritdoc />

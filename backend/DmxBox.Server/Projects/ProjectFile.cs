@@ -101,6 +101,10 @@ internal sealed class ProjectFile
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProjectFileStage? Stage { get; set; }
+
+    /// <summary>The console, see <see cref="ConsolePlan"/>. Written only for a project that has one (version 12).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectFileConsole? Console { get; set; }
 }
 
 /// <summary>A box the project wants, as it stands in a project file, see <see cref="BoxPlan"/>.</summary>

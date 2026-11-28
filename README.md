@@ -13,6 +13,9 @@ desk sends over USB to the DMX512 cable of the lights.
 * **Several boxes at once**, each output playing a universe: by themselves, or as the project says. Besides
   the box, **Art-Net** nodes, **sACN** and DMX USB interfaces of the kind of the **Enttec DMX USB Pro** play the
   universes as well.
+* **A console for playing live:** pages of buttons, button matrices, sliders, knobs, a pad for moving heads
+  and clocks, laid out on a grid by yourself. Looks one at a time in a group, colors for the groups at a touch,
+  flashes while held, the tempo, a clock of the song; on a tablet too.
 * **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), and a **stack**: the cues
   of a show with their fades and waits, played one after the other with GO, or at moments of the music;
   a cue sheet to print.
@@ -39,8 +42,8 @@ desk sends over USB to the DMX512 cable of the lights.
   programs such as QLab and TouchOSC work the same keys and faders with **OSC**.
 * A keyboard shortcut for every key, the usual ones from the start, and settings for how each device shows
   the desk, with a setup by the kind of show on the first start.
-* **Ten example shows** to start from, from a few looks and cues to a whole concert, one of effects, two of
-  sounds and one whose cues come on the music.
+* **Eleven example shows** to start from, from a few looks and cues to a whole concert, one of effects, two of
+  sounds, one whose cues come on the music and a concert played on the console.
 
 The desk also works without the box, on other DMX hardware or none. The box speaks Art-Net too, so other
 lighting software such as QLC+ can use it.

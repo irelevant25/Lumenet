@@ -1,0 +1,24 @@
+@if (control().label && strips().length > 1) {
+  <span class="title">{{ control().label }}</span>
+}
+<div class="strips">
+  @for (strip of strips(); track $index) {
+    <div class="strip">
+      <span class="value">{{ strip.value }}</span>
+      <!-- data-fader: its name for MIDI and OSC ("fader.console.12.3"), for Listen of the MIDI panel -->
+      <lm-fader
+        [value]="strip.place"
+        [label]="strip.name"
+        [tone]="tone()"
+        [orientation]="stand() ? 'vertical' : 'horizontal'"
+        [scale]="strip.marks"
+        [scaleWords]="stand()"
+        [style.--lamp]="control().color || null"
+        [attr.data-fader]="editing() ? null : strip.fader"
+        [attr.tabindex]="editing() ? -1 : 0"
+        (valueChange)="move(strip.target, $event)"
+      />
+      <span class="name" [title]="strip.name">{{ strip.name }}</span>
+    </div>
+  }
+</div>

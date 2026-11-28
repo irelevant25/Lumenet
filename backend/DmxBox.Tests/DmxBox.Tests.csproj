@@ -32,6 +32,7 @@
     <Using Include="DmxBox.Server.Stack" />
     <Using Include="DmxBox.Server.Stage" />
     <Using Include="DmxBox.Server.Update" />
+    <Using Include="DmxBox.Server.VirtualConsole" />
     <Using Include="DmxBox.Tests.Api" />
     <Using Include="DmxBox.Tests.Boxes" />
     <Using Include="DmxBox.Tests.Client" />
@@ -47,12 +48,14 @@
     <Using Include="DmxBox.Tests.Stack" />
     <Using Include="DmxBox.Tests.Stage" />
     <Using Include="DmxBox.Tests.Support" />
+    <Using Include="DmxBox.Tests.VirtualConsole" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The example show file of a theatre console, for ExampleShowFileTests. The example
-         projects, for ExampleProjectTests, come with DmxBox.Server. -->
+    <!-- The example show file of a theatre console, for ExampleShowFileTests, and the shortcuts of
+         examples, for ExampleProjectTests. The example projects come with DmxBox.Server. -->
     <None Include="..\..\examples\Example theatre show.asc" Link="examples\Example theatre show.asc" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\examples\shortcuts\*.json" Link="examples\shortcuts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,2 +1,10 @@
 <span class="slot"><span class="fill"></span><span class="lift"></span></span>
+<!-- the marks of its scale beside the slot, like those of a mixer's fader in decibels -->
+@for (mark of scale(); track mark.at) {
+  <span class="mark" aria-hidden="true" [style.--at]="mark.at">
+    @if (scaleWords()) {
+      <span class="word">{{ mark.label }}</span>
+    }
+  </span>
+}
 <span class="cap" #cap></span>

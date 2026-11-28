@@ -171,6 +171,8 @@ internal sealed class PretendMidiPages : IMidiPagesOut
 
     public List<(string Connection, string Key, bool Down)> Keys { get; } = [];
 
+    public List<(string Connection, string Fader, int Position)> Faders { get; } = [];
+
     public List<(string Connection, MidiRole Role)> Roles { get; } = [];
 
     public List<(string[] Watchers, MidiMonitorLine[] Lines)> Lines { get; } = [];
@@ -194,6 +196,12 @@ internal sealed class PretendMidiPages : IMidiPagesOut
     {
         lock (_lock)
             Keys.Add((connection, key, down));
+    }
+
+    public void Fader(string connection, string fader, int position)
+    {
+        lock (_lock)
+            Faders.Add((connection, fader, position));
     }
 
     public void Role(string connection, MidiRole role)
@@ -233,10 +241,15 @@ internal sealed class PretendMidiDesk : IMidiDesk
     /// <summary>Faders that are not there (an empty effect, a memory without a sequence).</summary>
     public HashSet<DeskFader> Missing { get; } = [];
 
+    /// <summary>The faders of the console, by control and part: the desk's fader each moves, or the console's own (kind Console).</summary>
+    public Dictionary<(int Control, int Part), DeskFader> Console { get; } = [];
+
     public void Refresh()
     {
         // Always fresh.
     }
+
+    public DeskFader? ConsoleFader(int control, int part) => Console.TryGetValue((control, part), out DeskFader fader) ? fader : null;
 
     public int? PositionOf(DeskFader fader) => Missing.Contains(fader) ? null : _positions.GetValueOrDefault(fader);
 

@@ -1,4 +1,5 @@
 import { LampLevel } from '../desk/lamps';
+import type { FaderMark } from '../shared/fader/fader';
 
 /**
  * Sounds: files (music, a noise, a voice), which the desk program plays on a device of its PC
@@ -100,6 +101,19 @@ export function placeOf(decibels: number): number {
   if (decibels <= MIN_DECIBELS) return 0;
   return Math.round(LEVEL_TOP * 10 ** (Math.min(decibels, MAX_DECIBELS) / 40));
 }
+
+/**
+ * The marks of a fader of decibels, as on a mixer's: 0 dB at the top, then -5, -10, -20 and -30,
+ * closer together further down as the gain is the place squared, and nothing (-∞) at the bottom.
+ * Lower ones (-40 at a tenth of the way) would crowd the bottom of a short fader.
+ */
+export const DECIBEL_MARKS: readonly FaderMark[] = [
+  ...[0, -5, -10, -20, -30].map((decibels) => ({
+    at: placeOf(decibels) / LEVEL_TOP,
+    label: String(decibels),
+  })),
+  { at: 0, label: '-∞' },
+];
 
 /** Decibels as the page shows them: "0 dB", "-12.5 dB", "-100 dB". */
 export function decibelText(decibels: number): string {

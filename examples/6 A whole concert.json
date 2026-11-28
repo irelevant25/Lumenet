@@ -1,8 +1,8 @@
 {
   "format": "lumenet-project",
-  "version": 5,
+  "version": 12,
   "universes": 1,
-  "notes": "<div><font size=\"5\"><b>A whole concert</b></font></div><div>A band on a stage of sixteen squares: two moving heads, four RGBW pars at the front, four RGB pars at the back, an LED bar, two blinders, a hazer and the house light. It uses all of it together: lights with their colors, groups, memories with looks and sequences, and a stack that mixes memories, groups, lights and a channel.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li>Groups: Heads, Front, Back, Washes (front and back) and Blinders.</li><li>Memories 1 to 8: the looks of the songs: intro, verse, chorus, bridge, two positions of the heads, the blinders and haze.</li><li>Memories 9 to 13: sequences: a color chase of the back (light steps), the heads swinging, a rainbow of the LED bar, a strobe of the blinders that runs once, a random sparkle.</li><li>The stack: the set, from walk-in to the house light. Cues 4.5 and 9.0 go on by themselves.</li><li>The independents: the blinders, haze, the house light, and the sequences at hand.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Press <b>Stack</b> and <b>GO</b> through the set. Watch <b>Stage</b> and <b>Fixtures</b> at the same time on another device: <b>LAN</b> lets a phone in.</li><li>During a song, add the back chase (memory 9) or the sparkle (13) with their independent keys; <b>Rate</b> plays every sequence at the tempo of the song, and <b>Tempo</b> is tapped in time with the band.</li><li><b>Solo up</b> with a key held: only that, at full. <b>Solo down</b>: everything but that.</li><li><b>Fixtures</b> plays any light or group by hand on top: a front par in another color, the heads to a new position.</li><li>Change the set while the stack is off: the <b>Stack</b> view takes memories, channels, lights and groups as cues.</li></ol>",
+  "notes": "<div><font size=\"5\"><b>A whole concert</b></font></div><div>A band on a stage of sixteen squares: two moving heads, four RGBW pars at the front, four RGB pars at the back, an LED bar, two blinders, a hazer and the house light. It uses all of it together: lights with their colors, groups, memories with looks and sequences, and a stack that mixes memories, groups, lights and a channel.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li>Groups: Heads, Front, Back, Washes (front and back) and Blinders.</li><li>Memories 1 to 8: the looks of the songs: intro, verse, chorus, bridge, two positions of the heads, the blinders and haze.</li><li>Memories 9 to 13: sequences: a color chase of the back (light steps), the heads swinging, a rainbow of the LED bar, a strobe of the blinders that runs once, a random sparkle.</li><li>The stack: the set, from walk-in to the house light. Cues 4.5 and 9.0 go on by themselves.</li><li>The independents: the blinders, haze, the house light, and the sequences at hand.</li><li>The console: a page Live with the looks of the songs (one at a time), colors for the groups, flashes, the tempo, a clock of the song and a pad for the heads; and a page House for before the show.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Press <b>Stack</b> and <b>GO</b> through the set. Watch <b>Stage</b> and <b>Fixtures</b> at the same time on another device: <b>LAN</b> lets a phone in.</li><li>During a song, add the back chase (memory 9) or the sparkle (13) with their independent keys; <b>Rate</b> plays every sequence at the tempo of the song, and <b>Tempo</b> is tapped in time with the band.</li><li><b>Solo up</b> with a key held: only that, at full. <b>Solo down</b>: everything but that.</li><li><b>Fixtures</b> plays any light or group by hand on top: a front par in another color, the heads to a new position.</li><li>Change the set while the stack is off: the <b>Stack</b> view takes memories, channels, lights and groups as cues.</li><li>Play a song by hand on the <b>Console</b> view: a look, a color for the front, the blinders while you hold them. Its clock counts from the last look.</li></ol>",
   "memories": [
     {
       "number": 1,
@@ -1249,6 +1249,614 @@
           13
         ]
       }
+    ]
+  },
+  "console": {
+    "pages": [
+      {
+        "name": "Live",
+        "controls": [
+          {
+            "id": 1,
+            "kind": "label",
+            "x": 1,
+            "y": 1,
+            "width": 7,
+            "height": 1,
+            "label": "Colors",
+            "size": "medium"
+          },
+          {
+            "id": 2,
+            "kind": "matrix",
+            "x": 1,
+            "y": 2,
+            "width": 7,
+            "height": 3,
+            "targets": [
+              {
+                "kind": "group",
+                "number": 2
+              },
+              {
+                "kind": "group",
+                "number": 3
+              },
+              {
+                "kind": "fixture",
+                "number": 11
+              }
+            ],
+            "colors": [
+              {
+                "name": "Red",
+                "color": "#ff0000"
+              },
+              {
+                "name": "Amber",
+                "color": "#ffa000"
+              },
+              {
+                "name": "White",
+                "color": "#ffffff"
+              },
+              {
+                "name": "Cyan",
+                "color": "#00ffff"
+              },
+              {
+                "name": "Blue",
+                "color": "#0000ff"
+              },
+              {
+                "name": "Magenta",
+                "color": "#ff00ff"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "kind": "label",
+            "x": 1,
+            "y": 5,
+            "width": 7,
+            "height": 1,
+            "label": "Groups",
+            "size": "medium"
+          },
+          {
+            "id": 4,
+            "kind": "slider",
+            "x": 1,
+            "y": 6,
+            "width": 5,
+            "height": 5,
+            "targets": [
+              {
+                "kind": "group",
+                "number": 2
+              },
+              {
+                "kind": "group",
+                "number": 3
+              },
+              {
+                "kind": "fixture",
+                "number": 11
+              },
+              {
+                "kind": "group",
+                "number": 1
+              },
+              {
+                "kind": "group",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "kind": "slider",
+            "x": 7,
+            "y": 6,
+            "width": 1,
+            "height": 5,
+            "targets": [
+              {
+                "kind": "master",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "kind": "label",
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 1,
+            "label": "Looks",
+            "size": "medium"
+          },
+          {
+            "id": 7,
+            "kind": "button",
+            "x": 8,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "kind": "button",
+            "x": 9,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "kind": "button",
+            "x": 10,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "kind": "button",
+            "x": 11,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "kind": "button",
+            "x": 8,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "group": "Heads",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "kind": "button",
+            "x": 9,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "group": "Heads",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "kind": "button",
+            "x": 10,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 9
+              }
+            ]
+          },
+          {
+            "id": 14,
+            "kind": "button",
+            "x": 11,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 11
+              }
+            ]
+          },
+          {
+            "id": 15,
+            "kind": "button",
+            "x": 8,
+            "y": 4,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 10
+              }
+            ]
+          },
+          {
+            "id": 16,
+            "kind": "button",
+            "x": 9,
+            "y": 4,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": 17,
+            "kind": "button",
+            "x": 10,
+            "y": 4,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.blackout"
+              }
+            ]
+          },
+          {
+            "id": 18,
+            "kind": "button",
+            "x": 11,
+            "y": 4,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.clear"
+              }
+            ]
+          },
+          {
+            "id": 19,
+            "kind": "label",
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 1,
+            "label": "Tempo and haze",
+            "size": "medium"
+          },
+          {
+            "id": 20,
+            "kind": "knob",
+            "x": 8,
+            "y": 6,
+            "width": 2,
+            "height": 2,
+            "label": "Tempo",
+            "targets": [
+              {
+                "kind": "rate",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 21,
+            "kind": "knob",
+            "x": 10,
+            "y": 6,
+            "width": 2,
+            "height": 2,
+            "label": "Chase speed",
+            "targets": [
+              {
+                "kind": "sequence",
+                "number": 9
+              }
+            ]
+          },
+          {
+            "id": 22,
+            "kind": "button",
+            "x": 8,
+            "y": 8,
+            "width": 2,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.tempo"
+              }
+            ]
+          },
+          {
+            "id": 23,
+            "kind": "clock",
+            "x": 10,
+            "y": 8,
+            "width": 2,
+            "height": 1,
+            "color": "#f1f3f6",
+            "show": "time",
+            "size": "large"
+          },
+          {
+            "id": 24,
+            "kind": "knob",
+            "x": 8,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Haze",
+            "color": "#2ad4c8",
+            "targets": [
+              {
+                "kind": "channel",
+                "number": 65
+              }
+            ]
+          },
+          {
+            "id": 25,
+            "kind": "button",
+            "x": 10,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "stack.play"
+              }
+            ]
+          },
+          {
+            "id": 26,
+            "kind": "clock",
+            "x": 12,
+            "y": 1,
+            "width": 5,
+            "height": 2,
+            "label": "Song",
+            "group": "Looks",
+            "show": "since",
+            "size": "large"
+          },
+          {
+            "id": 27,
+            "kind": "label",
+            "x": 12,
+            "y": 3,
+            "width": 5,
+            "height": 1,
+            "label": "Flash",
+            "size": "medium"
+          },
+          {
+            "id": 28,
+            "kind": "button",
+            "x": 12,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "Blinders",
+            "color": "#ffb020",
+            "mode": "flash",
+            "targets": [
+              {
+                "kind": "group",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 29,
+            "kind": "button",
+            "x": 14,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "Strobe",
+            "color": "#f1f3f6",
+            "mode": "flash",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 12
+              }
+            ]
+          },
+          {
+            "id": 30,
+            "kind": "button",
+            "x": 16,
+            "y": 4,
+            "width": 1,
+            "height": 2,
+            "label": "Fog",
+            "color": "#2ad4c8",
+            "mode": "flash",
+            "targets": [
+              {
+                "kind": "channel",
+                "number": 65
+              }
+            ]
+          },
+          {
+            "id": 31,
+            "kind": "label",
+            "x": 12,
+            "y": 6,
+            "width": 5,
+            "height": 1,
+            "label": "Heads",
+            "size": "medium"
+          },
+          {
+            "id": 32,
+            "kind": "pad",
+            "x": 12,
+            "y": 7,
+            "width": 5,
+            "height": 4,
+            "targets": [
+              {
+                "kind": "group",
+                "number": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "House",
+        "controls": [
+          {
+            "id": 33,
+            "kind": "label",
+            "x": 1,
+            "y": 1,
+            "width": 7,
+            "height": 1,
+            "label": "Before the show",
+            "size": "medium"
+          },
+          {
+            "id": 34,
+            "kind": "slider",
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 5,
+            "label": "House",
+            "targets": [
+              {
+                "kind": "fixture",
+                "number": 15
+              }
+            ]
+          },
+          {
+            "id": 35,
+            "kind": "slider",
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 5,
+            "label": "Haze",
+            "color": "#2ad4c8",
+            "targets": [
+              {
+                "kind": "channel",
+                "number": 65
+              }
+            ]
+          },
+          {
+            "id": 36,
+            "kind": "clock",
+            "x": 4,
+            "y": 2,
+            "width": 5,
+            "height": 2,
+            "label": "Doors open",
+            "show": "countdown",
+            "seconds": 1200,
+            "size": "large"
+          },
+          {
+            "id": 37,
+            "kind": "button",
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "label": "House half",
+            "targets": [
+              {
+                "kind": "channel",
+                "number": 66,
+                "value": 128
+              }
+            ]
+          },
+          {
+            "id": 38,
+            "kind": "button",
+            "x": 6,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 39,
+            "kind": "button",
+            "x": 8,
+            "y": 5,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.blackout"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      "Looks",
+      "Heads"
     ]
   }
 }

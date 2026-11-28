@@ -11,6 +11,8 @@ import { EFFECT_INDEPENDENT_COUNT, MAX_EFFECTS } from '../effects/effects';
 import type { FunctionName } from './function-mode';
 import { MAX_SOUNDS, SOUND_INDEPENDENT_COUNT } from '../sounds/sounds';
 import { universeStart } from './universes';
+import type { StagePlan } from './desk-types';
+import { consoleKey, ConsolePlan, findControl, parseConsoleKey } from '../console/console';
 
 /** What an action needs when its key is not on the view that is shown. */
 export interface ActionContext {
@@ -36,6 +38,11 @@ export interface DeskAction {
    * it down (true) and letting it go (false) does. Its shortcut then does the same while it is held.
    */
   readonly hold?: (context: ActionContext, down: boolean) => void;
+  /**
+   * For a key that holds what it drives while it is held, whatever the solo (a button of the console
+   * that flashes): its shortcut and a key of a MIDI controller then hold it, as `hold` says.
+   */
+  readonly momentary?: (store: DeskStore) => boolean;
 }
 
 /** The kinds of keys of the Keyboard panel, in their order. */
@@ -60,6 +67,7 @@ export const ACTION_GROUPS = [
   'Memory keys',
   'Effect keys',
   'Sound keys',
+  'Console keys',
 ] as const;
 
 export type ActionGroup = (typeof ACTION_GROUPS)[number];
@@ -86,6 +94,7 @@ const RECORD_KEYS: readonly { function: FunctionName; label: string }[] = [
 /** Every key of the desk that can have a shortcut, group by group. */
 export const DESK_ACTIONS: readonly DeskAction[] = [
   view('main', 'Main view', '/'),
+  view('console', 'Console view', '/console'),
   view('memories', 'Memories view', '/memories'),
   view('sequences', 'Sequences view', '/sequences'),
   view('effects', 'Effects view', '/effects'),
@@ -94,7 +103,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   view('stage', 'Stage view', '/stage'),
   view('fixtures', 'Fixtures view', '/fixtures'),
   view('notes', 'Notes view', '/notes'),
-  view('midi', 'MIDI view', '/midi'),
+  // MIDI was a view until 2026-11-28: its key (and a shortcut kept for it) opens its tab of Settings now
+  view('midi', 'MIDI (in Settings)', '/settings#midi'),
   view('settings', 'Settings view', '/settings'),
 
   { id: 'project.undo', group: 'Project and LAN', label: 'Undo', run: ({ store }) => store.undo() },
@@ -334,9 +344,79 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
 
 const BY_ID = new Map(DESK_ACTIONS.map((action) => [action.id, action]));
 
-/** The action with this name, or undefined. */
+/** The action with this name, or undefined. A key of the console ("console.12") is one while the console has it. */
 export function actionWithId(id: string): DeskAction | undefined {
-  return BY_ID.get(id);
+  return BY_ID.get(id) ?? consoleAction(id);
+}
+
+/**
+ * The keys of the console of the project: its buttons ("console.12") and the keys of its matrices
+ * ("console.12.2.3", row and color from 1), as the Keyboard panel and the MIDI panel list them.
+ */
+export function consoleActions(plan: ConsolePlan, stage: Pick<StagePlan, 'groups' | 'lights'>): DeskAction[] {
+  const actions: DeskAction[] = [];
+  plan.pages.forEach((page, index) => {
+    const where = page.name || `page ${index + 1}`;
+    for (const control of page.controls) {
+      if (control.kind === 'button') {
+        const action = consoleAction(consoleKey(control.id));
+        if (action) actions.push({ ...action, label: `${control.label || `Button ${control.id}`} (console, ${where})` });
+      }
+      if (control.kind !== 'matrix') continue;
+      control.targets.forEach((row, r) => {
+        const lights =
+          row.kind === 'group'
+            ? stage.groups.find((group) => group.id === row.number)?.name
+            : stage.lights.find((light) => light.id === row.number)?.name;
+        control.colors.forEach((swatch, c) => {
+          const action = consoleAction(consoleKey(control.id, r + 1, c + 1));
+          const color = swatch.name || swatch.color;
+          if (action) actions.push({ ...action, label: `${lights || `Row ${r + 1}`} in ${color} (console, ${where})` });
+        });
+      });
+    }
+  });
+  return actions;
+}
+
+// A key of the console by its name: a button presses (and holds, when it flashes), a key of a matrix colors its row.
+function consoleAction(id: string): DeskAction | undefined {
+  const key = parseConsoleKey(id);
+  if (!key) return undefined;
+  const control = (store: DeskStore) => findControl(store.consolePlan(), key.id)?.control;
+  if (key.row !== null && key.column !== null) {
+    const row = key.row - 1;
+    const column = key.column - 1;
+    return {
+      id,
+      group: 'Console keys',
+      label: `Console key ${key.id}, row ${key.row}, color ${key.column}`,
+      run: ({ store }) => {
+        const matrix = control(store);
+        if (matrix?.kind === 'matrix') store.pressConsoleCell(matrix, row, column);
+      },
+    };
+  }
+  return {
+    id,
+    group: 'Console keys',
+    label: `Console key ${key.id}`,
+    run: ({ store }) => {
+      const button = control(store);
+      if (button?.kind !== 'button') return;
+      store.pressConsole(button, true);
+      store.pressConsole(button, false);
+    },
+    hold: ({ store }, down) => {
+      const button = control(store);
+      if (button?.kind === 'button') store.pressConsole(button, down);
+    },
+    momentary: (store) => {
+      const button = control(store);
+      const kind = button?.targets[0]?.kind;
+      return button?.kind === 'button' && button.mode !== 'toggle' && kind !== 'key' && kind !== 'page';
+    },
+  };
 }
 
 /**

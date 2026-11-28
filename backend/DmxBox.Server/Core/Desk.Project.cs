@@ -30,6 +30,8 @@ internal partial class Desk
             PutSounds([], DefaultSoundIndependents());
             PutStage(StagePlan.Empty);
             _stagePicture = null;
+            _clockStarts.Clear();
+            PutConsole(ConsolePlan.Empty);
             _notes = "";
             CountLookChange();
             return _projectChanges;
@@ -53,6 +55,7 @@ internal partial class Desk
         lock (_lock)
         {
             RequireUnlocked();
+            _clockStarts.Clear();
             PutProject(project);
             Array.Clear(_memoryLevels);
             StopEffects();
@@ -109,6 +112,7 @@ internal partial class Desk
                 Stack = _stack.Select(entry => new ProjectStep(entry.Cue, entry.Step) { Releases = ReleasedCue(entry.Step) }).ToArray(),
                 Stage = _stage,
                 StagePicture = _stagePicture,
+                Console = _console,
                 Notes = _notes,
             };
             return (content, _projectChanges);
@@ -128,6 +132,7 @@ internal partial class Desk
         _outputs = project.Outputs;
         PutStage(project.Stage ?? StagePlan.Empty);
         _stagePicture = project.Stage is null ? null : project.StagePicture;
+        PutConsole(project.Console ?? ConsolePlan.Empty);
         _notes = project.Notes;
 
         for (int index = 0; index < MemoryCount; index++)

@@ -58,11 +58,11 @@ describe('the desk page: the setups of a first start', () => {
     await press(button('Use this setup'));
     expect(links()).toEqual([
       'Main',
+      'Console',
       'Sequences',
       'Stage',
       'Fixtures',
       'Effects',
-      'MIDI',
       'Settings',
     ]);
 

@@ -6,6 +6,7 @@ import {
   TARGET_GROUPS,
   controlText,
   isFader,
+  isKnownTarget,
   resultText,
   targetGroup,
   targetLabel,
@@ -32,7 +33,12 @@ describe('the targets of MIDI controls', () => {
     ];
     expect(new Set(ids).size).toBe(ids.length);
     expect(TARGET_GROUPS.slice(0, ACTION_GROUPS.length)).toEqual([...ACTION_GROUPS]);
-    for (const group of TARGET_GROUPS)
+    // the keys and faders of the console come from the project's console, as console.12 and fader.console.12.3
+    expect(targetGroup('console.12')).toBe('Console keys');
+    expect(targetGroup('fader.console.12.3')).toBe('Console faders');
+    expect(isKnownTarget('fader.console.12.3')).toBe(true);
+    expect(targetLabel('fader.console.12.3')).toBe('Fader 3 of console control 12');
+    for (const group of TARGET_GROUPS.filter((name) => !name.startsWith('Console ')))
       expect(
         ids.some((id) => targetGroup(id) === group),
         group,

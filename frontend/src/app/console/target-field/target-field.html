@@ -1,0 +1,39 @@
+<label [for]="fieldId() + '-kind'">{{ label() }}</label>
+<div class="row">
+  <select [id]="fieldId() + '-kind'" (change)="onKind($event)">
+    @for (kind of kinds(); track kind.kind) {
+      <option [value]="kind.kind" [selected]="kind.kind === target().kind">{{ kind.name }}</option>
+    }
+  </select>
+  @if (chooses()) {
+    @if (listed()) {
+      <select [attr.aria-label]="label() + ': which one'" (change)="onChoice($event)">
+        @for (choice of choices(); track choice.value) {
+          <option [value]="choice.value" [selected]="choice.value === chosen()">
+            {{ choice.text }}
+          </option>
+        }
+      </select>
+    } @else {
+      <input
+        type="number"
+        min="1"
+        [max]="store.channelCount()"
+        [attr.aria-label]="label() + ': channel'"
+        [value]="target().number"
+        (change)="onChannel($event)"
+      />
+    }
+  }
+</div>
+@if (withLevel() && target().kind === 'channel') {
+  <label [for]="fieldId() + '-level'">At the level</label>
+  <input
+    [id]="fieldId() + '-level'"
+    type="number"
+    min="1"
+    max="255"
+    [value]="target().value"
+    (change)="onLevel($event)"
+  />
+}

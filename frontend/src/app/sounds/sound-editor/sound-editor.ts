@@ -3,6 +3,7 @@ import { DeskStore } from '../../desk/desk-store';
 import { uploadSoundFile } from '../sound-files';
 import { Fader } from '../../shared/fader/fader';
 import {
+  DECIBEL_MARKS,
   MAX_ECHO_REPEATS,
   MAX_ECHO_TIME,
   MAX_SOUND_PITCH,
@@ -67,6 +68,8 @@ export class SoundEditor {
   protected readonly maxDecibels = MAX_DECIBELS;
   /** Where the fader of its level stands, 0 to 255: the gain is the place squared, as on the fader of all sounds. */
   protected readonly levelPlace = computed(() => placeOf(this.sound().decibels));
+  /** The scale of the level's fader, in decibels. */
+  protected readonly levelMarks = DECIBEL_MARKS;
   protected readonly minSpeed = MIN_SOUND_SPEED;
   protected readonly maxSpeed = MAX_SOUND_SPEED;
   protected readonly maxPitch = MAX_SOUND_PITCH;

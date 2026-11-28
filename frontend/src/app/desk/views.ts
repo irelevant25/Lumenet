@@ -5,6 +5,7 @@
  */
 export const VIEWS = [
   { name: 'main', label: 'Main', url: '/' },
+  { name: 'console', label: 'Console', url: '/console' },
   { name: 'memories', label: 'Memories', url: '/memories' },
   { name: 'sequences', label: 'Sequences', url: '/sequences' },
   { name: 'stack', label: 'Stack', url: '/stack' },
@@ -13,12 +14,13 @@ export const VIEWS = [
   { name: 'effects', label: 'Effects', url: '/effects' },
   { name: 'sounds', label: 'Sounds', url: '/sounds' },
   { name: 'notes', label: 'Notes', url: '/notes' },
-  { name: 'midi', label: 'MIDI', url: '/midi' },
   { name: 'settings', label: 'Settings', url: '/settings' },
 ] as const;
 // (Keyboard was a view after Settings until 2026-11-24; its shortcuts are a panel of Settings now.
-// A kept order or a kept list of hidden views that names it is read without it. MIDI came on
-// 2026-11-25: a kept order gets it after Notes; Sounds the same day, after Effects.)
+// A kept order or a kept list of hidden views that names it is read without it. MIDI was a view from
+// 2026-11-25 to 2026-11-28, and is a tab of Settings now, read without it the same way. Sounds came on
+// 2026-11-25: a kept order gets it after Effects. Console came on 2026-11-28: a kept order gets it
+// after Main.)
 
 /**
  * The usual order of the views while Effects stood after Sequences (2026-11-24, for a day): a kept

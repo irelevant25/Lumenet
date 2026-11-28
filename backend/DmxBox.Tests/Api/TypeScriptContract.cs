@@ -55,6 +55,11 @@ internal static class TypeScriptContract
         [(typeof(MidiMapping), nameof(MidiMapping.Message))] = MidiMapping.Messages,
         [(typeof(MidiMapping), nameof(MidiMapping.Mode))] = [MidiMapping.Absolute, MidiMapping.RelativeTwos, MidiMapping.RelativeOffset, MidiMapping.RelativeSign],
         [(typeof(OscView), nameof(OscView.State))] = [OscView.Off, OscView.Listening, OscView.Failed],
+        [(typeof(ConsoleControl), nameof(ConsoleControl.Kind))] = ConsoleControl.Kinds,
+        [(typeof(ConsoleControl), nameof(ConsoleControl.Mode))] = [ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo],
+        [(typeof(ConsoleControl), nameof(ConsoleControl.Show))] = [ConsoleControl.Time, ConsoleControl.Since, ConsoleControl.Countdown],
+        [(typeof(ConsoleControl), nameof(ConsoleControl.Size))] = [ConsoleControl.Small, ConsoleControl.Medium, ConsoleControl.Large],
+        [(typeof(ConsoleTarget), nameof(ConsoleTarget.Kind))] = ConsoleTarget.AllKinds,
     };
 
     /// <summary>The contract as the file holds it.</summary>

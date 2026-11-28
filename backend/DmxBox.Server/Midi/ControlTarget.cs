@@ -38,6 +38,13 @@ internal enum FaderKind
 
     /// <summary>The master volume of the sound, 0 to 200 %.</summary>
     SoundVolume,
+
+    /// <summary>
+    /// A fader of the console (fader.console.N.P): fader P of the slider N, the knob N (P is 1), or the
+    /// pan (P 1) or tilt (P 2) of the pad N. One that moves a fader of the desk is that fader; one of a
+    /// group of lights, a light or a pad the page moves (<see cref="MidiPageFaders"/>).
+    /// </summary>
+    Console,
 }
 
 /// <summary>
@@ -52,12 +59,13 @@ internal enum FaderKind
 /// level), fader.sound-volume (the master volume of the sound);</item>
 /// <item>fader.slot.channel.K, fader.slot.memory.K, fader.slot.effect.K: the K-th fader of the
 /// page of channels, memories or effects the PC shows, which follows its page keys.</item>
+/// <item>fader.console.N.P: a fader of the console's control N (<see cref="FaderKind.Console"/>).</item>
 /// </list>
-/// OSC is to use the same names later.
+/// OSC uses the same names.
 /// </summary>
 /// <param name="Name">The name, as written.</param>
 /// <param name="Fader">The kind of fader; null for a key.</param>
-/// <param name="Number">The channel, memory or effect (for a slot: K), 0 for the master and the rate.</param>
+/// <param name="Number">The channel, memory or effect (for a slot: K; for the console: the control), 0 for the master and the rate.</param>
 /// <param name="Slot">True for a slot of the page shown.</param>
 internal readonly partial record struct ControlTarget(string Name, FaderKind? Fader, int Number, bool Slot)
 {
@@ -67,12 +75,33 @@ internal readonly partial record struct ControlTarget(string Name, FaderKind? Fa
     /// <summary>True for a key of the desk, which the page presses.</summary>
     public bool IsKey => Fader is null;
 
+    /// <summary>For a fader of the console: which of the control's faders, from 1 (a pad: 1 its pan, 2 its tilt).</summary>
+    public int Part { get; init; }
+
+    /// <summary>The name of a fader of the console: "fader.console.12.3".</summary>
+    /// <param name="control">The control's number.</param>
+    /// <param name="part">Which of its faders, from 1.</param>
+    public static string ConsoleName(int control, int part)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"fader.console.{control}.{part}");
+    }
+
     /// <summary>The target of a name; null for a name that is neither a key nor a fader.</summary>
-    /// <param name="name">"memory.5", "fader.channel.12", "fader.slot.memory.3".</param>
+    /// <param name="name">"memory.5", "fader.channel.12", "fader.slot.memory.3", "fader.console.12.3".</param>
     public static ControlTarget? Parse(string? name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Length > 64)
             return null;
+
+        Match console = ConsoleFaderName().Match(name);
+        if (console.Success)
+        {
+            int control = int.Parse(console.Groups["control"].Value, CultureInfo.InvariantCulture);
+            int part = int.Parse(console.Groups["part"].Value, CultureInfo.InvariantCulture);
+            return control is >= 1 and <= MaxNumber && part is >= 1 and <= ConsoleControl.MaxFaders
+                ? new ControlTarget(name, FaderKind.Console, control, false) { Part = part }
+                : null;
+        }
 
         Match fader = FaderName().Match(name);
         if (fader.Success)
@@ -110,6 +139,9 @@ internal readonly partial record struct ControlTarget(string Name, FaderKind? Fa
 
     [GeneratedRegex(@"^fader\.(?<slot>slot\.)?(?<kind>[a-z-]+)(\.(?<number>[0-9]{1,4}))?$", RegexOptions.CultureInvariant)]
     private static partial Regex FaderName();
+
+    [GeneratedRegex(@"^fader\.console\.(?<control>[0-9]{1,4})\.(?<part>[0-9]{1,2})$", RegexOptions.CultureInvariant)]
+    private static partial Regex ConsoleFaderName();
 
     // A name like the page gives its keys: "memory.5", "master.solo-down", "lan".
     [GeneratedRegex(@"^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*$", RegexOptions.CultureInvariant)]

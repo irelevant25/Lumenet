@@ -4,8 +4,10 @@
  * of a message. Only the MIDI panel needs them: they stay out of the first download.
  */
 
-import { ACTION_GROUPS, DESK_ACTIONS, DeskAction } from '../desk/desk-actions';
-import { MAX_CHANNELS, MEMORY_COUNT } from '../desk/desk-types';
+import { ACTION_GROUPS, DESK_ACTIONS, DeskAction, actionWithId } from '../desk/desk-actions';
+import { MAX_CHANNELS, MEMORY_COUNT, StagePlan } from '../desk/desk-types';
+import { KIND_NAMES, consoleFaderName, parseConsoleFader } from '../console/console';
+import type { ConsolePlan, ConsoleTarget } from '../console/console';
 import { MAX_EFFECTS } from '../effects/effects';
 import type { MidiMapping, MidiMode, MidiMonitorLine } from './midi';
 import { MAX_SOUNDS } from '../sounds/sounds';
@@ -23,6 +25,7 @@ export const FADER_GROUPS = [
   'Effect faders',
   'Effect speed, size and spread',
   'Sound faders',
+  'Console faders',
 ] as const;
 
 export type FaderGroup = (typeof FADER_GROUPS)[number];
@@ -149,28 +152,96 @@ export function isFader(target: string): boolean {
 }
 
 /**
+ * The faders of the console of the project ("fader.console.12.3", see consoleFaderName), as the MIDI
+ * view lists them: each fader of its sliders with what it moves, its knobs, and the pan and tilt of
+ * its pads.
+ */
+export function consoleFaderTargets(plan: ConsolePlan, stage: Pick<StagePlan, 'groups' | 'lights'>): FaderTarget[] {
+  const targets: FaderTarget[] = [];
+  plan.pages.forEach((page, index) => {
+    const where = page.name || `page ${index + 1}`;
+    for (const control of page.controls) {
+      const name = control.label || `${KIND_NAMES[control.kind]} ${control.id}`;
+      const add = (part: number, what: string): void => {
+        targets.push({ id: consoleFaderName(control.id, part), group: 'Console faders', label: `${what} (console, ${where})` });
+      };
+      if (control.kind === 'pad') {
+        add(1, `Pan of ${name}`);
+        add(2, `Tilt of ${name}`);
+      } else if (control.kind === 'knob') {
+        add(1, `${name}: ${drivenText(control.targets[0], stage)}`);
+      } else if (control.kind === 'slider') {
+        control.targets.forEach((target, at) =>
+          add(at + 1, `${name}${control.targets.length > 1 ? `, fader ${at + 1}` : ''}: ${drivenText(target, stage)}`),
+        );
+      }
+    }
+  });
+  return targets;
+}
+
+// What a fader of the console moves, in a few words: "Front", "memory 5", "the speed of effect 3".
+function drivenText(target: ConsoleTarget | undefined, stage: Pick<StagePlan, 'groups' | 'lights'>): string {
+  if (!target) return 'nothing';
+  const number = target.number;
+  switch (target.kind) {
+    case 'group':
+      return stage.groups.find((group) => group.id === number)?.name || 'a group';
+    case 'fixture':
+      return stage.lights.find((light) => light.id === number)?.name || 'a light';
+    case 'channel':
+      return `channel ${channelLabel(number)}`;
+    case 'sequence':
+      return `the speed of memory ${number}`;
+    case 'effect-speed':
+    case 'effect-size':
+    case 'effect-spread':
+      return `the ${target.kind.slice('effect-'.length)} of effect ${number}`;
+    case 'master':
+      return 'the master';
+    case 'rate':
+      return 'the tempo';
+    case 'sound-volume':
+      return 'the volume';
+    default:
+      return `${target.kind} ${number}`;
+  }
+}
+
+/**
  * True for a key or fader this page has. The desk program takes any name of a key from outside (an
  * address of OSC), and this page passes over a key it does not have: the list says so.
  */
 export function isKnownTarget(target: string): boolean {
-  return /^(fader\.)?channel\.\d+$/.test(target) || FADERS_BY_ID.has(target) || KEYS_BY_ID.has(target);
+  return (
+    /^(fader\.)?channel\.\d+$/.test(target) ||
+    /^console\.\d+(\.\d+\.\d+)?$/.test(target) ||
+    parseConsoleFader(target) !== null ||
+    FADERS_BY_ID.has(target) ||
+    KEYS_BY_ID.has(target)
+  );
 }
 
 /**
  * What a target is called: a key as the Keyboard panel calls it ("Channel key 113 (U2)", "Play"),
- * a key of the pages shown and a fader as SLOT_KEYS and FADER_TARGETS do. A name the page does not
- * know is said as it is.
+ * a key of the pages shown and a fader as SLOT_KEYS and FADER_TARGETS do, a fader of the console by
+ * its control. A name the page does not know is said as it is.
  */
 export function targetLabel(target: string): string {
   const channel = /^(fader\.)?channel\.(\d+)$/.exec(target);
   if (channel) return `Channel ${channel[1] ? 'fader' : 'key'} ${channelLabel(Number(channel[2]))}`;
-  return FADERS_BY_ID.get(target)?.label ?? KEYS_BY_ID.get(target)?.label ?? target;
+  const console = parseConsoleFader(target);
+  if (console) return `Fader ${console.part} of console control ${console.id}`;
+  return FADERS_BY_ID.get(target)?.label ?? KEYS_BY_ID.get(target)?.label ?? actionWithId(target)?.label ?? target;
 }
 
 /** The kind a target belongs to in the MIDI panel. */
 export function targetGroup(target: string): string | undefined {
+  if (parseConsoleFader(target)) return 'Console faders';
   return (
-    FADERS_BY_ID.get(target)?.group ?? (KEYS_BY_ID.get(target) as DeskAction | undefined)?.group
+    FADERS_BY_ID.get(target)?.group ??
+    (KEYS_BY_ID.get(target) as DeskAction | undefined)?.group ??
+    actionWithId(target)?.group
   );
 }
 

@@ -1,0 +1,25 @@
+<dialog
+  #dialog
+  lmDialog
+  aria-labelledby="confirm-title"
+  aria-describedby="confirm-text"
+  (dismiss)="close()"
+>
+  <form class="body" (submit)="confirm($event)">
+    <h2 id="confirm-title">{{ title() }}</h2>
+    <p id="confirm-text" class="text">{{ text() }}</p>
+    <div class="actions">
+      <button lmLamp type="button" tone="system" (click)="close()">Cancel</button>
+      <button lmLamp type="submit" tone="delete" [level]="3">{{ yes() }}</button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="close()"
+  >
+    ✕
+  </button>
+</dialog>

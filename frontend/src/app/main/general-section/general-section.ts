@@ -26,7 +26,6 @@ export class GeneralSection {
   /** The fader's positions: one for each beat per minute from 30 to 300. */
   protected readonly positions = MAX_BPM - MIN_BPM;
   protected readonly position = computed(() => this.store.bpm() - MIN_BPM);
-  protected readonly bpmText = computed(() => `${this.store.bpm()} BPM`);
   protected readonly bpmSaid = computed(() => `${this.store.bpm()} beats per minute`);
   /** Where 120 beats per minute stands on the fader, from 0 at the bottom to 1 at the top: its mark. */
   protected readonly mark = (DEFAULT_BPM - MIN_BPM) / (MAX_BPM - MIN_BPM);

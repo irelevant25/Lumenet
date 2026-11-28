@@ -1,0 +1,61 @@
+<dialog #dialog lmDialog aria-labelledby="groups-title" (dismiss)="close()">
+  <div class="body">
+    <h2 id="groups-title">Groups</h2>
+    <p class="hint">
+      Of the buttons of one group only one is on: one switched on switches the others off. A clock
+      that counts starts with a key of its group. A new name goes into every button and clock of the
+      group; ✕ takes the group away from them.
+    </p>
+    @if (groups().length === 0) {
+      <p class="hint">No groups yet: + Group makes one.</p>
+    } @else {
+      <ul class="groups">
+        @for (group of groups(); track $index; let i = $index) {
+          <li>
+            <input
+              type="text"
+              autocomplete="off"
+              [attr.aria-label]="'Name of group ' + (i + 1)"
+              [maxLength]="maxLabel"
+              [value]="group"
+              (change)="rename(group, $event)"
+            />
+            <span class="uses">{{ uses().get(group) }}</span>
+            <button
+              lmLamp
+              type="button"
+              tone="delete"
+              class="remove"
+              [attr.aria-label]="'Delete the group ' + group"
+              (click)="remove(group)"
+            >
+              ✕
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <p class="hint problem" role="alert">{{ problem() }}</p>
+    <div class="actions">
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        [disabled]="groups().length >= maxGroups"
+        (click)="add()"
+      >
+        + Group
+      </button>
+      <button lmLamp type="button" tone="system" (click)="close()">Done</button>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="close()"
+  >
+    ✕
+  </button>
+</dialog>

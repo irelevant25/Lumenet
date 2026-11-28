@@ -1,0 +1,33 @@
+{
+  "format": "lumenet-export",
+  "version": 1,
+  "name": "11 A concert on the console",
+  "keyboard": {
+    "shortcuts": {
+      "console.6": "Digit1",
+      "console.7": "Digit2",
+      "console.8": "Digit3",
+      "console.9": "Digit4",
+      "console.10": "Digit5",
+      "console.11": "Digit6",
+      "console.12": "Digit7",
+      "console.13": "Digit8",
+      "console.31": "KeyZ",
+      "console.32": "KeyX",
+      "console.33": "KeyC",
+      "console.34": "KeyV",
+      "console.42": "Shift+KeyQ",
+      "console.43": "Shift+KeyW",
+      "console.44": "Shift+KeyE",
+      "console.45": "Shift+KeyR",
+      "console.46": "Shift+KeyT",
+      "console.47": "Shift+KeyY",
+      "console.49": "Shift+KeyA",
+      "console.50": "Shift+KeyS",
+      "console.51": "Shift+KeyD",
+      "console.52": "Shift+KeyF",
+      "console.53": "Shift+KeyG",
+      "console.54": "Shift+KeyH"
+    }
+  }
+}

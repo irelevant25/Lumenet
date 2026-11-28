@@ -1,0 +1,83 @@
+<span class="label" [id]="'control-keys-' + control().id">MIDI and shortcuts</span>
+<ul class="reached" [attr.aria-labelledby]="'control-keys-' + control().id">
+  @for (item of reached(); track item.name) {
+    <li
+      [class.waiting]="learning() === item.name || keyboard.recording() === item.name"
+      [attr.data-reached]="item.name"
+    >
+      <span class="what">{{ item.label }}</span>
+      <span class="bound">
+        @for (mapping of mappingsOf(item.name); track $index) {
+          <span class="one">
+            {{ mappingText(mapping) }}
+            @if (midiHere()) {
+              <button
+                type="button"
+                class="x"
+                [attr.aria-label]="'Take ' + mappingText(mapping) + ' away from ' + item.label"
+                (click)="unmap(mapping)"
+              >
+                ✕
+              </button>
+            }
+          </span>
+        }
+        @if (item.key && shortcutOf(item.name)) {
+          <span class="one">
+            {{ shortcutOf(item.name) }}
+            <button
+              type="button"
+              class="x"
+              [attr.aria-label]="'Take the shortcut of ' + item.label + ' away'"
+              (click)="clearShortcut(item.name)"
+            >
+              ✕
+            </button>
+          </span>
+        }
+        @if (learning() === item.name) {
+          <span class="said" role="status"
+            >Press or move a control of a controller… (Esc stops)</span
+          >
+        } @else if (keyboard.recording() === item.name) {
+          <span class="said" role="status">Press the keys… (Esc stops)</span>
+        } @else if (mappingsOf(item.name).length === 0 && !(item.key && shortcutOf(item.name))) {
+          <span class="none">None</span>
+        }
+      </span>
+      <span class="keys">
+        @if (midiHere()) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="learning() === item.name ? 3 : 1"
+            [attr.aria-label]="'Learn a MIDI control for ' + item.label"
+            title="The next control that moves on a MIDI controller works it"
+            (click)="learn(item.name)"
+          >
+            Learn
+          </button>
+        }
+        @if (item.key) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="keyboard.recording() === item.name ? 3 : 1"
+            [attr.aria-label]="'Set the shortcut of ' + item.label"
+            title="The next keys pressed on the keyboard press it"
+            (click)="record(item.name)"
+          >
+            Shortcut
+          </button>
+        }
+      </span>
+    </li>
+  }
+</ul>
+@if (!midiHere()) {
+  <p class="hint">MIDI controllers are set on the PC the desk program runs on.</p>
+} @else if (midi.problem()) {
+  <p class="hint problem" role="alert">{{ midi.problem() }}</p>
+}

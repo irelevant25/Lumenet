@@ -24,6 +24,8 @@ export interface DeskHubMethods {
   GetAutosave(): AutosaveOptions;
   GetBackup(): BackupView;
   GetBoxes(): BoxView[];
+  GetConsole(): ConsolePlan;
+  GetConsoleClocks(): ConsoleClock[];
   GetEffects(): Effect[];
   GetHistory(): HistoryState;
   GetLanAccess(): LanState;
@@ -63,6 +65,7 @@ export interface DeskHubMethods {
   PreviewEffect(effect: EffectSent): EffectPreview;
   Redo(): string;
   RenumberStackStep(id: number, cue: string): void;
+  ReportMidiFaders(faders: readonly MidiFaderPosition[]): void;
   ReportMidiLamps(lamps: readonly MidiLamp[]): void;
   ReportMidiPages(pages: MidiPages): void;
   SaveMemory(memory: number): void;
@@ -75,6 +78,7 @@ export interface DeskHubMethods {
   SetBoxes(boxes: readonly BoxPlan[]): void;
   SetChannel(channel: number, value: number): void;
   SetChannelNote(channel: number, text: string): void;
+  SetConsole(plan: ConsolePlanSent): void;
   SetEffect(effect: EffectSent): Effect;
   SetEffectControl(number: number, control: string, value: number): EffectPlayback;
   SetEffectIndependent(index: number, effect: number): void;
@@ -117,6 +121,8 @@ export interface DeskHubMethods {
   StackPause(): void;
   StackPlay(): void;
   StackPrevious(): void;
+  StartConsoleClock(id: number): void;
+  StartConsoleClocks(group: string): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
   UseMidiPreset(preset: string, device: string): MidiState;
@@ -137,6 +143,8 @@ export interface DeskClientEvents {
   BoxesChanged(boxes: BoxView[]): void;
   ChannelChanged(channel: number, value: number): void;
   ChannelNoteChanged(channel: number, text: string): void;
+  ConsoleChanged(plan: ConsolePlan): void;
+  ConsoleClocksChanged(clocks: ConsoleClock[]): void;
   DeskChanged(desk: DeskState): void;
   EffectIndependentChanged(index: number, effect: number): void;
   EffectPlaybackChanged(playback: EffectPlayback): void;
@@ -149,6 +157,7 @@ export interface DeskClientEvents {
   MemoryLevelChanged(memory: number, value: number): void;
   MemoryNoteChanged(memory: number, text: string): void;
   MidiChanged(state: MidiState): void;
+  MidiFader(fader: string, position: number): void;
   MidiKey(key: string, down: boolean): void;
   MidiMessages(lines: MidiMonitorLine[]): void;
   MidiRole(role: MidiRole): void;
@@ -205,6 +214,88 @@ export interface BoxView {
   readonly universes: number[];
   readonly kind: 'automatic' | 'listed' | 'new';
   readonly model: number | null;
+}
+
+export interface ConsoleClock {
+  readonly id: number;
+  readonly seconds: number;
+}
+
+export interface ConsoleControl {
+  readonly id: number;
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label';
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly label: string;
+  readonly color: string;
+  readonly mode: 'toggle' | 'flash' | 'solo';
+  readonly group: string;
+  readonly targets: ConsoleTarget[];
+  readonly colors: ConsoleSwatch[];
+  readonly show: 'time' | 'since' | 'countdown';
+  readonly seconds: number;
+  readonly size: 'small' | 'medium' | 'large';
+  readonly units: string;
+}
+
+export interface ConsoleControlSent {
+  readonly id: number;
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label';
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly label?: string;
+  readonly color?: string;
+  readonly mode?: 'toggle' | 'flash' | 'solo';
+  readonly group?: string;
+  readonly targets?: readonly ConsoleTargetSent[];
+  readonly colors?: readonly ConsoleSwatch[];
+  readonly show?: 'time' | 'since' | 'countdown';
+  readonly seconds?: number;
+  readonly size?: 'small' | 'medium' | 'large';
+  readonly units?: string;
+}
+
+export interface ConsolePage {
+  readonly name: string;
+  readonly controls: ConsoleControl[];
+}
+
+export interface ConsolePageSent {
+  readonly name: string;
+  readonly controls: readonly ConsoleControlSent[];
+}
+
+export interface ConsolePlan {
+  readonly pages: ConsolePage[];
+  readonly groups: string[];
+}
+
+export interface ConsolePlanSent {
+  readonly pages: readonly ConsolePageSent[];
+  readonly groups?: readonly string[];
+}
+
+export interface ConsoleSwatch {
+  readonly name: string;
+  readonly color: string;
+}
+
+export interface ConsoleTarget {
+  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
+  readonly number: number;
+  readonly key: string;
+  readonly value: number;
+}
+
+export interface ConsoleTargetSent {
+  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
+  readonly number: number;
+  readonly key?: string;
+  readonly value?: number;
 }
 
 export interface DeskState {
@@ -437,6 +528,11 @@ export interface MidiDeviceView {
   readonly state: 'open' | 'missing' | 'failed' | 'unused';
   readonly problem: string | null;
   readonly simulated: boolean;
+}
+
+export interface MidiFaderPosition {
+  readonly fader: string;
+  readonly position: number;
 }
 
 export interface MidiLamp {

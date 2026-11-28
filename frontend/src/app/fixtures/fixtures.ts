@@ -1,4 +1,4 @@
-import { FixtureRange, FixtureType, MAX_CHANNELS, MAX_LEVEL, NO_LIMIT, StageLight, StagePlan } from '../desk/desk-types';
+import { FixtureChannel, FixtureRange, FixtureType, MAX_CHANNELS, MAX_LEVEL, NO_LIMIT, StageLight, StagePlan } from '../desk/desk-types';
 import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 import { partsOf } from '../stage/stage-lights';
 
@@ -10,17 +10,28 @@ import { partsOf } from '../stage/stage-lights';
  * a device that gives no light (a hazer), or no light's channel. Every other channel of a light
  * that gives light is an attribute of it: a pan (P), a tilt (T), a fine channel (F), a shutter (S),
  * a wheel or a mode. The master, blackout, a solo and a light's limit act on the light only; an
- * attribute comes from the fader that took it last (latest takes precedence), as the desk program
- * does it (Desk.Attributes.cs and PlanRoles.cs there).
+ * attribute comes from the fader that took it last (latest takes precedence), for each part of a
+ * light on its own (where it points, its color wheel, the rest), as the desk program does it
+ * (Desk.Attributes.cs and PlanRoles.cs there).
  */
 
 /** The letters of channels that give light. */
 const LIGHT_LETTERS = 'DRGBWAU';
 
-/** A light with attributes: all its channels, and those that are attributes (indexes from 0, channel 1 at 0). */
-export interface AttributeLight {
-  readonly channels: readonly number[];
-  readonly attributes: readonly number[];
+/**
+ * A part of a light's attributes that latest takes precedence for on its own (see attributePartsOf):
+ * its channels, as indexes from 0 (channel 1 at 0).
+ */
+export type AttributePart = readonly number[];
+
+/**
+ * What a step of a light (a fixture or a group) gives its attributes while it gives light, as the
+ * desk program has it (FixtureLooks.cs): its shutters opened, and its color wheels turned to the
+ * step's color when the step has one. Channels as indexes from 0.
+ */
+export interface StepAttributes {
+  readonly shutters: readonly number[];
+  readonly wheels: readonly number[];
 }
 
 /**
@@ -37,7 +48,10 @@ export interface LimitRule {
 export interface PlanRoles {
   /** For each channel (channel 1 at 0): true for an attribute of a light. */
   readonly attribute: readonly boolean[];
-  readonly attributeLights: readonly AttributeLight[];
+  /** The attributes of the lights in their parts; empty for a plan without attributes. */
+  readonly attributeParts: readonly AttributePart[];
+  /** For each light of the library whose steps give attributes something (by the light's id): what they give. */
+  readonly stepAttributes: ReadonlyMap<number, StepAttributes>;
   readonly limits: readonly LimitRule[];
 }
 
@@ -49,7 +63,8 @@ export function isDevice(letters: string): boolean {
 /** Works out the roles of the channels of a plan's lights. */
 export function rolesOf(plan: StagePlan): PlanRoles {
   const attribute = new Array<boolean>(MAX_CHANNELS).fill(false);
-  const attributeLights: AttributeLight[] = [];
+  const attributeParts: AttributePart[] = [];
+  const stepAttributes = new Map<number, StepAttributes>();
   const limits: LimitRule[] = [];
   for (const light of plan.lights) {
     const first = light.address - 1;
@@ -59,11 +74,65 @@ export function rolesOf(plan: StagePlan): PlanRoles {
     const attributes = device ? [] : channels.filter((channel) => !LIGHT_LETTERS.includes(letters[channel - first]));
     if (attributes.length > 0) {
       for (const channel of attributes) attribute[channel] = true;
-      attributeLights.push({ channels, attributes });
+      const type = typeOf(plan, light);
+      attributeParts.push(...attributePartsOf(light, type, attributes));
+      const gives = stepAttributesOf(light, type);
+      if (gives) stepAttributes.set(light.id, gives);
     }
     if ((light.limit ?? NO_LIMIT) < NO_LIMIT) limits.push(limitRule(light, device));
   }
-  return { attribute, attributeLights, limits };
+  return { attribute, attributeParts, stepAttributes, limits };
+}
+
+/**
+ * The parts of a light's attributes that latest takes precedence for each on its own, as on a
+ * lighting console: where it points (the pan and the tilt), its color (a wheel of colors, from the
+ * library), and the rest (a shutter, a gobo, a prism ...). A fine channel goes with the channel it
+ * refines. The parts it has, in that order, as the desk program finds them (PlanRoles.cs).
+ */
+export function attributePartsOf(light: StageLight, type: FixtureType | undefined, attributes: readonly number[]): number[][] {
+  const first = light.address - 1;
+  const letters = light.channels;
+  const parts: number[][] = [[], [], []]; // where it points, its color, the rest
+  for (const channel of attributes) {
+    const offset = channel - first;
+    const coarse = letters[offset] === 'F' ? coarseOf(letters, offset, type?.channels[offset]) : offset;
+    parts[partOf(letters, coarse, type?.channels[coarse])].push(channel);
+  }
+  return parts.filter((part) => part.length > 0);
+}
+
+// The part of a channel (its place from the address; -1 for none): 0 where the light points (a
+// pan, a tilt), 1 its color (a channel with colors among its ranges: a wheel), 2 the rest.
+function partOf(letters: string, offset: number, kind: FixtureChannel | undefined): number {
+  if (offset < 0) return 2;
+  if (letters[offset] === 'P' || letters[offset] === 'T') return 0;
+  return kind?.ranges?.some((range) => range.color) ? 1 : 2;
+}
+
+// The channel a fine channel refines, as a place from the address: the one the library names, or
+// else the nearest before it that is not fine (PTFF: a pan, a tilt and their fine parts); -1 for none.
+function coarseOf(letters: string, offset: number, kind: FixtureChannel | undefined): number {
+  if (kind?.fine != null) return kind.fine < letters.length ? kind.fine : -1;
+  let before = offset - 1;
+  while (before >= 0 && letters[before] === 'F') before--;
+  return before;
+}
+
+// What a step of a light of the library gives its attributes (see StepAttributes); null for none.
+function stepAttributesOf(light: StageLight, type: FixtureType | undefined): StepAttributes | null {
+  if (!type) return null;
+  const first = light.address - 1;
+  const letters = light.channels;
+  const mixes = mixesColor(light);
+  const shutters: number[] = [];
+  const wheels: number[] = [];
+  type.channels.forEach((kind, offset) => {
+    if (offset >= letters.length || LIGHT_LETTERS.includes(letters[offset])) return;
+    if (kind.code === 'S' && kind.ranges?.some((range) => /^open/i.test(range.label))) shutters.push(first + offset);
+    else if (!mixes && kind.ranges?.some((range) => range.color)) wheels.push(first + offset);
+  });
+  return shutters.length > 0 || wheels.length > 0 ? { shutters, wheels } : null;
 }
 
 function limitRule(light: StageLight, device: boolean): LimitRule {
@@ -92,9 +161,9 @@ export function applyLimits(levels: number[], limits: readonly LimitRule[]): voi
   }
 }
 
-/** A look holds a light when it gives any of the light's channels a level. */
-export function lookHolds(look: readonly number[], light: AttributeLight): boolean {
-  return light.channels.some((channel) => (look[channel] ?? 0) > 0);
+/** A look holds a part of a light's attributes when it gives any of the part's channels a level. */
+export function lookHolds(look: readonly number[], part: AttributePart): boolean {
+  return part.some((channel) => (look[channel] ?? 0) > 0);
 }
 
 // ---------------------------------------------------------------- names
@@ -423,6 +492,69 @@ export function wheelColorOf(light: StageLight, type: FixtureType | undefined, l
     if (range?.color) return range.color;
   }
   return null;
+}
+
+/** A slot of a color wheel: its channel (from 1), the value that brings it, and its color. */
+export interface WheelSlot {
+  readonly channel: number;
+  readonly value: number;
+  readonly color: string;
+}
+
+/**
+ * The slot of a fixture's color wheel nearest a color (red, green and blue, 0 to 255), brightness
+ * aside: a slot named Open (or White) is white. Null for a fixture without a color wheel.
+ */
+export function wheelSlotFor(light: StageLight, type: FixtureType | undefined, color: readonly [number, number, number]): WheelSlot | null {
+  const wanted = huePart(color);
+  let best: WheelSlot | null = null;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const [offset, channel] of (type?.channels ?? []).entries()) {
+    const ranges = channel.ranges ?? [];
+    if (!ranges.some((range) => range.color)) continue; // no color wheel
+    for (const range of ranges) {
+      const hex = range.color ?? (/^(open|white)$/i.test(range.label.trim()) ? '#ffffff' : null);
+      if (hex === null) continue;
+      const slot = huePart(rgbOfHex(hex));
+      const distance = Math.hypot(slot[0] - wanted[0], slot[1] - wanted[1], slot[2] - wanted[2]);
+      if (distance < nearest) {
+        nearest = distance;
+        best = { channel: light.address + offset, value: range.from, color: hex };
+      }
+    }
+  }
+  return best;
+}
+
+/** True when a fixture's color wheel stands in the slot nearest a color (see wheelSlotFor). */
+export function wheelShows(light: StageLight, type: FixtureType | undefined, levels: readonly number[], color: readonly [number, number, number]): boolean {
+  const slot = wheelSlotFor(light, type, color);
+  if (!slot) return false;
+  const ranges = type?.channels[slot.channel - light.address]?.ranges ?? [];
+  return rangeAt(ranges, levels[slot.channel - 1] ?? 0)?.from === slot.value;
+}
+
+// A color with its strongest part at 1: its hue and how pale it is, brightness aside (black is white).
+function huePart(color: readonly [number, number, number]): [number, number, number] {
+  const strongest = Math.max(...color);
+  return strongest > 0 ? [color[0] / strongest, color[1] / strongest, color[2] / strongest] : [1, 1, 1];
+}
+
+/**
+ * The shutter of a fixture closed again, if it stands open: at the first value of its first range
+ * called "Closed". Nothing for one that is closed already, strobes, or has no such range.
+ */
+export function shutterClosing(light: StageLight, type: FixtureType | undefined, levels: readonly number[]): LevelChanges {
+  const changes = new Map<number, number>();
+  type?.channels.forEach((channel, offset) => {
+    if (channel.code !== 'S' || !channel.ranges?.length) return;
+    const number = light.address + offset;
+    const range = rangeAt(channel.ranges, levels[number - 1] ?? 0);
+    if (!range || !/^open/i.test(range.label)) return;
+    const closed = channel.ranges.find((candidate) => /^closed/i.test(candidate.label));
+    if (closed) changes.set(number, closed.from);
+  });
+  return changes;
 }
 
 // ---------------------------------------------------------------- colors

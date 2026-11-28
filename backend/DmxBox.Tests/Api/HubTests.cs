@@ -822,6 +822,57 @@ public sealed class HubTests
     }
 
     [Fact]
+    public async Task TheConsoleGoesToEveryUiItsClocksToo()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await using HubClient other = await server.ConnectAsync();
+
+        var console = new
+        {
+            pages = new object[]
+            {
+                new
+                {
+                    name = " Opener ",
+                    controls = new object[]
+                    {
+                        new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", group = "Looks", targets = new object[] { new { kind = "memory", number = 3 } } },
+                        new { id = 2, kind = "clock", x = 2, y = 1, width = 3, height = 1, show = "since", group = "Looks" },
+                    },
+                },
+            },
+        };
+        await ui.InvokeAsync("SetConsole", console);
+        JsonElement kept = Assert.Single((await NextAsync(other, "ConsoleChanged")).Arguments);
+        await NextAsync(other, "ProjectChanged");
+        Assert.Equal("Opener", kept.GetProperty("pages")[0].GetProperty("name").GetString());
+        JsonElement button = kept.GetProperty("pages")[0].GetProperty("controls")[0];
+        Assert.Equal(
+            ["id", "kind", "x", "y", "width", "height", "label", "color", "mode", "group", "targets", "colors", "show", "seconds", "size", "units"],
+            NamesIn(button));
+        Assert.Equal("""[{"kind":"memory","number":3,"key":"","value":255}]""", button.GetProperty("targets").GetRawText());
+        Assert.Equal("""{"undo":"the console","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
+
+        // A key of the group starts the clock on every UI; one that is not running is not listed.
+        Assert.Equal("[]", (await ui.InvokeAsync("GetConsoleClocks")).GetRawText());
+        await ui.InvokeAsync("StartConsoleClocks", "Looks");
+        JsonElement clocks = Assert.Single((await NextAsync(other, "ConsoleClocksChanged")).Arguments);
+        Assert.Equal(2, Assert.Single(clocks.EnumerateArray()).GetProperty("id").GetInt32());
+        await ui.InvokeAsync("StartConsoleClock", 2);
+        await NextAsync(other, "ConsoleClocksChanged");
+
+        await AssertRefusedAsync(
+            "The button \"Chorus\" on page 1 of the console drives a memory numbered 300; they are numbered 1 to 128.",
+            ui,
+            "SetConsole",
+            new { pages = new object[] { new { name = "", controls = new object[] { new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", targets = new object[] { new { kind = "memory", number = 300 } } } } } } });
+
+        await ui.InvokeAsync("Undo");
+        Assert.Equal("""{"pages":[],"groups":[]}""", (await ui.InvokeAsync("GetConsole")).GetRawText());
+    }
+
+    [Fact]
     public async Task AStageComesInPlaceOfTheProjectsAndIsOneStepOfTheHistory()
     {
         await using TestServer server = await TestServer.StartAsync();

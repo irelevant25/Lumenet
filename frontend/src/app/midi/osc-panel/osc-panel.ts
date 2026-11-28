@@ -8,7 +8,7 @@ import { OSC_DEFAULT_PORT, OscView } from '../midi';
 const NO_OSC: OscView = { on: false, port: OSC_DEFAULT_PORT, state: 'off', problem: null };
 
 /**
- * OSC on the MIDI view: whether the desk program receives OSC from other programs (QLab, TouchOSC, a
+ * OSC on the MIDI panel: whether the desk program receives OSC from other programs (QLab, TouchOSC, a
  * show controller), on which UDP port, and where they send to. A message works the key or fader its
  * address names (oscAddress, the list at the right shows them while OSC is on), as a control of a MIDI
  * controller does; the messages are listed with those of the controllers. From another computer they

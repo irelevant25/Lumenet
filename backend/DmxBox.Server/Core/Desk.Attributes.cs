@@ -8,11 +8,13 @@ namespace DmxBox.Server.Core;
 /// <remarks>
 /// <para>
 /// Latest takes precedence for an attribute: of the faders that hold it, the one that took it
-/// last gives its value, as it is stored, not scaled by any fader. A channel fader takes its
-/// channel when it is moved (by hand, by Load or by the stack). A memory fader takes every light
-/// its memory holds when it leaves zero: a look holds the lights it gives any level, a sequence
-/// those its steps use. When that fader goes back to zero, the one that took the light before
-/// gives it again; with no memory left, the channel fader.
+/// last gives its value, as it is stored, not scaled by any fader. It goes by the parts of a light
+/// (<see cref="PlanRoles.AttributePartsOf"/>): where it points, its color wheel, and the rest, each
+/// on its own, so that a memory of a position and a memory of a color play together. A channel
+/// fader takes its channel when it is moved (by hand, by Load or by the stack). A memory fader
+/// takes every part its memory holds when it leaves zero: a look holds the parts it gives any
+/// level, a sequence those its steps give something. When that fader goes back to zero, the one
+/// that took the part before gives it again; with no memory left, the channel faders.
 /// </para>
 /// <para>
 /// A sequence gives an attribute what the latest of its steps that are on gives it (with steps
@@ -60,7 +62,7 @@ internal sealed partial class Desk
         _channelClaims[channel - 1] = ++_claims;
     }
 
-    // Call with the lock held. A memory fader left zero: it takes the lights its memory holds.
+    // Call with the lock held. A memory fader left zero: it takes the parts of the lights its memory holds.
     private void ClaimMemory(int memory)
     {
         _memoryClaims[memory - 1] = ++_claims;
@@ -82,16 +84,16 @@ internal sealed partial class Desk
     }
 
     // Call with the lock held. Puts the attributes of the lights into "output": what the fader
-    // that took each last gives it. The memories in "leftOut" (held with SOLO DOWN) take nothing.
+    // that took each part last gives it. The memories in "leftOut" (held with SOLO DOWN) take nothing.
     private void PutAttributes(byte[] output, double now, HashSet<Fader>? leftOut)
     {
-        foreach (AttributeLight light in _roles.AttributeLights)
+        foreach (int[] part in _roles.AttributeParts)
         {
-            int latest = LatestMemory(light, leftOut, sequencesOnly: false);
-            foreach (int channel in light.Attributes)
+            int latest = LatestMemory(part, leftOut, sequencesOnly: false);
+            foreach (int channel in part)
             {
                 byte? held = latest >= 0 && _memoryClaims[latest] > _channelClaims[channel]
-                    ? AttributeOf(latest, channel, light, now)
+                    ? AttributeOf(latest, channel, part, now)
                     : null;
                 output[channel] = held ?? _channels[channel];
             }
@@ -99,20 +101,20 @@ internal sealed partial class Desk
     }
 
     // Call with the lock held. For the UIs: what the running sequences give the attributes, the
-    // sequence that took each light last; 0 where no sequence holds the light.
+    // sequence that took each part last; 0 where no sequence holds the part.
     private void PutSequenceAttributes(byte[] levels, double now)
     {
-        foreach (AttributeLight light in _roles.AttributeLights)
+        foreach (int[] part in _roles.AttributeParts)
         {
-            int latest = LatestMemory(light, leftOut: null, sequencesOnly: true);
-            foreach (int channel in light.Attributes)
-                levels[channel] = latest >= 0 ? AttributeOf(latest, channel, light, now) ?? 0 : (byte)0;
+            int latest = LatestMemory(part, leftOut: null, sequencesOnly: true);
+            foreach (int channel in part)
+                levels[channel] = latest >= 0 ? AttributeOf(latest, channel, part, now) ?? 0 : (byte)0;
         }
     }
 
-    // Call with the lock held. The memory whose fader is up, holds the light and took it last;
-    // -1 for none.
-    private int LatestMemory(AttributeLight light, HashSet<Fader>? leftOut, bool sequencesOnly)
+    // Call with the lock held. The memory whose fader is up, holds the part (a list of channels) and
+    // took it last; -1 for none.
+    private int LatestMemory(int[] part, HashSet<Fader>? leftOut, bool sequencesOnly)
     {
         int latest = -1;
         for (int index = 0; index < MemoryCount; index++)
@@ -123,8 +125,8 @@ internal sealed partial class Desk
                 continue;
 
             bool holds = _memories[index] is { } look
-                ? !sequencesOnly && LookHolds(look, light)
-                : _sequences[index] is { } sequence && SequenceHolds(sequence, light);
+                ? !sequencesOnly && LookHolds(look, part)
+                : _sequences[index] is { } sequence && SequenceHolds(sequence, part);
             if (holds)
                 latest = index;
         }
@@ -132,9 +134,9 @@ internal sealed partial class Desk
         return latest;
     }
 
-    // Call with the lock held. What the memory at "index" gives an attribute channel of a light it
+    // Call with the lock held. What the memory at "index" gives an attribute channel of a part it
     // holds: its look's level, or what its sequence gives; null if its sequence gives it nothing.
-    private byte? AttributeOf(int index, int channel, AttributeLight light, double now)
+    private byte? AttributeOf(int index, int channel, int[] part, double now)
     {
         if (_memories[index] is { } look)
             return look[channel];
@@ -146,7 +148,7 @@ internal sealed partial class Desk
         SequenceTimeline.Moment moment = MomentOf(index, sequence, now);
         for (int at = moment.On.Length - 1; at >= 0; at--)
         {
-            if (AttributeOfStep(sequence.Steps[moment.On[at]], channel, light) is { } value)
+            if (AttributeOfStep(sequence.Steps[moment.On[at]], channel, part) is { } value)
                 return value;
         }
 
@@ -154,23 +156,23 @@ internal sealed partial class Desk
         for (int back = 0; back < count; back++)
         {
             Step step = sequence.Steps[((moment.Current - back) % count + count) % count];
-            if (AttributeOfStep(step, channel, light) is { } value)
+            if (AttributeOfStep(step, channel, part) is { } value)
                 return value;
         }
 
         return null;
     }
 
-    // Call with the lock held. What one step of a sequence gives an attribute channel of a light;
+    // Call with the lock held. What one step of a sequence gives an attribute channel of a part;
     // null if it gives it nothing, as an effect or a release never does.
-    private byte? AttributeOfStep(Step step, int channel, AttributeLight light)
+    private byte? AttributeOfStep(Step step, int channel, int[] part)
     {
         if (step.IsLights)
         {
-            foreach (FixtureLooks.Part part in LookOfLights(step))
+            foreach (FixtureLooks.Part given in LookOfLights(step))
             {
-                if (part.Channel == channel && part.Attribute)
-                    return part.Value;
+                if (given.Channel == channel && given.Attribute)
+                    return given.Value;
             }
 
             return null;
@@ -181,13 +183,13 @@ internal sealed partial class Desk
         if (!step.IsMemory)
             return step.Number - 1 == channel ? (byte)step.Value : null;
 
-        return _memories[step.Number - 1] is { } stepLook && LookHolds(stepLook, light) ? stepLook[channel] : null;
+        return _memories[step.Number - 1] is { } stepLook && LookHolds(stepLook, part) ? stepLook[channel] : null;
     }
 
-    // A look holds a light when it gives any of its channels a level.
-    private static bool LookHolds(byte[] look, AttributeLight light)
+    // A look holds a part of a light when it gives any of the part's channels a level.
+    private static bool LookHolds(byte[] look, int[] part)
     {
-        foreach (int channel in light.Channels)
+        foreach (int channel in part)
         {
             if (look[channel] > 0)
                 return true;
@@ -196,9 +198,10 @@ internal sealed partial class Desk
         return false;
     }
 
-    // Call with the lock held. A sequence holds a light when one of its steps is a channel of the
-    // light, a memory whose look holds the light, or the light itself (or a group it is in).
-    private bool SequenceHolds(Sequence sequence, AttributeLight light)
+    // Call with the lock held. A sequence holds a part of a light when one of its steps is a channel
+    // of the part, a memory whose look holds the part, or the light itself (or a group it is in)
+    // giving the part something (its shutter open, its wheel on a color).
+    private bool SequenceHolds(Sequence sequence, int[] part)
     {
         foreach (Step step in sequence.Steps)
         {
@@ -206,10 +209,10 @@ internal sealed partial class Desk
                 continue;
 
             bool holds = step.IsLights
-                ? LookOfLights(step).Any(part => Array.IndexOf(light.Channels, part.Channel) >= 0)
+                ? LookOfLights(step).Any(given => given.Attribute && Array.IndexOf(part, given.Channel) >= 0)
                 : step.IsMemory
-                    ? _memories[step.Number - 1] is { } look && LookHolds(look, light)
-                    : Array.IndexOf(light.Channels, step.Number - 1) >= 0;
+                    ? _memories[step.Number - 1] is { } look && LookHolds(look, part)
+                    : Array.IndexOf(part, step.Number - 1) >= 0;
             if (holds)
                 return true;
         }

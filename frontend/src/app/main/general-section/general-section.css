@@ -58,12 +58,23 @@ lm-fader.off {
 }
 
 /* the rate above the fader: bright while RATE is lit */
+/* BPM over the tempo: the number as wide as three digits always, so the column never changes width */
 .readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   margin-top: 6px;
   color: var(--legend-dim);
   font-size: var(--readout);
   font-stretch: 87.5%;
   line-height: 1;
+}
+
+.readout .number {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .readout.up {
@@ -113,6 +124,9 @@ lm-fader.off {
 }
 
 :host-context(.mobile) .readout {
+  flex-direction: row-reverse; /* one line: the number, then BPM */
+  justify-content: flex-start;
+  gap: 0.3em;
   order: 2;
   min-width: 7ch;
   margin: 0 0 0 6px;

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
 namespace DmxBox.Tests.Projects;
 
 /// <summary>
@@ -53,7 +56,7 @@ public sealed class ExampleProjectTests : IDisposable
     public void TheExamplesGoFromOneThingToAllOfIt()
     {
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music"],
+            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console"],
             _store.List().Examples);
     }
 
@@ -115,6 +118,29 @@ public sealed class ExampleProjectTests : IDisposable
                 Assert.Contains(stage.Groups, other => other.Id == group && other.Lights.Length > 0);
             else
                 Assert.All(effect.Lights, light => Assert.Contains(stage.Lights, other => other.Id == light));
+        }
+
+        // What the controls of a console drive is there too.
+        foreach (ConsoleTarget target in _desk.ConsolePlan.Pages.SelectMany(page => page.Controls).SelectMany(control => control.Targets))
+        {
+            switch (target.Kind)
+            {
+                case ConsoleTarget.MemoryKind or ConsoleTarget.SequenceKind:
+                    Assert.True(Stored(target.Number), $"the console uses memory {target.Number}, which is empty");
+                    break;
+                case ConsoleTarget.FixtureKind:
+                    Assert.Contains(stage.Lights, light => light.Id == target.Number);
+                    break;
+                case ConsoleTarget.GroupKind:
+                    Assert.Contains(stage.Groups, group => group.Id == target.Number && group.Lights.Length > 0);
+                    break;
+                case ConsoleTarget.EffectKind or ConsoleTarget.EffectSpeedKind or ConsoleTarget.EffectSizeKind or ConsoleTarget.EffectSpreadKind:
+                    Assert.True(content.Effects[target.Number - 1] is not null, $"the console uses effect {target.Number}, which is not there");
+                    break;
+                case ConsoleTarget.PageKind:
+                    Assert.InRange(target.Number, 1, _desk.ConsolePlan.Pages.Length);
+                    break;
+            }
         }
 
         // The memory keys of the independents the example chose (not those where a new desk has them).
@@ -194,6 +220,100 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Contains(content.Sequences.OfType<Sequence>(), sequence => sequence.Steps.Any(step => step.Target == Step.Memory));
         Assert.NotEmpty(_desk.Stage.Types);
         Assert.True(_desk.Stage.Groups.Length >= 4, "groups of lights");
+
+        // A console to play it live: looks one at a time, colors for the groups, flashes, a pad, clocks.
+        ConsoleControl[] controls = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls)];
+        Assert.Equal(ConsoleControl.Kinds.Order(StringComparer.Ordinal), controls.Select(control => control.Kind).Distinct().Order(StringComparer.Ordinal));
+        Assert.Contains(controls, control => control.Mode == ConsoleControl.Flash);
+        Assert.True(controls.Count(control => control.Group == "Looks") >= 4, "a group of looks");
+    }
+
+    [Fact]
+    public void TheConcertOnTheConsoleIsPlayedFromItAlone()
+    {
+        _store.OpenExample("11 A concert on the console");
+        ConsolePage[] pages = _desk.ConsolePlan.Pages;
+        ConsoleControl[] controls = [.. pages.SelectMany(page => page.Controls)];
+        static string[] Sorted(IEnumerable<string> words) => [.. words.Distinct().Order(StringComparer.Ordinal)];
+
+        // No cues: the show is played live, from pages for any song (by hand, and by its mood and speed), two for
+        // the heads, the set, and the house.
+        Assert.Empty(_desk.GetStack().Steps);
+        Assert.Equal(["Busk", "Moods", "Heads", "Motions", "Songs", "House"], pages.Select(page => page.Name));
+
+        // Every kind of control, every way a button plays, every clock, and faders of the effects and the tempo.
+        Assert.Equal(Sorted(ConsoleControl.Kinds), Sorted(controls.Select(control => control.Kind)));
+        Assert.Equal(
+            Sorted([ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo]),
+            Sorted(controls.Where(control => control.Kind == ConsoleControl.ButtonKind).Select(control => control.Mode)));
+        Assert.Equal(
+            Sorted([ConsoleControl.Time, ConsoleControl.Since, ConsoleControl.Countdown]),
+            Sorted(controls.Where(control => control.Kind == ConsoleControl.ClockKind).Select(control => control.Show)));
+        Assert.Superset(
+            new HashSet<string> { ConsoleTarget.GroupKind, ConsoleTarget.MasterKind, ConsoleTarget.RateKind, ConsoleTarget.EffectSpeedKind, ConsoleTarget.EffectSizeKind, ConsoleTarget.EffectSpreadKind },
+            controls.Where(control => control.Kind is ConsoleControl.SliderKind or ConsoleControl.KnobKind).SelectMany(control => control.Targets).Select(target => target.Kind).ToHashSet());
+
+        // One look at a time in the whole console: the group of the looks reaches over four pages, and so does its clock.
+        Assert.Equal(4, pages.Count(page => page.Controls.Any(control => control.Kind == ConsoleControl.ButtonKind && control.Group == "Looks")));
+        Assert.Equal(4, pages.Count(page => page.Controls.Any(control => control.Kind == ConsoleControl.ClockKind && control.Group == "Looks")));
+
+        // Moods: a key for every mood and speed, a sequence played once that stays on: a whole look first, then on
+        // top of it where the heads point and their movement.
+        ConsoleControl[] scenes = [.. pages.Single(page => page.Name == "Moods").Controls
+            .Where(control => control.Kind == ConsoleControl.ButtonKind && control.Group == "Looks")];
+        Assert.Equal(12, scenes.Length);
+        Dictionary<int, Sequence> sequences = _desk.GetSequences();
+        Effect[] effects = _desk.GetEffects();
+        foreach (ConsoleControl scene in scenes)
+        {
+            Sequence sequence = sequences[scene.Targets[0].Number];
+            Assert.False(sequence.Loop);
+            Assert.Equal(Step.Memory, sequence.Steps[0].Target);
+            Assert.All(sequence.Steps.Skip(1), step => Assert.True(step.Add));
+            Assert.Contains(sequence.Steps, step => step.IsEffect && effects.Single(effect => effect.Number == step.Number).IsMovement);
+        }
+
+        // Motions: the movements of the heads and their colors, each on its own. Eight movements around a center of
+        // their own (so that they need no position first), one at a time; the colors one at a time with those of Heads.
+        ConsoleControl[] motions = [.. pages.Single(page => page.Name == "Motions").Controls.Where(control => control.Group == "Motions")];
+        Assert.Equal(8, motions.Length);
+        Assert.All(motions, motion => Assert.True(effects.Single(effect => effect.Number == motion.Targets[0].Number) is { IsMovement: true, CenterPan: not null }));
+        Assert.Equal(["Heads", "Motions"], pages.Where(page => page.Controls.Any(control => control.Group == "Head colors")).Select(page => page.Name));
+
+        // Doors open starts the countdown to the show.
+        ConsoleControl doors = Assert.Single(controls, control => control.Label == "Doors open");
+        Assert.Contains(controls, control => control.Show == ConsoleControl.Countdown && control.Group == doors.Group);
+    }
+
+    [Fact]
+    public void TheShortcutsOfAnExampleAreForTheKeysOfItsConsole()
+    {
+        // A file of Export with the Keyboard part only, which Import takes: the shortcuts belong to the device, not to the project.
+        string[] files = [.. Directory.EnumerateFiles(Path.Combine(Examples, "shortcuts"), "*.json")];
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            string name = Path.GetFileNameWithoutExtension(file);
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
+            JsonElement root = document.RootElement;
+            Assert.Equal("lumenet-export", root.GetProperty("format").GetString());
+            Assert.Equal(1, root.GetProperty("version").GetInt32());
+            Assert.Equal(name, root.GetProperty("name").GetString());
+            Assert.Equal(["format", "version", "name", "keyboard"], root.EnumerateObject().Select(property => property.Name));
+
+            _store.OpenExample(name);
+            ConsoleControl[] buttons = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls).Where(control => control.Kind == ConsoleControl.ButtonKind)];
+            JsonProperty[] shortcuts = [.. root.GetProperty("keyboard").GetProperty("shortcuts").EnumerateObject()];
+            Assert.NotEmpty(shortcuts);
+            foreach (JsonProperty shortcut in shortcuts)
+            {
+                Match key = Regex.Match(shortcut.Name, "^console\\.([0-9]+)$");
+                Assert.True(key.Success && buttons.Any(button => button.Id == int.Parse(key.Groups[1].Value)), $"{name}: {shortcut.Name} is no button of its console");
+                Assert.False(string.IsNullOrEmpty(shortcut.Value.GetString()), $"{name}: {shortcut.Name} has no keys");
+            }
+
+            Assert.Equal(shortcuts.Length, shortcuts.Select(shortcut => shortcut.Value.GetString()).Distinct().Count());
+        }
     }
 
     [Fact]

@@ -1,0 +1,112 @@
+/* The keys and faders of a control, one under the other: what it is, what reaches it, and Learn and
+   Shortcut at its right. */
+:host {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.label {
+  color: var(--legend-dim);
+  font-size: 12px;
+}
+
+.reached {
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'what keys'
+    'bound keys';
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--well);
+}
+
+li.waiting {
+  border-color: var(--system);
+}
+
+.what {
+  grid-area: what;
+  overflow: hidden;
+  color: var(--legend);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bound {
+  grid-area: bound;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+}
+
+.one {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.said {
+  color: var(--system);
+}
+
+.x {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--legend-dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.x:hover {
+  color: #ff8f87;
+}
+
+.keys {
+  grid-area: keys;
+  display: flex;
+  gap: 4px;
+}
+
+.keys button {
+  --key-w: auto;
+  --key-h: 28px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.hint.problem {
+  color: #ff8f87;
+}

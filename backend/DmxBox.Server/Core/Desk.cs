@@ -304,7 +304,7 @@ internal sealed partial class Desk
             }
 
             FinishLight(output);
-            if (_roles.AttributeLights.Length > 0)
+            if (_roles.AttributeParts.Length > 0)
                 PutAttributes(output, now, down);
 
             effects?.PutAttributes(output, touched: null);

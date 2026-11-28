@@ -137,6 +137,10 @@ internal sealed class RecordingClient : IDeskClient
     /// <inheritdoc />
     public Task StageChanged(StagePlan plan) => throw new NotSupportedException();
 
+    public Task ConsoleChanged(ConsolePlan plan) => throw new NotSupportedException();
+
+    public Task ConsoleClocksChanged(ConsoleClock[] clocks) => throw new NotSupportedException();
+
     /// <inheritdoc />
     public Task SoloChanged(SoloState solo) => throw new NotSupportedException();
 
@@ -157,6 +161,8 @@ internal sealed class RecordingClient : IDeskClient
 
     /// <inheritdoc />
     public Task MidiKey(string key, bool down) => Task.CompletedTask;
+
+    public Task MidiFader(string fader, int position) => Task.CompletedTask;
 
     /// <inheritdoc />
     public Task MidiRole(MidiRole role) => Task.CompletedTask;

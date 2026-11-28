@@ -38,8 +38,55 @@
    percentage counts against the fader's height. A percentage, and not a container query unit:
    making all 96 faders query containers cost about 10 ms of style work on every fader move. */
 .slot,
-.cap {
+.cap,
+.mark {
   --cap-length: min(48px, 33%);
+}
+
+/* A mark of the scale (--at, 0 to 1): a short line on each side of the slot, at the height the cap's
+   middle line has at that value. With words, the words stand at the right instead of the right line,
+   so that a minus is never read as a second line. The cap covers the mark as it passes. */
+.mark {
+  position: absolute;
+  bottom: calc(var(--cap-length) / 2 + var(--at) * (100% - var(--cap-length)));
+  left: 50%;
+  width: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+.mark::before,
+.mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 1px;
+  background: var(--legend-dim);
+}
+
+.mark::before {
+  right: 5px;
+}
+
+.mark::after {
+  left: 5px;
+}
+
+:host(.words) .mark::after {
+  display: none;
+}
+
+.word {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  translate: 0 -50%;
+  color: var(--legend-dim);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* The slot is cut into the panel. It lights up from the bottom to the cap, like a level meter. */
@@ -123,16 +170,50 @@
 
 /* ---- lying down: used for the master fader */
 :host(.horizontal) .slot,
-:host(.horizontal) .cap {
+:host(.horizontal) .cap,
+:host(.horizontal) .mark {
   --cap-length: 16px;
 }
 
 /* wide enough for a finger */
 @media (pointer: coarse) {
   :host(.horizontal) .slot,
-  :host(.horizontal) .cap {
+  :host(.horizontal) .cap,
+  :host(.horizontal) .mark {
     --cap-length: 30px;
   }
+}
+
+/* lying, a mark stands above and under the slot; with words, the words stand under it */
+:host(.horizontal) .mark {
+  top: 50%;
+  bottom: auto;
+  left: calc(var(--cap-length) / 2 + var(--at) * (100% - var(--cap-length)));
+  width: 1px;
+  height: 0;
+}
+
+:host(.horizontal) .mark::before,
+:host(.horizontal) .mark::after {
+  right: auto;
+  left: 0;
+  width: 1px;
+  height: 4px;
+}
+
+:host(.horizontal) .mark::before {
+  top: auto;
+  bottom: 5px;
+}
+
+:host(.horizontal) .mark::after {
+  top: 5px;
+}
+
+:host(.horizontal) .word {
+  top: 5px;
+  left: 50%;
+  translate: -50% 0;
 }
 
 :host(.horizontal) .slot {

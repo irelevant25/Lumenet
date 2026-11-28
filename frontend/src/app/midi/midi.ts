@@ -18,7 +18,7 @@ export function oscAddress(target: string): string {
   return `/lumenet/${target.replaceAll('.', '/')}`;
 }
 
-/** OSC from other programs, as the MIDI view shows it (OscView in the desk program). */
+/** OSC from other programs, as the MIDI panel shows it (OscView in the desk program). */
 export interface OscView {
   /** True while the desk is to receive OSC. */
   readonly on: boolean;

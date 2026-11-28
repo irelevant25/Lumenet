@@ -9,6 +9,12 @@ import { MainView } from './main/main-view/main-view';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: MainView, title: 'Lumenet' },
   {
+    path: 'console',
+    loadComponent: () =>
+      import('./console/console-view/console-view').then((file) => file.ConsoleView),
+    title: 'Lumenet: console',
+  },
+  {
     path: 'memories',
     loadComponent: () =>
       import('./memories/memories-view/memories-view').then((file) => file.MemoriesView),
@@ -59,20 +65,20 @@ export const routes: Routes = [
     title: 'Lumenet: notes',
   },
   {
-    path: 'midi',
-    loadComponent: () => import('./midi/midi-view/midi-view').then((file) => file.MidiView),
-    title: 'Lumenet: MIDI',
-  },
-  {
     path: 'settings',
     loadComponent: () =>
       import('./settings/settings-view/settings-view').then((file) => file.SettingsView),
     title: 'Lumenet: settings',
   },
-  // The keyboard shortcuts had a view of their own until 2026-11-24; they are a tab of Settings now.
+  // The keyboard shortcuts had a view of their own until 2026-11-24, MIDI until 2026-11-28; they are tabs
+  // of Settings now.
   {
     path: 'keyboard',
     redirectTo: () => inject(Router).createUrlTree(['/settings'], { fragment: 'keyboard' }),
+  },
+  {
+    path: 'midi',
+    redirectTo: () => inject(Router).createUrlTree(['/settings'], { fragment: 'midi' }),
   },
   { path: '**', redirectTo: '' },
 ];

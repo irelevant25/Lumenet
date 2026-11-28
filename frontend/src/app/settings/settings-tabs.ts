@@ -9,6 +9,7 @@ export const SETTINGS_TABS = [
   { id: 'sound', label: 'Sound' },
   { id: 'colors', label: 'Colors' },
   { id: 'keyboard', label: 'Keyboard' },
+  { id: 'midi', label: 'MIDI' },
   { id: 'outputs', label: 'Outputs' },
   { id: 'rdm', label: 'RDM' },
   { id: 'backup', label: 'Backup' },

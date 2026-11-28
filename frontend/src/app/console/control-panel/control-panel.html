@@ -1,0 +1,400 @@
+<header>
+  <h3>{{ kindName() }}</h3>
+  <button
+    lmLamp
+    type="button"
+    tone="system"
+    class="close"
+    aria-label="Close the settings"
+    (click)="closed.emit()"
+  >
+    ✕
+  </button>
+</header>
+
+<label [for]="id() + '-label'">{{ control().kind === 'label' ? 'Text' : 'Label' }}</label>
+<input
+  type="text"
+  [id]="id() + '-label'"
+  [maxLength]="maxLabel"
+  [value]="control().label"
+  [placeholder]="control().kind === 'label' ? '' : 'What it drives'"
+  (input)="onText('label', $event)"
+/>
+
+<!-- a matrix has none: its keys take the colors of their columns -->
+@if (control().kind !== 'matrix') {
+  <span class="label" [id]="id() + '-colors'">Color</span>
+  <div class="swatches" role="radiogroup" [attr.aria-labelledby]="id() + '-colors'">
+    <button
+      type="button"
+      role="radio"
+      class="own"
+      [class.chosen]="control().color === ''"
+      [attr.aria-checked]="control().color === ''"
+      title="The color of what it drives, as on the desk"
+      (click)="set({ color: '' })"
+    >
+      Own
+    </button>
+    @for (color of colors; track color.color) {
+      <button
+        type="button"
+        role="radio"
+        class="swatch"
+        [style.--swatch]="color.color"
+        [class.chosen]="control().color === color.color"
+        [attr.aria-checked]="control().color === color.color"
+        [attr.aria-label]="color.name"
+        [title]="color.name"
+        (click)="set({ color: color.color })"
+      ></button>
+    }
+    <input
+      type="color"
+      aria-label="Another color"
+      [value]="control().color || '#ffb020'"
+      (change)="onColor($event)"
+    />
+  </div>
+}
+
+@switch (control().kind) {
+  @case ('button') {
+    <lm-target-field
+      [target]="control().targets[0]"
+      [kinds]="buttonTargets"
+      [fieldId]="id() + '-target'"
+      [withLevel]="true"
+      (changed)="setTarget(0, $event)"
+    />
+    @if (!presses()) {
+      <span class="label">When pressed</span>
+      <div class="choices">
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          [level]="control().mode === 'toggle' ? 3 : 1"
+          title="On with one press, off with the next"
+          (click)="set({ mode: 'toggle' })"
+        >
+          Toggle
+        </button>
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          [level]="control().mode === 'flash' ? 3 : 1"
+          title="On while it is held"
+          (click)="set({ mode: 'flash' })"
+        >
+          Flash
+        </button>
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          [level]="control().mode === 'solo' ? 3 : 1"
+          title="On while it is held, every other light dark (a memory or a channel)"
+          (click)="set({ mode: 'solo' })"
+        >
+          Solo
+        </button>
+      </div>
+      <label [for]="id() + '-group'">Group</label>
+      <div class="with-add">
+        <select [id]="id() + '-group'" (change)="onGroup($event)">
+          <option value="" [selected]="control().group === ''">None</option>
+          @for (group of groups(); track group) {
+            <option [value]="group" [selected]="group === control().group">{{ group }}</option>
+          }
+        </select>
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          aria-label="A new group"
+          title="A new group, by its name"
+          (click)="groupAsked.emit()"
+        >
+          +
+        </button>
+      </div>
+      <p class="hint">
+        Of the buttons of one group only one is on: one switched on switches the others off.
+      </p>
+    }
+  }
+  @case ('slider') {
+    @for (target of control().targets; track $index; let i = $index) {
+      <div class="item">
+        <lm-target-field
+          [target]="target"
+          [kinds]="faderTargets"
+          [label]="'Fader ' + (i + 1)"
+          [fieldId]="id() + '-fader-' + i"
+          (changed)="setTarget(i, $event)"
+        />
+        @if (control().targets.length > 1) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            class="remove"
+            [attr.aria-label]="'Take fader ' + (i + 1) + ' away'"
+            (click)="removeTarget(i)"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    }
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      class="wide"
+      [disabled]="control().targets.length >= maxFaders"
+      (click)="addFader()"
+    >
+      + Fader
+    </button>
+  }
+  @case ('knob') {
+    <lm-target-field
+      [target]="control().targets[0]"
+      [kinds]="faderTargets"
+      [fieldId]="id() + '-target'"
+      (changed)="setTarget(0, $event)"
+    />
+  }
+  @case ('pad') {
+    <lm-target-field
+      [target]="control().targets[0]"
+      [kinds]="lightTargets"
+      label="Points"
+      [fieldId]="id() + '-target'"
+      (changed)="setTarget(0, $event)"
+    />
+  }
+  @case ('matrix') {
+    @for (target of control().targets; track $index; let i = $index) {
+      <div class="item">
+        <lm-target-field
+          [target]="target"
+          [kinds]="lightTargets"
+          [label]="'Row ' + (i + 1)"
+          [fieldId]="id() + '-row-' + i"
+          (changed)="setTarget(i, $event)"
+        />
+        @if (control().targets.length > 1) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            class="remove"
+            [attr.aria-label]="'Take row ' + (i + 1) + ' away'"
+            (click)="removeTarget(i)"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    }
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      class="wide"
+      [disabled]="!canAddRow()"
+      (click)="addRow()"
+    >
+      + Row
+    </button>
+    <span class="label">Colors</span>
+    @for (swatch of control().colors; track $index; let i = $index) {
+      <div class="item color">
+        <input
+          type="color"
+          [attr.aria-label]="'Color ' + (i + 1)"
+          [value]="swatch.color"
+          (change)="setSwatch(i, 'color', $event)"
+        />
+        <input
+          type="text"
+          [attr.aria-label]="'Name of color ' + (i + 1)"
+          [maxLength]="maxLabel"
+          [value]="swatch.name"
+          (input)="setSwatch(i, 'name', $event)"
+        />
+        @if (control().colors.length > 1) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            class="remove"
+            [attr.aria-label]="'Take color ' + (i + 1) + ' away'"
+            (click)="removeColor(i)"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    }
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      class="wide"
+      [disabled]="!canAddColor()"
+      (click)="addColor()"
+    >
+      + Color
+    </button>
+    <p class="hint">
+      A key gives the lights of its row its color. A matrix grows where there is room beside it and
+      under it.
+    </p>
+  }
+  @case ('clock') {
+    <span class="label">Shows</span>
+    <div class="choices">
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        [level]="control().show === 'time' ? 3 : 1"
+        (click)="set({ show: 'time' })"
+      >
+        Time
+      </button>
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        [level]="control().show === 'since' ? 3 : 1"
+        title="The time since a key of its group was pressed"
+        (click)="set({ show: 'since' })"
+      >
+        Since
+      </button>
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        [level]="control().show === 'countdown' ? 3 : 1"
+        (click)="set({ show: 'countdown' })"
+      >
+        Count&shy;down
+      </button>
+    </div>
+    <span class="label">Units</span>
+    <div class="choices">
+      @for (unit of units; track unit.unit) {
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          [level]="hasUnit(unit.unit) ? 3 : 1"
+          [attr.aria-pressed]="hasUnit(unit.unit)"
+          [title]="'Shows its ' + unit.name.toLowerCase() + ' or not: one at least stays'"
+          (click)="toggleUnit(unit.unit)"
+        >
+          {{ unit.name }}
+        </button>
+      }
+    </div>
+    @if (control().show !== 'time') {
+      <label [for]="id() + '-group'">Started by the group</label>
+      <div class="with-add">
+        <select [id]="id() + '-group'" (change)="onGroup($event)">
+          <option value="" [selected]="control().group === ''">None: a click on it starts it</option>
+          @for (group of groups(); track group) {
+            <option [value]="group" [selected]="group === control().group">{{ group }}</option>
+          }
+        </select>
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          aria-label="A new group"
+          title="A new group, by its name"
+          (click)="groupAsked.emit()"
+        >
+          +
+        </button>
+      </div>
+    }
+    @if (control().show === 'countdown') {
+      <label [for]="id() + '-minutes'">Minutes</label>
+      <input
+        type="number"
+        [id]="id() + '-minutes'"
+        min="0.5"
+        max="1440"
+        step="0.5"
+        [value]="control().seconds / 60"
+        (change)="onMinutes($event)"
+      />
+    }
+  }
+}
+
+@if (control().kind === 'clock' || control().kind === 'label') {
+  <span class="label">Size</span>
+  <div class="choices">
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      [level]="control().size === 'small' ? 3 : 1"
+      (click)="set({ size: 'small' })"
+    >
+      Small
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      [level]="control().size === 'medium' ? 3 : 1"
+      (click)="set({ size: 'medium' })"
+    >
+      Medium
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      [level]="control().size === 'large' ? 3 : 1"
+      (click)="set({ size: 'large' })"
+    >
+      Large
+    </button>
+  </div>
+}
+
+@if (control().kind !== 'clock' && control().kind !== 'label') {
+  <lm-control-keys [control]="control()" />
+}
+
+<div class="footer">
+  <button
+    lmLamp
+    type="button"
+    tone="copy"
+    title="Another one like it, where there is room"
+    (click)="copied.emit()"
+  >
+    Copy
+  </button>
+  <button
+    lmLamp
+    type="button"
+    tone="delete"
+    title="Takes it away (Undo brings it back)"
+    (click)="removed.emit()"
+  >
+    Del
+  </button>
+</div>

@@ -1,16 +1,13 @@
-/* The title, then two panels side by side, as high as the window: the controllers and the
+/* The summary, then two panels side by side, as high as the tab of Settings: the controllers and the
    messages that came in at the left, the keys and faders of the desk at the right, each scrolling
-   in itself. On a small screen they stand under each other and the page scrolls. */
+   in itself. On a small screen they stand under each other and the page scrolls. Its frame and
+   title are Settings' own. */
 :host {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   min-height: 0;
-  padding: 8px 9px;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--panel-raised);
 }
 
 header {
@@ -20,7 +17,6 @@ header {
   min-width: 0;
 }
 
-h2,
 h3 {
   flex: none;
   margin: 0;

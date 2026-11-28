@@ -3,7 +3,7 @@ import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
 import { NO_LISTEN, NO_MIXER, tracksPlaylist } from '../sounds/sounds';
 import { allFalse, withItem, zeros } from './store/desk-store-helpers';
-import { DeskStoreProject } from './store/desk-store-project';
+import { DeskStoreConsole } from './store/desk-store-console';
 
 /**
  * The state of the desk as this page sees it, and everything the page can do with it.
@@ -16,7 +16,7 @@ import { DeskStoreProject } from './store/desk-store-project';
  * one before. Here on top: the messages of the backend, and what it sends when the page connects.
  */
 @Service()
-export class DeskStore extends DeskStoreProject {
+export class DeskStore extends DeskStoreConsole {
   constructor() {
     super();
     const connection = this.connection;
@@ -57,6 +57,8 @@ export class DeskStore extends DeskStoreProject {
     });
     connection.on('AutosaveChanged', (options) => this.autosave.set(options));
     connection.on('StageChanged', (plan) => this.takeStage(plan));
+    connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
+    connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
     connection.on('SoloChanged', (solo) => this.solo.set(solo));
     connection.on('NotesChanged', (notes) => this.notes.set(notes ?? ''));
     connection.on('SequenceSpeedChanged', (memory, speed) =>
@@ -118,6 +120,7 @@ export class DeskStore extends DeskStoreProject {
       void this.fetchHistory();
       void this.fetchAutosave();
       void this.tellRecovered();
+      void this.fetchConsoleClocks();
     } catch {
       // The connection dropped again before the answer arrived. The next connect asks again.
     }
@@ -162,6 +165,7 @@ export class DeskStore extends DeskStoreProject {
     void this.fetchMemoryLooks();
     void this.fetchSequencesAndStack();
     void this.fetchStage();
+    void this.fetchConsole();
     void this.fetchNotes();
     void this.fetchEffects();
     void this.fetchSounds();

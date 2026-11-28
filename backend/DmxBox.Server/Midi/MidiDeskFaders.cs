@@ -45,12 +45,43 @@ internal sealed class MidiDeskFaders : IMidiDesk
     }
 
     /// <inheritdoc />
+    public DeskFader? ConsoleFader(int control, int part)
+    {
+        if (Read().Console.Find(control) is not { Control: var found } || part < 1)
+            return null;
+        if (found.Kind == ConsoleControl.PadKind)
+            return part <= 2 ? new DeskFader(FaderKind.Console, control, part) : null;
+        if (found.Kind is not (ConsoleControl.SliderKind or ConsoleControl.KnobKind) || part > found.Targets.Length)
+            return null;
+
+        ConsoleTarget target = found.Targets[part - 1];
+        FaderKind? kind = target.Kind switch
+        {
+            ConsoleTarget.ChannelKind => FaderKind.Channel,
+            ConsoleTarget.MemoryKind => FaderKind.Memory,
+            ConsoleTarget.MasterKind => FaderKind.Master,
+            ConsoleTarget.RateKind => FaderKind.Rate,
+            ConsoleTarget.SequenceKind => FaderKind.Sequence,
+            ConsoleTarget.EffectKind => FaderKind.Effect,
+            ConsoleTarget.EffectSpeedKind => FaderKind.EffectSpeed,
+            ConsoleTarget.EffectSizeKind => FaderKind.EffectSize,
+            ConsoleTarget.EffectSpreadKind => FaderKind.EffectSpread,
+            ConsoleTarget.SoundKind => FaderKind.Sound,
+            ConsoleTarget.SoundVolumeKind => FaderKind.SoundVolume,
+            _ => null,   // a group of lights or a light: the page moves it
+        };
+        return kind is { } desk ? new DeskFader(desk, target.Number) : new DeskFader(FaderKind.Console, control, part);
+    }
+
+    /// <inheritdoc />
     public int? PositionOf(DeskFader fader)
     {
         Snapshot now = Read();
         int number = fader.Number;
         switch (fader.Kind)
         {
+            case FaderKind.Console:
+                return null;   // the page moves it, and knows where it stands (MidiPageFaders)
             case FaderKind.Channel:
                 return number >= 1 && number <= now.State.Channels.Length ? now.State.Channels[number - 1] : null;
             case FaderKind.Memory:
@@ -85,6 +116,9 @@ internal sealed class MidiDeskFaders : IMidiDesk
     public FaderMove Move(DeskFader fader, int position)
     {
         int number = fader.Number;
+        if (fader.Kind == FaderKind.Console)
+            return new FaderMove(null, "The page moves the faders of the console.");
+
         double value = FaderScale.ValueAt(fader.Kind, position);
         try
         {
@@ -170,15 +204,18 @@ internal sealed class MidiDeskFaders : IMidiDesk
             _desk.GetState(),
             _desk.GetSequences(),
             [.. _desk.GetEffects().Select(effect => effect.Number)],
-            [.. _desk.GetSounds().Select(sound => sound.Number)]);
+            [.. _desk.GetSounds().Select(sound => sound.Number)],
+            _desk.ConsolePlan);
     }
 
     // The desk as read once: the playbacks of the effects are asked for when needed.
-    private sealed class Snapshot(DeskState state, Dictionary<int, Sequence> sequences, HashSet<int> effects, HashSet<int> sounds)
+    private sealed class Snapshot(DeskState state, Dictionary<int, Sequence> sequences, HashSet<int> effects, HashSet<int> sounds, ConsolePlan console)
     {
         private readonly Dictionary<int, EffectPlayback> _playbacks = [];
 
         public DeskState State => state;
+
+        public ConsolePlan Console => console;
 
         public Dictionary<int, Sequence> Sequences => sequences;
 

@@ -138,8 +138,13 @@ describe('the desk page: MIDI controllers', () => {
     );
   });
 
-  it('the MIDI view lists the devices, the messages that came in, and every key and fader with its controls', async () => {
+  it('the MIDI tab of Settings lists the devices, the messages that came in, and every key and fader with its controls', async () => {
+    // MIDI was a view of its own: its address opens the tab now, and the top bar has no link for it
     await show('/midi');
+    expect(TestBed.inject(Router).url).toBe('/settings#midi');
+    expect(
+      [...page.querySelectorAll('nav[aria-label="Views"] a')].map((link) => link.textContent?.trim()),
+    ).not.toContain('MIDI');
     const panel = page.querySelector<HTMLElement>('lm-midi-view')!;
     expect(panel.textContent).toContain(
       'The desk program is older than this page and knows no MIDI.',
@@ -219,8 +224,8 @@ describe('the desk page: MIDI controllers', () => {
     ).toEqual(['fader.slot.channel.1']);
   });
 
-  it('a console on the DMX IN of a box is a device of the MIDI view; its channels have no light or motor', async () => {
-    await show('/midi');
+  it('a console on the DMX IN of a box is a device of the MIDI tab; its channels have no light or motor', async () => {
+    await show('/settings#midi');
     const panel = page.querySelector<HTMLElement>('lm-midi-view')!;
     const dmxIn = 'DMX IN (box 3)';
     await withMidi({
@@ -277,8 +282,8 @@ describe('the desk page: MIDI controllers', () => {
     expect(options.textContent).not.toContain('Motor or lights');
   });
 
-  it('OSC: the MIDI view switches it on, on a port, and every key and fader shows its address', async () => {
-    await show('/midi');
+  it('OSC: the MIDI tab switches it on, on a port, and every key and fader shows its address', async () => {
+    await show('/settings#midi');
     await withMidi({ osc: { on: false, port: 8000, state: 'off', problem: null } });
     const osc = page.querySelector<HTMLElement>('lm-osc-panel')!;
     const state = () => osc.querySelector('.state')?.textContent?.trim();
@@ -351,7 +356,7 @@ describe('the desk page: MIDI controllers', () => {
     );
   });
 
-  it('Listen in the MIDI view shows the key or fader double-clicked on the desk, as Listen of the Keyboard panel does', async () => {
+  it('Listen in the MIDI tab shows the key or fader double-clicked on the desk, as Listen of the Keyboard panel does', async () => {
     const router = TestBed.inject(Router);
     const twice = async (element: Element) => {
       for (let press = 0; press < 2; press++) {
@@ -368,14 +373,14 @@ describe('the desk page: MIDI controllers', () => {
       return row;
     };
     await withMidi();
-    await show('/midi');
+    await show('/settings#midi');
 
     // a key: its kind opens, its row is marked and its Learn has the focus; nothing is learned or pressed
     const sent = connection.methods().length;
     await press(button('Listen for a key or a fader of the desk'));
     expect(router.url).toBe('/');
     await twice(page.querySelector('[data-action="master.clear"]')!);
-    expect(router.url).toBe('/midi');
+    expect(router.url).toBe('/settings#midi');
     const clear = await picked('master.clear');
     expect(clear.classList).toContain('picked');
     expect(connection.calls.map((call) => call.method)).not.toContain('LearnMidi');
@@ -385,7 +390,7 @@ describe('the desk page: MIDI controllers', () => {
     // put the tempo back to 120 either
     await press(button('Listen for a key or a fader of the desk'));
     await twice(page.querySelector('[data-fader="fader.master"]')!);
-    expect(router.url).toBe('/midi');
+    expect(router.url).toBe('/settings#midi');
     expect((await picked('fader.master')).classList).toContain('picked');
     await press(button('Listen for a key or a fader of the desk'));
     await twice(page.querySelector('[data-fader="fader.rate"]')!);
@@ -395,7 +400,7 @@ describe('the desk page: MIDI controllers', () => {
     for (const fader of ['fader.channel.12', 'fader.memory.10']) {
       await press(button('Listen for a key or a fader of the desk'));
       await twice(page.querySelector(`[data-fader="${fader}"]`)!);
-      expect(router.url, fader).toBe('/midi');
+      expect(router.url, fader).toBe('/settings#midi');
       await picked(fader);
     }
     expect(connection.methods().slice(sent)).toEqual([]);
@@ -456,7 +461,7 @@ describe('the desk page: MIDI controllers', () => {
     expect(box.querySelector('input')!.disabled).toBe(true);
     expect(box.textContent).toContain('only the PC');
     await press(buttonIn('lm-export-dialog', 'Cancel'));
-    await show('/midi');
+    await show('/settings#midi');
     expect(page.querySelector('lm-midi-view')?.textContent).toContain('only the PC sets them');
     expect(page.querySelector('lm-midi-targets')).toBeNull();
   });

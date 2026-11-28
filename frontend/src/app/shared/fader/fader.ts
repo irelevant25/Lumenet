@@ -12,6 +12,12 @@ import {
 import { MAX_LEVEL } from '../../desk/desk-types';
 import { LampTone } from '../lamp-button/lamp-button';
 
+/** A mark of a fader's scale: where it stands, from 0 at the bottom (or left) to 1 at the top, and its words. */
+export interface FaderMark {
+  readonly at: number;
+  readonly label: string;
+}
+
 /** One notch of the mouse wheel. With Shift held it is 1. */
 const WHEEL_STEP = 5;
 
@@ -79,6 +85,13 @@ export class Fader {
   readonly wheelStep = input<number | null>(null);
   /** What a screen reader says for the value, when the number itself means nothing to a person, like "1.50 times". */
   readonly valueText = input<string | null>(null);
+  /**
+   * Marks along the slot, each at its place from 0 at the bottom (or left) to 1 at the top: the scale
+   * of a fader of decibels, whose marks stand closer together further down. None at first.
+   */
+  readonly scale = input<readonly FaderMark[]>([]);
+  /** True to write the words of the marks beside them, where the fader is wide enough. */
+  readonly scaleWords = input(false);
 
   /** Page Up and Page Down: 16 levels on a level fader, four steps on another scale. */
   private readonly pageStep = computed(() => (this.step() === 1 ? PAGE_STEP : this.step() * 4));
@@ -101,6 +114,7 @@ export class Fader {
   protected readonly hostClass = computed(() => {
     const classes = [`tone-${this.tone()}`, this.orientation()];
     if (this.dragging()) classes.push('dragging');
+    if (this.scaleWords() && this.scale().length > 0) classes.push('words');
     return classes.join(' ');
   });
 

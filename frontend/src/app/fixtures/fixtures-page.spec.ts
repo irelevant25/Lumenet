@@ -1,7 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import { App } from '../app';
 import { DeskStore } from '../desk/desk-store';
-import { EMPTY_STAGE, StageLight, StagePlan, TimedStep, UNIVERSE_SIZE } from '../desk/desk-types';
+import { EMPTY_STAGE, FixtureType, StageLight, StagePlan, TimedStep, UNIVERSE_SIZE } from '../desk/desk-types';
 import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 import { deskPageHelpers, FakeConnection, startDeskPage, step } from '../testing/desk-page.testing';
 
@@ -208,6 +208,66 @@ describe('the desk page: fixtures', () => {
     expect(store.output().slice(0, 3)).toEqual([99, 20, 64]);
     connection.emit('BlackoutChanged', true);
     expect(store.output().slice(0, 3)).toEqual([99, 20, 0]);
+  });
+
+  it('a moving head takes where it points, its color wheel and the rest each from the fader that took it last', async () => {
+    const head: FixtureType = {
+      id: 1,
+      maker: 'Maker',
+      model: 'Head',
+      mode: '5-channel',
+      source: 'maker/head',
+      channels: [
+        { name: 'Pan', code: 'P' },
+        { name: 'Tilt', code: 'T' },
+        {
+          name: 'Color Wheel',
+          code: 'X',
+          ranges: [
+            { from: 0, to: 7, label: 'Open', color: '#ffffff' },
+            { from: 8, to: 14, label: 'Red', color: '#ff0000' },
+          ],
+        },
+        {
+          name: 'Shutter',
+          code: 'S',
+          ranges: [
+            { from: 0, to: 7, label: 'Closed' },
+            { from: 8, to: 255, label: 'Open' },
+          ],
+        },
+        { name: 'Dimmer', code: 'D' },
+      ],
+    };
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      types: [head],
+      lights: [{ ...stageLight(1, 'Head', 1, 'PTXSD', null, 2, 2), type: 1 }],
+    } satisfies StagePlan);
+    await fixture.whenStable();
+    const look = (...values: number[]) => [
+      ...values,
+      ...new Array<number>(UNIVERSE_SIZE - values.length).fill(0),
+    ];
+    store.memoryLooks.set({ 1: look(10, 20), 2: look(0, 0, 11), 3: look(200, 220, 3, 8, 255) });
+    store.setChannel(4, 8); // the shutter open and the dimmer up by hand
+    store.setChannel(5, 255);
+
+    store.setMemoryLevel(1, 255);
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 0, 8, 255]);
+    store.setMemoryLevel(2, 255); // the color comes, the head keeps pointing where it did
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 11, 8, 255]);
+    store.setMemoryLevel(3, 255); // a whole look takes every part
+    expect(store.shownChannels().slice(0, 5)).toEqual([200, 220, 3, 8, 255]);
+    store.setMemoryLevel(3, 0); // each part back to the one that took it before
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 11, 8, 255]);
+
+    // a sequence with a step of the head holds its color and its shutter, not where it points
+    store.sequences.set({ 6: { loop: false, steps: [step(1, 255, { target: 'fixture', color: '#ff0000' })] } });
+    store.setMemoryLevel(6, 255);
+    connection.emit('PlaybackChanged', { ...connection.playback, levels: look(0, 0, 8, 8, 255) });
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]);
   });
 
   it('a light can be limited, copied, and made a light of the fixture library', async () => {

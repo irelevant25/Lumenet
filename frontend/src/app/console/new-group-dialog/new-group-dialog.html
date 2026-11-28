@@ -1,0 +1,39 @@
+<dialog #dialog lmDialog aria-labelledby="new-group-title" (dismiss)="close()">
+  <form class="body" (submit)="add($event)">
+    <h2 id="new-group-title">A new group</h2>
+    <label for="new-group-name">Name</label>
+    <input
+      #field
+      id="new-group-name"
+      type="text"
+      autocomplete="off"
+      [maxLength]="maxLabel"
+      [value]="name()"
+      aria-describedby="new-group-hint"
+      (input)="type($event)"
+    />
+    <p id="new-group-hint" class="hint" [class.problem]="problem() !== null" aria-live="polite">
+      @if (problem(); as said) {
+        {{ said }}
+      } @else {
+        Of the buttons of one group only one is on. A clock that counts starts with a key of its
+        group.
+      }
+    </p>
+    <div class="actions">
+      <button lmLamp type="button" tone="system" (click)="close()">Cancel</button>
+      <button lmLamp type="submit" tone="system" [level]="usable() ? 3 : 1" [disabled]="!usable()">
+        Add
+      </button>
+    </div>
+  </form>
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="close()"
+  >
+    ✕
+  </button>
+</dialog>

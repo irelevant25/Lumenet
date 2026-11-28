@@ -90,16 +90,23 @@ namespace DmxBox.Server.Projects;
 /// moments when it saves, so a project with one says version 10, and one without stays as it was.
 /// Version 11 has cues of the stack whose sound plays unheard ("muted": true, see <see cref="Step.Muted"/>).
 /// An older program would play them aloud, so a project with one says version 11.
+/// Version 12 has a "console" (see <see cref="ConsolePlan"/>): "pages", each with a "name" and its
+/// "controls", each with its "id", "kind", place ("x", "y", "width", "height") and what it drives
+/// ("targets": a "kind" and a "number", a light or a group by its place in the plan's lists as in the
+/// steps, a key of the desk by its "key"), and what its kind has besides ("label", "color", "mode",
+/// "group", "colors", "show", "seconds", "size"). An older program would drop the console unsaid when
+/// it saves, so a project with one says version 12.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with muted cues (see
-    // the remarks). Version 10 has cues at moments of sounds; version 9 sounds; version 8 sequences that
-    // add, release or play effects; version 7 effects; version 6 a stack with steps that add or release;
-    // version 5 the universes and the boxes.
-    private const int CurrentVersion = 11;
+    // The newest version this program reads, and the one it writes for a project with a console (see
+    // the remarks). Version 11 has muted cues; version 10 cues at moments of sounds; version 9 sounds;
+    // version 8 sequences that add, release or play effects; version 7 effects; version 6 a stack with
+    // steps that add or release; version 5 the universes and the boxes.
+    private const int CurrentVersion = 12;
+    private const int VersionWithMuted = 11;
     private const int VersionWithMoments = 10;
     private const int VersionWithSounds = 9;
     private const int VersionWithSequencesLikeTheStack = 8;
@@ -140,7 +147,9 @@ internal static partial class ProjectFormat
             || project.Sequences.Any(sequence => sequence is not null && sequence.Steps.Any(step => step.IsSound || step.Disabled));
         bool moments = project.Stack.Any(step => step.Step.At is not null);
         bool muted = project.Stack.Any(step => step.Step.Muted);
-        int version = muted ? CurrentVersion
+        bool console = project.Console is { Pages.Length: > 0 };
+        int version = console ? CurrentVersion
+            : muted ? VersionWithMuted
             : moments ? VersionWithMoments
             : sounds || soundSteps || soundKeys ? VersionWithSounds
             : sequencesLikeTheStack ? VersionWithSequencesLikeTheStack
@@ -169,6 +178,7 @@ internal static partial class ProjectFormat
             Sequences = [],
             Stack = project.Stack.Select(step => FileStackStep(step, places)).ToList<ProjectFileStep?>(),
             Stage = FileStage(project.Stage, project.StagePicture),
+            Console = FileConsole(project.Console, places),
         };
 
         for (int index = 0; index < project.Looks.Length; index++)
@@ -237,6 +247,7 @@ internal static partial class ProjectFormat
             Stack = StackOf(file.Stack),
             Stage = stage,
             StagePicture = picture,
+            Console = ConsoleOf(file.Console),
             Notes = ProjectNotesOf(file.Notes),
         };
 

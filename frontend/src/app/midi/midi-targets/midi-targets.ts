@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DESK_ACTIONS } from '../../desk/desk-actions';
+import { keyLabel, projectKeys } from '../../desk/desk-keys';
 import { DeskMidi } from '../desk-midi';
 import { DeskStore } from '../../desk/desk-store';
 import { Keyboard } from '../../desk/keyboard';
@@ -19,6 +19,7 @@ import {
   MIDI_MODES,
   SLOT_KEYS,
   TARGET_GROUPS,
+  consoleFaderTargets,
   controlText,
   isFader,
   targetGroup,
@@ -42,7 +43,7 @@ interface Kind {
 }
 
 /**
- * The keys and faders of the desk in the MIDI view, kind by kind, as the Keyboard panel lists the
+ * The keys and faders of the desk in the MIDI panel, kind by kind, as the Keyboard panel lists the
  * keys: one kind open at a time, with its targets, the controls that work each, Learn and ✕. Learn
  * waits for the next control that moves (pressed again, it stops). Listen picks a key or a fader on
  * the desk itself, as Listen of the Keyboard panel picks a key: it is shown here, marked and with
@@ -86,27 +87,23 @@ export class MidiTargets {
     return byTarget;
   });
 
-  /** The targets this project has: the channel keys and faders of its universes, a U key for each of several. */
+  /**
+   * The targets this project has: its keys, the same list under the same names as the Keyboard
+   * panel's (desk-keys.ts), then what only a controller has: the keys of the pages shown, the faders
+   * of its universes and the faders of its console.
+   */
   private readonly targets = computed<readonly Target[]>(() => {
     const channels = this.store.channelCount();
-    const universes = this.store.universes();
-    const channelOf = (id: string): number | null => {
-      const channel = /^(?:fader\.)?channel\.(\d+)$/.exec(id);
-      return channel ? Number(channel[1]) : null;
-    };
-    const keys = DESK_ACTIONS.filter((action) => {
-      const universe = /^universe\.(\d+)$/.exec(action.id);
-      if (universe) return universes > 1 && Number(universe[1]) <= universes;
-      return (channelOf(action.id) ?? 0) <= channels;
-    });
-    const faders = FADER_TARGETS.filter((fader) => (channelOf(fader.id) ?? 0) <= channels);
-    // every target called as targetLabel calls it: a channel with its universe, "Channel fader 113 (U2)"
-    const listed = (target: { id: string; group: string }): Target => ({
-      id: target.id,
-      group: target.group,
-      label: targetLabel(target.id),
-    });
-    return [...keys.map(listed), ...SLOT_KEYS, ...faders.map(listed)];
+    const keys = projectKeys(this.store).map(
+      (action): Target => ({ id: action.id, group: action.group, label: keyLabel(action, this.store) }),
+    );
+    const fader = (id: string) => Number(/^fader\.channel\.(\d+)$/.exec(id)?.[1] ?? 0);
+    // a fader as targetLabel calls it: a channel with its universe, "Channel fader 113 (U2)"
+    const faders = FADER_TARGETS.filter((target) => fader(target.id) <= channels).map(
+      (target): Target => ({ id: target.id, group: target.group, label: targetLabel(target.id) }),
+    );
+    const consoleFaders = consoleFaderTargets(this.store.consolePlan(), this.store.stage());
+    return [...keys, ...SLOT_KEYS, ...faders, ...consoleFaders];
   });
 
   // Each kind's targets: all of them, and those the search finds.

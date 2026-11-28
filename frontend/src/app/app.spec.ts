@@ -560,7 +560,7 @@ describe('the desk page', () => {
 
   it('RATE lit makes its fader a tempo for every sequence, in beats per minute, and TEMPO taps it; dark, each plays its own times', async () => {
     const fader = page.querySelector<HTMLElement>('lm-general-section lm-fader')!;
-    const shown = () => textOf('lm-general-section .readout');
+    const shown = () => `${textOf('lm-general-section .readout .number')} ${textOf('lm-general-section .readout .unit')}`;
     const key = (name: string) => fader.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
     const sent = async () => {
       await new Promise((resolve) => setTimeout(resolve, 40)); // the rate is sent a moment later, as fader moves are
@@ -770,6 +770,7 @@ describe('the desk page', () => {
     const links = [...page.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Views"] a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Main',
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
@@ -777,16 +778,15 @@ describe('the desk page', () => {
       'Fixtures',
       'Effects',
       'Sounds',
-      'MIDI',
       'Settings',
     ]); // Notes only when Settings shows it: it is left out at first
     expect(links[0].getAttribute('aria-current')).toBe('page');
-    expect(links[1].getAttribute('aria-current')).toBeNull();
+    expect(links[2].getAttribute('aria-current')).toBeNull();
     expect(page.querySelector('lm-main-view')).toBeTruthy();
 
     await show('/memories');
     expect(links[0].getAttribute('aria-current')).toBeNull();
-    expect(links[1].getAttribute('aria-current')).toBe('page');
+    expect(links[2].getAttribute('aria-current')).toBe('page');
     expect(page.querySelector('lm-main-view')).toBeNull();
     expect(page.querySelector('lm-memories-view')).toBeTruthy();
   });

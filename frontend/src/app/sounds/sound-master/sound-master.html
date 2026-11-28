@@ -31,10 +31,11 @@
   Listen
 </button>
 
-<!-- The volume stands above its fader, as the level does above every other fader. -->
-<span class="readout" aria-hidden="true" [class.up]="!store.soundMute() && place() > 0">{{
-  volumeText()
-}}</span>
+<!-- The volume stands above its fader, as the level does above every other fader: dB over the number,
+     so that a longer number does not make the column wider (one line when it lies). -->
+<span class="readout" aria-hidden="true" [class.up]="!store.soundMute() && place() > 0"
+  ><span class="unit">dB</span><span class="number">{{ volumeNumber() }}</span></span
+>
 <lm-fader
   tone="system"
   label="Volume of the sound"
@@ -42,6 +43,8 @@
   title="Double click: back to -20 dB"
   [class.off]="store.soundMute()"
   [orientation]="store.mobile() || lying() ? 'horizontal' : 'vertical'"
+  [scale]="marks"
+  [scaleWords]="!store.mobile() && !lying()"
   [value]="place()"
   [valueText]="volumeSaid()"
   (valueChange)="onFader($event)"

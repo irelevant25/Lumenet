@@ -1,0 +1,50 @@
+/* The element takes no room in the view: only the window it opens is ever seen. */
+:host {
+  display: contents;
+}
+
+dialog {
+  width: min(420px, calc(100vw / var(--zoom) - 40px));
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+h2 {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.text {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* the same keys as on the desk, as wide as their words */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--strip-gap);
+}
+
+.actions button {
+  --key-w: auto;
+  min-width: var(--key-h);
+  padding: 0 10px;
+}

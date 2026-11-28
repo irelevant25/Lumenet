@@ -1,0 +1,90 @@
+/* A well with a grid of quarters; the dot is where the heads point (--x across, --y down), lit in
+   --dot, the lines through it fainter. Without moving heads it only shows its name. */
+:host {
+  --dot: var(--system);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background-color: var(--well);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--edge) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--edge) 70%, transparent) 1px, transparent 1px);
+  background-position: center;
+  background-size: 25% 25%;
+  cursor: crosshair;
+  touch-action: none; /* a finger on it points the heads; it never scrolls the page */
+  user-select: none;
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.line-x,
+.line-y {
+  position: absolute;
+  background: color-mix(in srgb, var(--dot) 35%, transparent);
+}
+
+.line-x {
+  top: calc(var(--y) * 100%);
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.line-y {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--x) * 100%);
+  width: 1px;
+}
+
+.dot {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: calc(var(--x) * 100%);
+  width: clamp(12px, var(--square) * 0.32, 22px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid #0b0d10;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--dot) 75%, transparent);
+}
+
+.read {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  right: 7px;
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: clamp(9px, var(--square) * 0.17, 12px);
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.read b {
+  color: var(--legend);
+  font-weight: 600;
+}
+
+:host(.empty) {
+  cursor: default;
+}
+
+:host(.empty) .dot,
+:host(.empty) .line-x,
+:host(.empty) .line-y {
+  display: none;
+}

@@ -1,0 +1,77 @@
+/* The knob as big as its squares allow, its name under it. --knob is its color. */
+:host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 4px;
+  cursor: ns-resize;
+  touch-action: none; /* a drag turns it; it never scrolls the page */
+  user-select: none;
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--well);
+}
+
+.arc {
+  stroke: var(--knob);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--knob) 60%, transparent));
+}
+
+.body {
+  fill: var(--panel);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.needle {
+  stroke: var(--cap);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.read {
+  fill: var(--legend);
+  font-size: 14px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: clamp(9px, var(--square) * 0.17, 13px);
+  font-stretch: 87.5%;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

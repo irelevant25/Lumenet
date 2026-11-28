@@ -1,0 +1,213 @@
+/* The title, the page keys and Edit; under them the grid, as big as the room allows (16 by 10 squares,
+   --square one of them), and while the console is laid out the panel at the right. */
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel-raised);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+h2 {
+  flex: none;
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pages {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--strip-gap);
+  min-width: 0;
+}
+
+.page {
+  --key-w: auto;
+  min-width: var(--key-w-number, var(--key-h));
+  max-width: 160px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.keys {
+  display: flex;
+  gap: var(--strip-gap);
+}
+
+/* Groups has a longer word than the square keys beside it */
+.keys .groups {
+  --key-w: auto;
+  padding: 0 8px;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+:host(.editing) .body {
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 24%, 330px);
+}
+
+/* The room measures its width; its height is what the window has under it (--room-h, set by the view). */
+.room {
+  display: grid;
+  place-content: start center;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.grid {
+  --grid-w: min(100cqw, var(--room-h, 100cqw) * 1.6);
+  --square: calc(var(--grid-w) / 16);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  gap: var(--strip-gap);
+  width: var(--grid-w);
+  aspect-ratio: 16 / 10;
+}
+
+/* While laid out: the squares show, and a finger drags the controls instead of scrolling the page. */
+.square {
+  border-radius: 3px;
+  background: var(--well);
+  outline: 1px dashed color-mix(in srgb, var(--edge) 85%, transparent);
+  pointer-events: none;
+}
+
+.grid.editing {
+  touch-action: none;
+}
+
+.place {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.grid.editing .place {
+  outline: 1px dashed var(--legend-dim);
+  outline-offset: 2px;
+  cursor: grab;
+}
+
+/* while laid out a control is something to place: what is in it does not take the pointer */
+.grid.editing .place > * {
+  pointer-events: none;
+}
+
+.grid.editing .place.chosen {
+  outline: 2px solid var(--system);
+}
+
+.grid.editing .place:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.grip {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--panel-raised);
+  border-radius: 3px;
+  background: var(--system);
+  cursor: nwse-resize;
+  pointer-events: auto !important;
+}
+
+.label {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: clamp(10px, var(--square) * 0.22, 16px);
+  font-stretch: 87.5%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.label.size-small {
+  font-size: clamp(9px, var(--square) * 0.17, 13px);
+}
+
+.label.size-large {
+  align-items: center;
+  font-size: clamp(14px, var(--square) * 0.5, 40px);
+}
+
+.empty {
+  max-width: 60ch;
+  margin: 40px auto;
+  color: var(--legend-dim);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.grid .empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0 10%;
+}
+
+.message {
+  margin: 0;
+  color: var(--system);
+  font-size: 13px;
+}
+
+/* ---- mobile: the page scrolls as a whole; the panel goes under the grid */
+:host(.mobile) .body,
+:host(.mobile.editing) .body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:host(.mobile) header {
+  flex-wrap: wrap;
+}
+
+/* ---- a phone: the squares stay big enough for a finger, and the grid scrolls sideways */
+:host(.phone) .room {
+  place-content: start;
+  overflow-x: auto;
+}
+
+:host(.phone) .grid {
+  --grid-w: max(100cqw, 16 * 46px);
+}

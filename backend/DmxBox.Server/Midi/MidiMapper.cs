@@ -19,8 +19,9 @@ public sealed record MidiPages(int FirstChannel, int ChannelsPerPage, int FirstM
 
 /// <summary>A fader of the desk: its kind and number (0 for the master and the rate).</summary>
 /// <param name="Kind">The kind.</param>
-/// <param name="Number">The channel, memory or effect.</param>
-internal readonly record struct DeskFader(FaderKind Kind, int Number = 0);
+/// <param name="Number">The channel, memory or effect; for a fader of the console that the page moves, the control.</param>
+/// <param name="Part">For a fader of the console that the page moves: which of the control's faders, from 1.</param>
+internal readonly record struct DeskFader(FaderKind Kind, int Number = 0, int Part = 0);
 
 /// <summary>A fader moved, or why not.</summary>
 /// <param name="Position">Where it stands after the move, 0-255; null when it was refused.</param>
@@ -48,6 +49,16 @@ internal interface IMidiDesk
     /// <summary>Where a fader stands now, 0-255; null when there is no such fader (a memory without a sequence, an empty effect).</summary>
     /// <param name="fader">The fader.</param>
     int? PositionOf(DeskFader fader);
+
+    /// <summary>
+    /// The fader a fader of the console moves now (<see cref="FaderKind.Console"/>): the desk's own
+    /// fader for a slider or knob of a memory, a channel, an effect ...; the console's fader itself
+    /// (kind Console) for one of a group of lights or a light and for a pad, which the page moves;
+    /// null when the console has no such control or fader.
+    /// </summary>
+    /// <param name="control">The control's number.</param>
+    /// <param name="part">Which of its faders, from 1.</param>
+    DeskFader? ConsoleFader(int control, int part);
 
     /// <summary>Moves a fader to a place, 0-255.</summary>
     /// <param name="fader">The fader.</param>
@@ -195,23 +206,23 @@ internal sealed class MidiMapper
         return _states.TryGetValue(mapping.Control, out ControlState? state) && now - state.MovedAt < within;
     }
 
-    /// <summary>The fader a target means now: a slot follows the pages shown; null for a slot beyond them.</summary>
+    /// <summary>
+    /// The fader a target means now: a slot follows the pages shown, a fader of the console the
+    /// console as it is laid out; null for a slot beyond the pages, or a fader the desk does not have.
+    /// </summary>
     /// <param name="target">A fader's target.</param>
     public DeskFader? Resolve(ControlTarget target)
     {
         if (target.Fader is not { } kind)
             return null;
-        if (!target.Slot)
+        if (kind == FaderKind.Console)
         {
-            return kind switch
-            {
-                FaderKind.Channel when target.Number > _desk.ChannelCount => null,
-                FaderKind.Memory or FaderKind.Sequence when target.Number > Desk.MemoryCount => null,
-                FaderKind.Effect or FaderKind.EffectSpeed or FaderKind.EffectSize or FaderKind.EffectSpread when target.Number > Effect.MaxEffects => null,
-                FaderKind.Sound when target.Number > Sound.MaxSounds => null,
-                _ => new DeskFader(kind, target.Number),
-            };
+            DeskFader? found = _desk.ConsoleFader(target.Number, target.Part);
+            return found is { Kind: not FaderKind.Console } desk ? Within(desk) : found;
         }
+
+        if (!target.Slot)
+            return Within(new DeskFader(kind, target.Number));
 
         MidiPages pages = _desk.Pages;
         (int first, int perPage, int last) = kind switch
@@ -222,6 +233,20 @@ internal sealed class MidiMapper
         };
         int number = first + target.Number - 1;
         return target.Number <= perPage && number <= last ? new DeskFader(kind, number) : null;
+    }
+
+    // A fader of the desk if the desk has it: a channel of the project's universes, a memory, an
+    // effect or a sound within their numbers.
+    private DeskFader? Within(DeskFader fader)
+    {
+        return fader.Kind switch
+        {
+            FaderKind.Channel when fader.Number > _desk.ChannelCount => null,
+            FaderKind.Memory or FaderKind.Sequence when fader.Number > Desk.MemoryCount => null,
+            FaderKind.Effect or FaderKind.EffectSpeed or FaderKind.EffectSize or FaderKind.EffectSpread when fader.Number > Effect.MaxEffects => null,
+            FaderKind.Sound when fader.Number > Sound.MaxSounds => null,
+            _ => fader,
+        };
     }
 
     private ControlState StateOf(MidiMapping mapping)

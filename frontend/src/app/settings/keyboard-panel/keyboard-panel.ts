@@ -12,17 +12,15 @@ import {
 import {
   ACTION_GROUPS,
   ActionGroup,
-  DESK_ACTIONS,
   DeskAction,
   actionWithId,
   shortcutName,
 } from '../../desk/desk-actions';
+import { keyLabel, projectKeys } from '../../desk/desk-keys';
 import { DeskSettings, shortcuts } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
-import { MEMORY_COUNT, UNIVERSE_SIZE } from '../../desk/desk-types';
 import { Keyboard } from '../../desk/keyboard';
 import { bringToMiddle } from '../../shared/scroll';
-import { channelLabel } from '../../desk/universes';
 
 /** How long a first press on ↺ (the usual shortcuts) waits for the second one that sets them. */
 const SECOND_PRESS_MS = 4000;
@@ -71,20 +69,8 @@ export class KeyboardPanel {
   /** True while a search runs. */
   protected readonly searching = computed(() => this.search().trim() !== '');
 
-  /**
-   * The keys this project has: the channel keys of its universes, and a U key for each of them
-   * (none for a project of one). The shortcuts of the others are kept for a project that has them.
-   */
-  private readonly actions = computed(() => {
-    const channels = this.store.channelCount();
-    const universes = this.store.universes();
-    return DESK_ACTIONS.filter((action) => {
-      const channel = /^channel\.(\d+)$/.exec(action.id);
-      if (channel) return Number(channel[1]) <= channels;
-      const universe = /^universe\.(\d+)$/.exec(action.id);
-      return !universe || (universes > 1 && Number(universe[1]) <= universes);
-    });
-  });
+  /** The keys this project has, as the MIDI panel lists them too (desk-keys.ts). */
+  private readonly actions = computed(() => projectKeys(this.store));
 
   // For each kind of keys: its keys that the search finds (all of them without a search).
   private readonly found = computed(() => {
@@ -226,25 +212,9 @@ export class KeyboardPanel {
     return `${kind.group}: ${keys}${this.searching() ? `, ${kind.found} found` : ''}`;
   }
 
-  /**
-   * What the list calls a key: a channel key with its universe, "113 (U2)"; a page
-   * key with the channels or memories of its page (channels in the universe shown).
-   */
+  /** What the list calls a key, as the MIDI panel calls it too (desk-keys.ts). */
   protected label(action: DeskAction): string {
-    const channel = /^channel\.(\d+)$/.exec(action.id);
-    if (channel) return `Channel key ${channelLabel(Number(channel[1]))}`;
-    const page = /^page\.(channel|memory)\.(\d+)$/.exec(action.id);
-    if (!page) return action.label;
-
-    const perPage =
-      page[1] === 'channel' ? this.store.channelsPerPage() : this.store.memoriesPerPage();
-    const count = page[1] === 'channel' ? UNIVERSE_SIZE : MEMORY_COUNT;
-    const first = (Number(page[2]) - 1) * perPage + 1;
-    const where =
-      page[1] === 'channel' && this.store.universes() > 1 ? ' of the universe shown' : '';
-    return first > count
-      ? `${action.label} (not there with this channel size)`
-      : `${action.label} (${first}-${first + perPage - 1}${where})`;
+    return keyLabel(action, this.store);
   }
 
   protected shortcutOf(action: DeskAction): string {

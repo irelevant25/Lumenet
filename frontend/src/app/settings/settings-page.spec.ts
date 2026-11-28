@@ -38,6 +38,7 @@ describe('the desk page: Settings', () => {
       ),
     ).toEqual([
       'Main',
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
@@ -46,9 +47,8 @@ describe('the desk page: Settings', () => {
       'Effects',
       'Sounds',
       'Notes',
-      'MIDI',
       'Settings',
-    ]); // Keyboard is a panel of Settings; MIDI a view of its own
+    ]); // Keyboard and MIDI are tabs of Settings
     expect(box('Settings').checked).toBe(true);
     expect(box('Settings').disabled).toBe(true);
 
@@ -56,13 +56,13 @@ describe('the desk page: Settings', () => {
     box('Main').click();
     await fixture.whenStable();
     expect(links()).toEqual([
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
       'Fixtures',
       'Effects',
       'Sounds',
-      'MIDI',
       'Settings',
     ]); // Notes is left out at first
     expect(box('Notes').checked).toBe(false);
@@ -75,16 +75,16 @@ describe('the desk page: Settings', () => {
     expect(links()).toContain('Stage');
 
     // Stage to the front
-    for (let place = 0; place < 4; place++) await press(button('Move Stage up'));
+    for (let place = 0; place < 5; place++) await press(button('Move Stage up'));
     expect(links()).toEqual([
       'Stage',
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
       'Fixtures',
       'Effects',
       'Sounds',
-      'MIDI',
       'Settings',
     ]);
 
@@ -100,6 +100,7 @@ describe('the desk page: Settings', () => {
     // Settings lists every view; the top bar has those that are ticked, at first all but Notes
     const usual = [
       'Main',
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
@@ -108,7 +109,6 @@ describe('the desk page: Settings', () => {
       'Effects',
       'Sounds',
       'Notes',
-      'MIDI',
       'Settings',
     ];
     const inTheTopBar = (views: string[]) => views.filter((view) => view !== 'Notes');
@@ -129,6 +129,7 @@ describe('the desk page: Settings', () => {
     await press(button('Move Settings up'));
     const moved = [
       'Main',
+      'Console',
       'Memories',
       'Sequences',
       'Stack',
@@ -136,9 +137,8 @@ describe('the desk page: Settings', () => {
       'Fixtures',
       'Effects',
       'Sounds',
-      'Notes',
       'Settings',
-      'MIDI',
+      'Notes',
     ];
     expect(listed()).toEqual(moved);
     expect(links()).toEqual(inTheTopBar(moved));
@@ -150,7 +150,7 @@ describe('the desk page: Settings', () => {
 
     // Back at the top, ▲ goes dark and the focus moves to ▼.
     await press(button('Move Main down'));
-    expect(links().slice(0, 2)).toEqual(['Memories', 'Main']);
+    expect(links().slice(0, 2)).toEqual(['Console', 'Main']);
     await press(button('Move Main up'));
     expect(button('Move Main up').disabled).toBe(true);
     expect(document.activeElement).toBe(button('Move Main down'));
@@ -420,6 +420,7 @@ describe('the desk page: Settings', () => {
       'Sound',
       'Colors',
       'Keyboard',
+      'MIDI',
       'Outputs',
       'RDM',
       'Backup',

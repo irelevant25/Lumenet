@@ -54,8 +54,8 @@ export const SETUPS: readonly Setup[] = [
     id: 'concert',
     name: 'Concert',
     about:
-      "Lights played live to the music: the faders, effects with the tempo, fixtures, sequences (chases) and a MIDI controller. The band's sound is the mixer's, so no sounds.",
-    views: ['main', 'sequences', 'stage', 'fixtures', 'effects', 'midi', 'settings'],
+      "Lights played live to the music: the console with its buttons and sliders, the faders, effects with the tempo, fixtures, sequences (chases) and a MIDI controller. The band's sound is the mixer's, so no sounds.",
+    views: ['main', 'console', 'sequences', 'stage', 'fixtures', 'effects', 'settings'],
     effectRows: 1,
     soundRows: 0,
   },

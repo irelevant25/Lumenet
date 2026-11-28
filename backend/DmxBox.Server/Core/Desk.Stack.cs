@@ -126,7 +126,7 @@ internal sealed partial class Desk
             var stepsOn = new Dictionary<int, int>();
             var onSteps = new Dictionary<int, int[]>();
             AddSequences(levels, now, stepsOn, onSteps: onSteps);
-            if (_roles.AttributeLights.Length > 0)
+            if (_roles.AttributeParts.Length > 0)
                 PutSequenceAttributes(levels, now);
 
             double until = _phase is Fading or Waiting ? _phaseEnd - (_paused ? _pausedAt : now) : 0;

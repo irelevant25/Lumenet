@@ -38,6 +38,38 @@ public sealed class MidiDeskFadersTests : IDisposable
     }
 
     [Fact]
+    public void AFaderOfTheConsoleIsTheDesksFaderItMovesOrTheConsolesOwn()
+    {
+        _desk.SetConsole(new ConsolePlan(
+        [
+            new ConsolePage("Busk",
+            [
+                new ConsoleControl(12, ConsoleControl.SliderKind, 1, 1, 3, 4)
+                {
+                    Targets = [new ConsoleTarget(ConsoleTarget.MemoryKind, 5), new ConsoleTarget(ConsoleTarget.GroupKind, 2), new ConsoleTarget(ConsoleTarget.EffectSpeedKind, 3)],
+                },
+                new ConsoleControl(13, ConsoleControl.KnobKind, 4, 1, 2, 2) { Targets = [new ConsoleTarget(ConsoleTarget.RateKind, 0)] },
+                new ConsoleControl(14, ConsoleControl.PadKind, 6, 1, 3, 3) { Targets = [new ConsoleTarget(ConsoleTarget.GroupKind, 1)] },
+                new ConsoleControl(15, ConsoleControl.ButtonKind, 9, 1, 1, 1) { Targets = [new ConsoleTarget(ConsoleTarget.MemoryKind, 1)] },
+            ]),
+        ]));
+
+        Assert.Equal(new DeskFader(FaderKind.Memory, 5), _faders.ConsoleFader(12, 1));
+        Assert.Equal(new DeskFader(FaderKind.Console, 12, 2), _faders.ConsoleFader(12, 2));   // a group: the page moves it
+        Assert.Equal(new DeskFader(FaderKind.EffectSpeed, 3), _faders.ConsoleFader(12, 3));
+        Assert.Null(_faders.ConsoleFader(12, 4));
+        Assert.Equal(new DeskFader(FaderKind.Rate), _faders.ConsoleFader(13, 1));
+        Assert.Equal(new DeskFader(FaderKind.Console, 14, 2), _faders.ConsoleFader(14, 2));   // the tilt of the pad
+        Assert.Null(_faders.ConsoleFader(14, 3));
+        Assert.Null(_faders.ConsoleFader(15, 1));   // a button has no fader
+        Assert.Null(_faders.ConsoleFader(99, 1));
+
+        // The desk program does not move the console's own faders: the page does.
+        Assert.Null(_faders.PositionOf(new DeskFader(FaderKind.Console, 12, 2)));
+        Assert.Null(_faders.Move(new DeskFader(FaderKind.Console, 12, 2), 100).Position);
+    }
+
+    [Fact]
     public void ASequencesSpeedIsPartOfTheProjectAndWaitsWhileTheStackIsLive()
     {
         Assert.Null(_faders.PositionOf(new DeskFader(FaderKind.Sequence, 2)));     // no sequence there: no fader

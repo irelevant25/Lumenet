@@ -1,0 +1,19 @@
+<!-- data-action: its name for a shortcut and MIDI ("console.12"), for Listen of the MIDI panel -->
+<button
+  lmLamp
+  type="button"
+  [tone]="tone()"
+  [level]="lamp().level"
+  [blink]="lamp().blink"
+  [class.big]="big()"
+  [style.--key-console]="control().color || null"
+  [attr.data-action]="editing() ? null : key()"
+  [attr.aria-pressed]="toggles() ? lamp().level === 3 : null"
+  [attr.tabindex]="editing() ? -1 : null"
+  (pointerdown)="onDown($event)"
+  (pointerup)="onUp($event)"
+  (pointercancel)="onUp($event)"
+  (click)="onClick($event)"
+>
+  {{ text() }}
+</button>

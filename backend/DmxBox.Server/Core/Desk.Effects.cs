@@ -364,7 +364,7 @@ internal sealed partial class Desk
         var touched = new HashSet<int>();
         byte[] levels = FadersOutput(now, []);
         effects.PutLight(levels, touched);
-        if (_roles.AttributeLights.Length > 0)
+        if (_roles.AttributeParts.Length > 0)
             PutAttributes(levels, now, leftOut: null);
         effects.PutAttributes(levels, touched);
 
@@ -376,7 +376,7 @@ internal sealed partial class Desk
     private byte[] WhereHeadsPoint(double now)
     {
         byte[] levels = FadersOutput(now, []);
-        if (_roles.AttributeLights.Length > 0)
+        if (_roles.AttributeParts.Length > 0)
             PutAttributes(levels, now, leftOut: null);
         return levels;
     }

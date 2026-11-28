@@ -38,6 +38,8 @@ import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 import type {
   BackupSetup,
   BackupView,
+  ConsoleClock,
+  ConsolePlan,
   RdmBoxView,
   RdmLightChangeSent,
   RdmLightView,
@@ -140,6 +142,10 @@ export class FakeConnection {
   stagePlan: StagePlan = { ...EMPTY_STAGE };
   /** The picture under the plan, as the backend answers "GetStagePicture". */
   stagePicture: string | null = null;
+  /** The console, as the backend answers "GetConsole": no pages at first. */
+  consolePlan: ConsolePlan = { pages: [], groups: [] };
+  /** The clocks of the console that run, as the backend answers "GetConsoleClocks". */
+  consoleClocks: ConsoleClock[] = [];
   /** The Art-Net nodes that answer the search of the Outputs window ("FindArtNetNodes"). */
   foundNodes: FoundNode[] = [];
   /** The serial ports and the networks of the PC, as the backend answers "GetSerialPorts" and "GetNetworks". */
@@ -249,6 +255,12 @@ export class FakeConnection {
       return undefined;
     }
     if (method === 'GetStagePicture') return this.stagePicture;
+    if (method === 'GetConsole') return this.consolePlan;
+    if (method === 'SetConsole') {
+      this.consolePlan = args[0] as ConsolePlan;
+      return undefined;
+    }
+    if (method === 'GetConsoleClocks') return this.consoleClocks;
     if (method === 'SetStagePicture') {
       this.stagePicture = args[0] as string | null;
       return undefined;
@@ -388,6 +400,8 @@ export const QUESTIONS = [
   'GetAutosave',
   'GetStage',
   'GetStagePicture',
+  'GetConsole',
+  'GetConsoleClocks',
   'GetSerialPorts',
   'GetNetworks',
   'GetEffects',
@@ -400,6 +414,7 @@ export const QUESTIONS = [
   'GetMidi',
   'ClaimMidi',
   'ReportMidiLamps',
+  'ReportMidiFaders',
   'ReportMidiPages',
   'WatchMidi',
   // the backups and the newest version, asked for when their tabs of Settings open

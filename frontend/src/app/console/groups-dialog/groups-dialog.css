@@ -1,0 +1,104 @@
+/* The element takes no room in the view: only the window it opens is ever seen. */
+:host {
+  display: contents;
+}
+
+dialog {
+  width: min(460px, calc(100vw / var(--zoom) - 40px));
+  max-height: calc(100vh / var(--zoom) - 40px);
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.body {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.hint.problem {
+  color: #ff8f87;
+}
+
+.hint.problem:empty {
+  display: none;
+}
+
+/* each group: its name, how many buttons and clocks it has, and ✕ */
+.groups {
+  display: grid;
+  gap: 6px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+/* the counts in a column of their own width, so that the names stand one under the other */
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5em auto;
+  align-items: center;
+  gap: 10px;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 15px;
+}
+
+.uses {
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  --key-w: 32px;
+  --key-h: 32px;
+}
+
+/* the same keys as on the desk, as wide as their words */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--strip-gap);
+}
+
+.actions button {
+  --key-w: auto;
+  min-width: var(--key-h);
+  padding: 0 10px;
+}

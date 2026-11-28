@@ -8,12 +8,12 @@ import { MidiTargets } from '../midi-targets/midi-targets';
 import { OscPanel } from '../osc-panel/osc-panel';
 
 /**
- * MIDI, a view of its own: the MIDI controllers plugged into the PC and what their controls do.
- * At the left the devices with the ready-made mappings (midi-devices), what Learn waits for, OSC
- * from other programs (osc-panel), and the messages that came in (midi-monitor); at the right every
- * key and fader of the desk, kind by kind, each with its controls, Learn and ✕, and its address for
- * OSC while OSC is on (midi-targets). Only the PC sets them: they belong to
- * it (see midi/midi.ts).
+ * MIDI, a tab of Settings (a view of its own until 2026-11-28): the MIDI controllers plugged into
+ * the PC and what their controls do. At the left the devices with the ready-made mappings
+ * (midi-devices), what Learn waits for, OSC from other programs (osc-panel), and the messages that
+ * came in (midi-monitor); at the right every key and fader of the desk, kind by kind, each with its
+ * controls, Learn and ✕, and its address for OSC while OSC is on (midi-targets). Only the PC sets
+ * them: they belong to it (see midi/midi.ts).
  */
 @Component({
   host: { '(keydown.escape)': 'stop()' },

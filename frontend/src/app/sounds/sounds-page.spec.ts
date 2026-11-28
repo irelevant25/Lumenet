@@ -22,6 +22,9 @@ describe('the desk page: sounds', () => {
   });
 
   it('SOUND stands at the right of GENERAL: MUTE blinks while on, and the volume goes from -100 dB to 0 dB, -20 dB at first and by a double click', async () => {
+    // dB over the number, which is read here in one line
+    const volume = () =>
+      `${textOf('lm-sound-master .readout .number')} ${textOf('lm-sound-master .readout .unit')}`;
     const mute = page.querySelector<HTMLButtonElement>(
       'lm-sound-master button[aria-label="Mute"]',
     )!;
@@ -37,14 +40,14 @@ describe('the desk page: sounds', () => {
       '81',
     ]);
     expect(fader.getAttribute('aria-valuetext')).toBe('-20 decibels');
-    expect(page.querySelector('lm-sound-master .readout')?.textContent?.trim()).toBe('-20 dB');
+    expect(volume()).toBe('-20 dB');
     fader.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
     );
     await wait(40);
     await fixture.whenStable();
     expect(connection.last('SetSoundVolume')).toEqual([-100]);
-    expect(page.querySelector('lm-sound-master .readout')?.textContent?.trim()).toBe('-100 dB');
+    expect(volume()).toBe('-∞ dB'); // nothing at all, as on a mixer
     fader.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await wait(40);
     expect(connection.last('SetSoundVolume')).toEqual([-20]);
@@ -53,7 +56,15 @@ describe('the desk page: sounds', () => {
     connection.emit('SoundMasterChanged', -12, false);
     await fixture.whenStable();
     expect(fader.getAttribute('aria-valuenow')).toBe('128');
-    expect(page.querySelector('lm-sound-master .readout')?.textContent?.trim()).toBe('-12 dB');
+    expect(volume()).toBe('-12 dB');
+
+    // the scale of a mixer's fader: 0 dB at the top, the marks closer together further down, -∞ at the bottom
+    const marks = [...fader.querySelectorAll<HTMLElement>('.mark')];
+    expect(marks.map((mark) => mark.textContent?.trim())).toEqual(['0', '-5', '-10', '-20', '-30', '-∞']);
+    const at = marks.map((mark) => Number(mark.style.getPropertyValue('--at')));
+    expect(at[0]).toBe(1);
+    expect(at[3]).toBeCloseTo(0.316, 2); // -20 dB
+    expect(at[5]).toBe(0);
     expect(mute.getAttribute('aria-pressed')).toBe('false');
   });
 

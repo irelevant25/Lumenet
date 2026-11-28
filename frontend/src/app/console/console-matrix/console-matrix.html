@@ -1,0 +1,21 @@
+@for (row of rows(); track $index; let r = $index) {
+  <span class="name" [title]="row.name">
+    <i class="dot" [style.--dot]="row.shining" aria-hidden="true"></i>{{ row.name }}
+  </span>
+  @for (cell of row.cells; track $index; let c = $index) {
+    <button
+      lmLamp
+      type="button"
+      tone="console"
+      [level]="cell.level"
+      [style.--key-console]="cell.color"
+      [attr.data-action]="editing() ? null : cell.key"
+      [attr.aria-label]="row.name + ' in ' + (cell.name || cell.color)"
+      [attr.aria-pressed]="cell.level === 3"
+      [attr.tabindex]="editing() ? -1 : null"
+      (click)="press(r, c)"
+    >
+      {{ cell.name }}
+    </button>
+  }
+}

@@ -27,7 +27,7 @@ describe('the settings this browser keeps', () => {
       shortcuts: DEFAULT_SHORTCUTS,
       colors: {},
       hiddenViews: ['notes'], // Notes is shown with a tick in Settings, for a show whose notes are written there
-      viewOrder: ['main', 'memories', 'sequences', 'stack', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'midi', 'settings'],
+      viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
       stagePanel: true,
     });
     // a device that chose its views keeps them, Notes among them; one that never did has those of the start
@@ -96,13 +96,13 @@ describe('the settings this browser keeps', () => {
     ).viewOrder;
     expect(order).toEqual([
       'notes',
-      'midi',
       'settings',
       'stage',
       'fixtures',
       'effects',
       'sounds',
       'main',
+      'console',
       'memories',
       'sequences',
       'stack',
@@ -111,11 +111,12 @@ describe('the settings this browser keeps', () => {
       DEFAULT_SETTINGS.viewOrder,
     );
 
-    // An order kept before there were notes, effects, sounds and MIDI: Effects comes after Fixtures,
-    // Sounds after Effects, Notes after Sounds and MIDI after Notes, where they usually are. One kept while Keyboard was a view
-    // (until 2026-11-24, now a panel of Settings) is read without it.
+    // An order kept before there were notes, effects and sounds: Effects comes after Fixtures, Sounds
+    // after Effects and Notes after Sounds, where they usually are. One kept while Keyboard was a view
+    // (until 2026-11-24) or MIDI (until 2026-11-28), both tabs of Settings now, is read without them.
     const usual = [
       'main',
+      'console',
       'memories',
       'sequences',
       'stack',
@@ -124,7 +125,6 @@ describe('the settings this browser keeps', () => {
       'effects',
       'sounds',
       'notes',
-      'midi',
       'settings',
     ];
     const before = [
@@ -138,6 +138,7 @@ describe('the settings this browser keeps', () => {
       'settings',
     ];
     expect(parseSettings(JSON.stringify({ viewOrder: before })).viewOrder).toEqual(usual);
+    expect(parseSettings(JSON.stringify({ viewOrder: [...usual.slice(0, -1), 'midi', 'settings'] })).viewOrder).toEqual(usual);
 
     // The usual order of the day Effects stood after Sequences was never chosen: it is the usual order of now.
     const thatDay = [
@@ -153,7 +154,7 @@ describe('the settings this browser keeps', () => {
     ];
     expect(parseSettings(JSON.stringify({ viewOrder: thatDay })).viewOrder).toEqual(usual);
     expect(
-      parseSettings(JSON.stringify({ hiddenViews: ['keyboard', 'stage'] })).hiddenViews,
+      parseSettings(JSON.stringify({ hiddenViews: ['keyboard', 'midi', 'stage'] })).hiddenViews,
     ).toEqual(['stage']);
   });
 

@@ -1,0 +1,183 @@
+<header>
+  <h2>Console</h2>
+  <div class="pages" role="group" aria-label="Pages of the console">
+    @for (page of plan().pages; track $index) {
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        class="page"
+        [level]="$index === pageIndex() ? 3 : 1"
+        [attr.aria-pressed]="$index === pageIndex()"
+        (click)="showPage($index)"
+      >
+        {{ pageName($index) }}
+      </button>
+    }
+  </div>
+  <div class="keys">
+    <!-- Clear of the main view, the same key: every channel fader, memory fader and effect fader to zero -->
+    <button
+      lmLamp
+      type="button"
+      tone="stage-clear"
+      data-action="master.clear"
+      title="Every channel fader, memory fader and effect fader to zero, as Clear on Main"
+      [level]="3"
+      (click)="store.clear()"
+    >
+      Clear
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      class="groups"
+      [disabled]="!canEdit()"
+      title="The groups of buttons: their names, a new one, one taken away"
+      (click)="groupsDialog().open()"
+    >
+      Groups
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      aria-label="Edit the console"
+      [level]="editing() ? 3 : 1"
+      [attr.aria-pressed]="editing()"
+      [disabled]="!canEdit()"
+      [title]="
+        store.live()
+          ? 'The stack is live: switch Stack off to lay the console out'
+          : 'Lays the console out: add, move and set up its controls'
+      "
+      (click)="toggleEdit()"
+    >
+      Edit
+    </button>
+  </div>
+</header>
+
+<div class="body">
+  <div #room class="room" [style.--room-h]="roomHeight() === null ? null : roomHeight() + 'px'">
+    @if (page()) {
+      <div
+        #grid
+        class="grid"
+        [class.editing]="editing()"
+        (pointerdown)="onGridDown($event)"
+        (pointermove)="onGridMove($event)"
+        (pointerup)="onGridUp($event)"
+        (pointercancel)="onGridUp($event)"
+      >
+        @if (editing()) {
+          @for (square of squares; track $index) {
+            <span
+              class="square"
+              aria-hidden="true"
+              [style.grid-row]="square.row"
+              [style.grid-column]="square.column"
+            ></span>
+          }
+        }
+        @for (control of controls(); track control.id) {
+          <div
+            class="place"
+            [style.grid-area]="area(control)"
+            [class.chosen]="editing() && selected() === control.id"
+            [attr.tabindex]="editing() ? 0 : null"
+            [attr.role]="editing() ? 'button' : null"
+            [attr.aria-label]="
+              editing() ? 'Move or set up: ' + (control.label || control.kind) : null
+            "
+            (pointerdown)="onControlDown($event, control)"
+            (keydown)="onControlKey($event, control)"
+          >
+            @switch (control.kind) {
+              @case ('button') {
+                <lm-console-button [control]="control" [editing]="editing()" />
+              }
+              @case ('matrix') {
+                <lm-console-matrix [control]="control" [editing]="editing()" />
+              }
+              @case ('slider') {
+                <lm-console-slider [control]="control" [editing]="editing()" />
+              }
+              @case ('knob') {
+                <lm-console-knob [control]="control" [editing]="editing()" />
+              }
+              @case ('pad') {
+                <lm-console-pad [control]="control" [editing]="editing()" />
+              }
+              @case ('clock') {
+                <lm-console-clock [control]="control" [editing]="editing()" />
+              }
+              @case ('label') {
+                <span
+                  [class]="'label size-' + control.size"
+                  [style.color]="control.color || null"
+                  >{{ control.label }}</span
+                >
+              }
+            }
+            @if (editing() && selected() === control.id && control.kind !== 'matrix') {
+              <span
+                class="grip"
+                title="Drag to make it bigger or smaller"
+                aria-hidden="true"
+                (pointerdown)="onControlDown($event, control, true)"
+              ></span>
+            }
+          </div>
+        }
+        @if (controls().length === 0 && !editing()) {
+          <p class="empty">
+            This page is empty. Edit, then a kind under Add, puts a control on it.
+          </p>
+        }
+      </div>
+    } @else if (!store.consoleKnown()) {
+      <p class="empty">The desk program is from before the console: an update brings it.</p>
+    } @else {
+      <p class="empty">
+        This project has no console yet. Edit, then + Page, makes its first page: buttons, sliders,
+        knobs and clocks for playing a show live.
+      </p>
+    }
+  </div>
+
+  @if (editing()) {
+    @if (chosen(); as control) {
+      <lm-control-panel
+        [control]="control"
+        [page]="page()!"
+        [groups]="groups()"
+        (changed)="change($event)"
+        (copied)="copy(control)"
+        (removed)="remove(control)"
+        (closed)="selected.set(null)"
+        (groupAsked)="askGroup()"
+      />
+    } @else {
+      <lm-page-panel
+        [page]="page()"
+        [index]="pageIndex()"
+        [pages]="plan().pages.length"
+        [message]="message()"
+        (renamed)="renamePage($event)"
+        (moved)="movePage($event)"
+        (removed)="askRemovePage()"
+        (pageAdded)="addPage()"
+        (added)="add($event)"
+      />
+    }
+  }
+</div>
+@if (editing() && chosen() && message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+
+<lm-groups-dialog />
+<lm-new-group-dialog />
+<lm-confirm-dialog />

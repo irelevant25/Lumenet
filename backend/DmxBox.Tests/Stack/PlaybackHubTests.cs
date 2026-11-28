@@ -451,6 +451,10 @@ public sealed class PlaybackHubTests
 
         public Task StageChanged(StagePlan plan) => throw new NotSupportedException();
 
+        public Task ConsoleChanged(ConsolePlan plan) => throw new NotSupportedException();
+
+        public Task ConsoleClocksChanged(ConsoleClock[] clocks) => throw new NotSupportedException();
+
         public Task SoloChanged(SoloState solo) => throw new NotSupportedException();
 
         public Task EffectsChanged(Effect[] effects) => throw new NotSupportedException();
@@ -466,6 +470,8 @@ public sealed class PlaybackHubTests
         public Task MidiMessages(MidiMonitorLine[] lines) => Task.CompletedTask;
 
         public Task MidiKey(string key, bool down) => Task.CompletedTask;
+
+        public Task MidiFader(string fader, int position) => Task.CompletedTask;
 
         public Task MidiRole(MidiRole role) => Task.CompletedTask;
 

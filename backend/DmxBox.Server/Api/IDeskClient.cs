@@ -133,6 +133,17 @@ public interface IDeskClient
     /// <param name="plan">The plan as the desk keeps it now.</param>
     Task StageChanged(StagePlan plan);
 
+    /// <summary>
+    /// The console was laid out anew in a UI. (After undo, redo, a load, a new project or an import
+    /// the UIs get the whole desk instead, and ask for the console with it.)
+    /// </summary>
+    /// <param name="plan">The console as the desk keeps it now.</param>
+    Task ConsoleChanged(ConsolePlan plan);
+
+    /// <summary>A clock of the console was started, on some UI or by a key of its group.</summary>
+    /// <param name="clocks">The clocks that run now, each with how long ago it started.</param>
+    Task ConsoleClocksChanged(ConsoleClock[] clocks);
+
     /// <summary>A key was held for a solo, or let go, on some UI, see <see cref="SoloState"/>.</summary>
     /// <param name="solo">The keys held for a solo now.</param>
     Task SoloChanged(SoloState solo);
@@ -210,6 +221,15 @@ public interface IDeskClient
     /// <param name="key">The desk's key, by its name ("memory.5").</param>
     /// <param name="down">True when pressed, false when let go.</param>
     Task MidiKey(string key, bool down);
+
+    /// <summary>
+    /// A control of a controller (or OSC) moved a fader of the console that the page moves: one of a
+    /// group of lights or a light, or the pan or tilt of a pad. Only the page on the PC that presses
+    /// the keys gets it; it says back where its faders stand (ReportMidiFaders).
+    /// </summary>
+    /// <param name="fader">The fader, by its name ("fader.console.12.3").</param>
+    /// <param name="position">Where to, 0-255.</param>
+    Task MidiFader(string fader, int position);
 
     /// <summary>The page is now the one that presses the keys of the controllers, or no more.</summary>
     /// <param name="role">Whether it is, and the keys whose lamps the desk needs from it.</param>

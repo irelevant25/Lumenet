@@ -7,8 +7,7 @@ where GLB is the board exported by KiCad:
     kicad-cli pcb export glb --subst-models --include-tracks --include-pads --include-zones
                              --include-silkscreen --include-soldermask -o dmxbox1_board.glb dmxbox1.kicad_pcb
 
-KiCad's models: the Pico on its socket strips (make_board.py chooses them), the switch, the sockets of the chips
-(the chips are not drawn) and the rest. Made by hand: the DC-DC module.
+KiCad's models: the USB-C socket, the switch, the sockets of the chips (the chips are not drawn) and the rest. Made by hand: the DC-DC module.
 """
 import os
 import sys

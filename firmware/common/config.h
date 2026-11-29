@@ -1,6 +1,6 @@
 // The firmware of the dmxboxes - build-time configuration, the same for the
 // RP2040 firmware (firmware/rp2040: boxes 1, 3 and 4) and the PIC32 firmware
-// (firmware/pic32: box 2). Everything you are likely to change lives here;
+// (firmware/pic32: box 1). Everything you are likely to change lives here;
 // what sets one box apart from the others (its name, MIDI, the chain, the
 // pins) is in its own box.h, in boxes/boxN/firmware, which build.cmd puts on
 // the include path. This file holds numbers only, so the simulator

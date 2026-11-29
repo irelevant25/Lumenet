@@ -227,7 +227,7 @@ describe('the desk page: MIDI controllers', () => {
   it('a console on the DMX IN of a box is a device of the MIDI tab; its channels have no light or motor', async () => {
     await show('/settings#midi');
     const panel = page.querySelector<HTMLElement>('lm-midi-view')!;
-    const dmxIn = 'DMX IN (box 3)';
+    const dmxIn = 'DMX IN (switch 3)';
     await withMidi({
       devices: [
         ...MIDI.devices,
@@ -272,11 +272,11 @@ describe('the desk page: MIDI controllers', () => {
       )!;
     const row = (id: string) => panel.querySelector<HTMLElement>(`tr[data-row="${id}"]`)!;
     await press(head('Stack'));
-    expect(row('stack.play').textContent).toContain('DMX IN (box 3): DMX channel 13');
+    expect(row('stack.play').textContent).toContain('DMX IN (switch 3): DMX channel 13');
     expect(row('stack.play').nextElementSibling?.classList.contains('options')).not.toBe(true); // no light to light
 
     await press(head('Master and rate'));
-    expect(row('fader.master').textContent).toContain('DMX IN (box 3): DMX channel 12');
+    expect(row('fader.master').textContent).toContain('DMX IN (switch 3): DMX channel 12');
     const options = row('fader.master').nextElementSibling as HTMLElement;
     expect(options.textContent).toContain("Takes over at the desk's value");
     expect(options.textContent).not.toContain('Motor or lights');

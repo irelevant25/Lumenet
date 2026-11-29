@@ -3,7 +3,7 @@
 //
 // The box is one USB network adapter of the kind "CDC-NCM", as the RP2040
 // boxes. Windows 11, macOS and Linux bring a driver for it. Nothing else is
-// switched on: box 2 has no MIDI.
+// switched on: box 1 has no MIDI.
 #ifndef TUSB_CONFIG_H_
 #define TUSB_CONFIG_H_
 

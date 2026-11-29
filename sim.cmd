@@ -2,7 +2,7 @@
 rem Starts a simulated DMX device or MIDI controller, as if it were plugged into this PC; the desk
 rem finds it by itself.
 rem   sim.cmd                     lists the devices and the options
-rem   sim.cmd dmxbox              dmxbox 3, with lights that answer RDM (also dmxbox-2-universes)
+rem   sim.cmd dmxbox              dmxbox 4, with lights that answer RDM (also dmxbox-2-universes)
 rem   sim.cmd artnet              an Art-Net node
 rem   sim.cmd sacn                an sACN receiver
 rem   sim.cmd enttec              an Enttec DMX USB Pro

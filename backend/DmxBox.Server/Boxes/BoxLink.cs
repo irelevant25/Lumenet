@@ -104,8 +104,8 @@ internal sealed class BoxLink : IDisposable
     public BoxStatus Status => _status;
 
     /// <summary>
-    /// The name of the box's DMX IN among the MIDI devices, "DMX IN (box 3)", while the box answers and
-    /// has one (dmxbox 4); null otherwise.
+    /// The name of the box's DMX IN among the MIDI devices, "DMX IN (switch 3)" for the number set on its
+    /// switch, while the box answers and has one (dmxbox 4); null otherwise.
     /// </summary>
     public string? InputName => _inputName;
 
@@ -225,7 +225,7 @@ internal sealed class BoxLink : IDisposable
         _nextPing = now + PingInterval;
         _lastFailure = null;
         _inputName = info.Abilities.HasFlag(BoxAbilities.DmxIn) && info.BoxNumber is { } number
-            ? string.Create(CultureInfo.InvariantCulture, $"DMX IN (box {number})")
+            ? string.Create(CultureInfo.InvariantCulture, $"DMX IN (switch {number})")
             : null;
         _logger.LogInformation(
             "The box at {Host} is connected, firmware {Firmware}, outputs: {Outputs}.", _status.Host, info.Firmware, outputs);

@@ -2,11 +2,11 @@
 	(version 20250610)
 	(generator "eeschema")
 	(generator_version "9.99")
-	(uuid "3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03")
+	(uuid "476f692a-d771-4d92-8ac2-0318dbf48937")
 	(paper "A3")
 	(title_block
-		(title "dmxbox 3: USB to DMX with RDM")
-		(date "2026-11-28")
+		(title "dmxbox 3: USB to DMX with RDM and a USB hub for chaining")
+		(date "2026-11-29")
 		(rev "1")
 		(company "Lumenet")
 		(comment 1 "Made by boxes/box3/scripts/make_schematic.py from circuit.py: change those, not this file.")
@@ -27,8 +27,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "2d75308f-e67b-5ab1-89eb-9b6ae13562c6")
-		(property "Sheetname" "USB and power"
+		(uuid "f233e353-3dea-5cea-9703-f1ec8da9d387")
+		(property "Sheetname" "USB, power and hub"
 			(at 30.48 60.25 0)
 			(effects
 				(font
@@ -49,7 +49,7 @@
 		)
 		(instances
 			(project "dmxbox3"
-				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
+				(path "/476f692a-d771-4d92-8ac2-0318dbf48937"
 					(page "2")
 				)
 			)
@@ -70,7 +70,7 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "7bbaa18c-709c-5f9e-b2e4-fb1d4f536c87")
+		(uuid "9a8c8d87-60c1-59e5-b77e-98f5ca9501a3")
 		(property "Sheetname" "RP2040, flash, LEDs, box number"
 			(at 121.92 60.25 0)
 			(effects
@@ -92,7 +92,7 @@
 		)
 		(instances
 			(project "dmxbox3"
-				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
+				(path "/476f692a-d771-4d92-8ac2-0318dbf48937"
 					(page "3")
 				)
 			)
@@ -113,7 +113,7 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "a2f4a49a-8306-58fd-8e9c-e479e83f6332")
+		(uuid "ac71d54c-17f1-588e-bed4-39159ea2e254")
 		(property "Sheetname" "DMX with RDM"
 			(at 213.36 60.25 0)
 			(effects
@@ -135,13 +135,13 @@
 		)
 		(instances
 			(project "dmxbox3"
-				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
+				(path "/476f692a-d771-4d92-8ac2-0318dbf48937"
 					(page "4")
 				)
 			)
 		)
 	)
-	(text "dmxbox 3: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM"
+	(text "dmxbox 3: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM and a USB hub,"
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects
@@ -150,9 +150,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "aa34a6cf-3882-5c25-b5c2-01fc69567b82")
+		(uuid "374d3170-b378-513d-b663-c1426424f5bb")
 	)
-	(text "and the switch for its number: box 4 without the hub, the OUT and POWER sockets and MIDI."
+	(text "so that boxes can be chained: computer -> box 1 -> box 2 -> ... (up to 5 on one port). It is dmxbox 4 without DMX IN and MIDI."
 		(exclude_from_sim no)
 		(at 30.48 121.92 0)
 		(effects
@@ -161,7 +161,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4a9bfeb1-8552-54ec-a245-806e79247029")
+		(uuid "56825c75-c91b-503e-89a1-0e5dab850dd0")
 	)
 	(text "JLCPCB solders every part (LCSC numbers in the LCSC field). You make the cable from the pin header J4 to the"
 		(exclude_from_sim no)
@@ -172,7 +172,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "32f0e661-9946-5cf0-8a24-9bc774e1bb6a")
+		(uuid "abe6e246-5b31-57be-9acc-0eaaae7b70ca")
 	)
 	(text "XLR socket in the box wall."
 		(exclude_from_sim no)
@@ -183,7 +183,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "15ce7d24-7125-5628-8062-6439c6d80e0f")
+		(uuid "50834c75-a045-5ec1-bb56-7ba267b51e78")
 	)
 	(text "Made by boxes/box3/scripts/make_schematic.py from boxes/box3/scripts/circuit.py."
 		(exclude_from_sim no)
@@ -194,7 +194,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "cf4fe8cb-a023-5e19-864c-b1f4bb6cbd9e")
+		(uuid "60d27db6-4ed9-57a6-b453-ca556eb7f45d")
 	)
 	(sheet_instances
 		(path "/"

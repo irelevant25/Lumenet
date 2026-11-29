@@ -1,5 +1,5 @@
 @echo off
-rem Puts new firmware onto an RP2040 dmxbox (box 1, 3 or 4): copies its .uf2 file onto the RP2040.
+rem Puts new firmware onto an RP2040 dmxbox (box 0, 2, 3 or 4): copies its .uf2 file onto the RP2040.
 rem   flash.cmd FILE   that file, for example ..\..\boxes\box4\firmware\dmxbox4.uf2
 rem   flash.cmd        the .uf2 file in this script's own folder: copy the two to another
 rem                    computer and run it there
@@ -11,7 +11,7 @@ rem as a drive named RPI-RP2. A new box (empty flash) starts there by itself. A 
 rem that runs the firmware is asked over USB to restart into it: this script finds
 rem the boxes plugged into this computer by their network adapters (10.1.n.2 is the
 rem computer's end of box n). If nothing helps: join BOOT and GND of the service pins
-rem J7 while plugging the box in (box 1: hold the BOOTSEL button of its Pico).
+rem J7 while plugging the box in (box 0: hold the BOOTSEL button of its Pico).
 rem The script copies the file onto the drive, waits until the box has restarted with
 rem the new firmware, and checks that it answers.
 setlocal EnableExtensions
@@ -35,7 +35,7 @@ rem dmxbox4.uf2 is the firmware of box 4: the text of step 1 says how to start i
 set "MODEL=%MODEL:dmxbox=%"
 set "BYHAND=unplug it, join BOOT and GND of its service pins J7 with a jumper"
 set "BYHAND2=wire, plug it in again, then take the wire out"
-if "%MODEL%"=="1" (
+if "%MODEL%"=="0" (
     set "BYHAND=unplug it, hold the BOOTSEL button of its Pico down, plug it in"
     set "BYHAND2=again, then let go of the button"
 )

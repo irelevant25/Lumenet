@@ -1,14 +1,18 @@
 """The circuit of dmxbox 3: every part and every net. The schematic and the board are made from this list.
 
-dmxbox 3 is a USB network adapter with one DMX output (with RDM) and the switch for its number: box 4 without the
-hub, the OUT and POWER sockets and MIDI. Its parts keep box 4's names (U1 the RP2040, R14 and R15 the supply
-reading ...), so the shared firmware's comments fit both boxes.
+dmxbox 3 is a USB network adapter with one DMX output (with RDM) and a USB hub, so that boxes can be chained:
+computer -> box 1 -> box 2 -> ... Each box is its own adapter on the computer. It is dmxbox 4 without the DMX input
+and MIDI: the same parts at the same places, by the same names.
 
 Who fits each part (PARTS[ref]["by"]):
   jlc   JLCPCB solders it (surface mount, from their parts library: LCSC number in "lcsc")
+  user  you solder it (none at present: JLCPCB solders every part)
   none  nothing to fit (holes)
 
-Pin numbers as in box 4's circuit.py, which was checked against the KiCad symbols and the datasheets.
+Pin numbers were checked against the KiCad symbols (scripts/kilib.py prints them) and the datasheets:
+RP2040 (QFN-56), WCH CH334F (QFN-24, datasheet V2.5 table 1-3), W25Q128JV (SOIC-8 208 mil), 6N137S (DIP-8 with
+gull-wing leads), ST485B (SOIC-8, same pins as MAX485), XC6206P332MR (SOT-23:
+1 GND, 2 VOUT, 3 VIN), Mornsun B0505XT-1WR3 (1 GND, 2 Vin, 4 0V, 5 +Vo, 8 NC; datasheet 2022.01.08-A/5).
 """
 
 R0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -32,18 +36,45 @@ def part(sym, fp, value, lcsc, by, desc, **more):
 
 
 # LCSC numbers of the parts used more than once
-R5K1, R1K, R10K = "C23186", "C21190", "C25804"
+R5K1, R33K, R1K, R10K, R100K, R47K = "C23186", "C4216", "C21190", "C25804", "C25803", "C25819"
 C100N, C1U, C4U7, C10U_0603, C10U_0805, C15P = "C14663", "C15849", "C19666", "C19702", "C15850", "C1644"
 
 PARTS = {
-    # USB: the computer
-    "J1": part("Connector:USB_C_Receptacle_USB2.0_16P", USBC, "USB-C", "C165948", "jlc",
-               "USB-C socket: to the computer"),
-    "R1": R("5.1k", R5K1, "CC1 to ground (the box asks for 5 V)"),
-    "R2": R("5.1k", R5K1, "CC2 to ground"),
-    "C1": C("4.7u", C4U7, "5 V at the socket"),
+    # USB: in (computer or the box before), out (the next box), power (an optional charger)
+    "J1": part("Connector:USB_C_Receptacle_USB2.0_16P", USBC, "USB-C IN", "C165948", "jlc",
+               "USB-C socket: to the computer or to OUT of the box before"),
+    "J2": part("Connector:USB_C_Receptacle_USB2.0_16P", USBC, "USB-C OUT", "C165948", "jlc",
+               "USB-C socket: to IN of the next box"),
+    "J3": part("Connector:USB_C_Receptacle_USB2.0_16P", USBC, "USB-C POWER", "C165948", "jlc",
+               "USB-C socket: optional 5 V charger for this box and the boxes after it"),
+    "R1": R("5.1k", R5K1, "IN: CC1 to ground (the box asks for 5 V)"),
+    "R2": R("5.1k", R5K1, "IN: CC2 to ground"),
+    "R3": R("5.1k", R5K1, "POWER: CC1 to ground"),
+    "R4": R("5.1k", R5K1, "POWER: CC2 to ground"),
+    "R5": R("33k", R33K, "OUT: CC1 pull-up, tells the next box it may take 5 V"),
+    "R6": R("33k", R33K, "OUT: CC2 pull-up"),
+    "R7": R("1k", R1K, "OUT: CC1 to the RP2040 (sees whether a box is plugged in)"),
+    "R8": R("1k", R1K, "OUT: CC2 to the RP2040"),
+    # where the 5 V comes from: POWER wins over IN; OUT is switched on by the RP2040
+    "Q1": part("Transistor_FET:AO3401A", "Package_TO_SOT_SMD:SOT-23", "AO3401A", "C15127", "jlc",
+               "5 V from IN, off while a charger is on POWER"),
+    "R9": R("1k", R1K, "Q1 gate from POWER's 5 V"),
+    "R10": R("100k", R100K, "Q1 gate to ground: on when POWER is empty"),
+    "D1": part("Device:D_Schottky", "Diode_SMD:D_SMA", "SS34", "C8678", "jlc", "5 V from POWER"),
+    "Q2": part("Transistor_FET:AO3401A", "Package_TO_SOT_SMD:SOT-23", "AO3401A", "C15127", "jlc",
+               "OUT switch, first half"),
+    "Q3": part("Transistor_FET:AO3401A", "Package_TO_SOT_SMD:SOT-23", "AO3401A", "C15127", "jlc",
+               "OUT switch, second half: no current back from OUT"),
+    "R11": R("100k", R100K, "OUT switch off unless driven"),
+    "Q4": part("Transistor_FET:2N7002", "Package_TO_SOT_SMD:SOT-23", "2N7002", "C8545", "jlc",
+               "turns the OUT switch on"),
+    "R12": R("100k", R100K, "OUT switch off while the RP2040 starts"),
+    "R13": R("47k", R47K, "empties OUT's 5 V after it is switched off"),
+    "C1": C("4.7u", C4U7, "IN 5 V"),
+    "C2": C("4.7u", C4U7, "POWER 5 V"),
     "C3": C("10u", C10U_0805, "+5V", fp=C0805),
     "C4": C("100n", C100N, "+5V"),
+    "C5": C("4.7u", C4U7, "OUT 5 V"),
     "R14": R("10k", R10K, "supply voltage to the RP2040, upper half"),
     "R15": R("10k", R10K, "supply voltage to the RP2040, lower half"),
     "C6": C("100n", C100N, "supply voltage reading"),
@@ -52,6 +83,14 @@ PARTS = {
                "3.3 V regulator, 200 mA"),
     "C7": C("1u", C1U, "regulator input"),
     "C8": C("10u", C10U_0603, "+3V3"),
+    # the USB hub
+    "U2": part("Interface_USB:CH334F", "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm",
+               "CH334F", "C5187527", "jlc", "USB 2.0 hub: port 1 OUT, port 4 the RP2040"),
+    "Y2": part("Device:Crystal_GND24", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "12MHz ABM8-272-T3",
+               "C20625731", "jlc", "hub clock (the CH334F has its own load capacitors)"),
+    "C9": C("1u", C1U, "hub V5"),
+    "C10": C("10u", C10U_0603, "hub's own 3.3 V"),
+    "C11": C("100n", C100N, "hub's own 3.3 V"),
     # the RP2040
     "U1": part("MCU_RaspberryPi:RP2040", "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
                "RP2040", "C2040", "jlc", "microcontroller"),
@@ -120,9 +159,9 @@ PARTS = {
     "R32": R("470", "C23179", "RDM line bias: Data- down"),
     "D2": part("Diode:SM712_SOT23", "Package_TO_SOT_SMD:SOT-23", "PSM712", "C32677", "jlc",
                "protection of the DMX line (made for RS-485)"),
-    "J4": part("Connector_Generic:Conn_01x05", "dmxbox3:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides",
-               "DMX OUT", "C41417362", "jlc", "SMD pin header to the DMX OUT socket (XLR 5-pin female) in the box "
-               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+, 4 and 5 free)"),
+    "J4": part("Connector_Generic:Conn_01x03", "dmxbox3:PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides",
+               "DMX OUT", "C41417360", "jlc", "SMD pin header to the DMX OUT socket (XLR 3-pin female) in the box "
+               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+)"),
     # holes for M3 screws
     "H1": part("Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3", "", "none", "screw"),
     "H2": part("Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3", "", "none", "screw"),
@@ -150,16 +189,19 @@ def _merge(*groups):
     return out
 
 
-# The RP2040's pins by job (GPIO numbers; the firmware's boxes/box3/firmware/box.h uses the same)
+# The RP2040's pins by job (GPIO numbers; the firmware's board file uses the same)
 GPIO = {
+    0: "OUT_EN",        # high = 5 V on OUT
     1: "LED_USB",
     2: "LED_DMX",
-    3: "LED_RDM",
+    3: "LED_MIDI",
     12: "LOG_TX",       # UART0 TX: service log, 250000 baud
     13: "DMX_RX",       # UART0 RX: RDM answers
     14: "DMX_TX",       # PIO: DMX and RDM out
     15: "DMX_DE",       # low = listen (RDM), high = send
     18: "N1", 19: "N2", 20: "N4", 21: "N8", 22: "N16", 23: "N32", 24: "N64", 25: "N128",   # box number
+    26: "CC1_SENSE",    # ADC0
+    27: "CC2_SENSE",    # ADC1
     28: "VSENSE",       # ADC2: half the supply voltage
 }
 RP2040_GPIO_PIN = {0: 2, 1: 3, 2: 4, 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 11, 9: 12, 10: 13, 11: 14, 12: 15, 13: 16,
@@ -167,23 +209,43 @@ RP2040_GPIO_PIN = {0: 2, 1: 3, 2: 4, 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 11, 9: 12,
                    26: 38, 27: 39, 28: 40, 29: 41}
 
 NETS = _merge(
-    _usb_c("J1", "+5V", "CC1_IN", "CC2_IN", "USB_DP", "USB_DM"),
+    _usb_c("J1", "VBUS_IN", "CC1_IN", "CC2_IN", "USB_IN_DP", "USB_IN_DM"),
+    _usb_c("J2", "VBUS_OUT", "CC1_OUT", "CC2_OUT", "USB_OUT_DP", "USB_OUT_DM"),
+    _usb_c("J3", "VBUS_PWR", "CC1_PWR", "CC2_PWR"),
     {
-        "GND": ["R1.2", "R2.2", "C1.2", "C3.2", "C4.2", "R15.2", "C6.2", "U4.1", "C7.2", "C8.2",
+        "GND": ["R1.2", "R2.2", "R3.2", "R4.2", "R10.2", "Q4.2", "R12.2", "R13.2", "C1.2", "C2.2", "C3.2", "C4.2",
+                "C5.2", "R15.2", "C6.2", "U4.1", "C7.2", "C8.2",
+                "U2.25", "Y2.2", "Y2.4", "C9.2", "C10.2", "C11.2",
                 "U1.57", "U1.19", "Y1.2", "Y1.4", "C24.2", "C25.2", "C12.2", "C13.2", "C14.2", "C15.2", "C16.2",
                 "C17.2", "C18.2", "C19.2", "C20.2", "C21.2", "C22.2", "C23.2", "U3.4", "C27.2", "J7.1",
                 "D4.1", "D5.1", "D6.1",
                 "SW1.1", "SW1.2", "SW1.3", "SW1.4", "SW1.5", "SW1.6", "SW1.7", "SW1.8",
                 "U5.1", "C28.2", "U8.5", "C32.2"],
-        "CC1_IN": ["R1.1"], "CC2_IN": ["R2.1"],
-        "+5V": ["C1.1", "C3.1", "C4.1", "R14.1", "U4.3", "C7.1",
+        "CC1_IN": ["R1.1"], "CC2_IN": ["R2.1"], "CC1_PWR": ["R3.1"], "CC2_PWR": ["R4.1"],
+        "CC1_OUT": ["R5.1", "R7.1"], "CC2_OUT": ["R6.1", "R8.1"],
+        "CC1_SENSE": ["R7.2"], "CC2_SENSE": ["R8.2"],
+        "VBUS_IN": ["Q1.3", "C1.1"],
+        "VBUS_PWR": ["R9.1", "D1.2", "C2.1"],
+        "Q1_G": ["Q1.1", "R9.2", "R10.1"],
+        "+5V": ["Q1.2", "D1.1", "Q2.3", "C3.1", "C4.1", "R14.1", "U4.3", "C7.1", "U2.19", "C9.1",
                 "U5.2", "C28.1", "U8.8", "U8.7", "C32.1"],
+        "OUT_G": ["Q2.1", "Q3.1", "R11.1", "Q4.3"],
+        "OUT_S": ["Q2.2", "Q3.2", "R11.2"],
+        "VBUS_OUT": ["Q3.3", "R13.1", "C5.1"],
+        "OUT_EN": ["Q4.1", "R12.1"],
         "VSENSE": ["R14.2", "R15.1", "C6.1"],
-        "+3V3": ["U4.2", "C8.1",
+        "+3V3": ["U4.2", "C8.1", "R5.2", "R6.2",
                  "U1.1", "U1.10", "U1.22", "U1.33", "U1.42", "U1.49", "U1.48", "U1.43", "U1.44",
                  "C12.1", "C13.1", "C14.1", "C15.1", "C16.1", "C17.1", "C18.1", "C19.1", "C20.1",
                  "R17.1", "U3.8", "C27.1",
                  "R24.1", "R26.1", "R29.1"],
+        # hub
+        "HUB_3V3": ["U2.20", "C10.1", "C11.1"],
+        "HUB_XI": ["U2.4", "Y2.1"],
+        "HUB_XO": ["U2.3", "Y2.3"],
+        "USB_IN_DM": ["U2.14"], "USB_IN_DP": ["U2.15"],
+        "HUB_P4_DM": ["U2.5", "R19.2"], "HUB_P4_DP": ["U2.6", "R20.2"],
+        "USB_OUT_DM": ["U2.11"], "USB_OUT_DP": ["U2.12"],
         # RP2040
         "+1V1": ["U1.45", "U1.23", "U1.50", "C21.1", "C22.1", "C23.1"],
         "RP_XIN": ["U1.20", "Y1.1", "C24.1"],
@@ -199,14 +261,13 @@ NETS = _merge(
         "QSPI_SD1": ["U1.55", "U3.2"],
         "QSPI_SD2": ["U1.54", "U3.3"],
         "QSPI_SD3": ["U1.51", "U3.7"],
-        "USB_DM": ["R19.2"], "USB_DP": ["R20.2"],
         "RP_USB_DM": ["U1.46", "R19.1"],
         "RP_USB_DP": ["U1.47", "R20.1"],
         "LOG_TX": ["J7.6"],
         # LEDs
         "LED_USB": ["R21.1"], "LED_USB_A": ["R21.2", "D4.2"],
         "LED_DMX": ["R22.1"], "LED_DMX_A": ["R22.2", "D5.2"],
-        "LED_RDM": ["R23.1"], "LED_RDM_A": ["R23.2", "D6.2"],
+        "LED_MIDI": ["R23.1"], "LED_MIDI_A": ["R23.2", "D6.2"],
         # box number: switch k joins pin 17-k to ground
         "N1": ["SW1.16"], "N2": ["SW1.15"], "N4": ["SW1.14"], "N8": ["SW1.13"],
         "N16": ["SW1.12"], "N32": ["SW1.11"], "N64": ["SW1.10"], "N128": ["SW1.9"],
@@ -232,9 +293,10 @@ NETS = _merge(
 
 # Pins that join nothing (they get a no-connect mark in the schematic)
 NO_CONNECT = (
-    ["J1.A8", "J1.B8"]
+    ["J1.A8", "J1.B8", "J2.A8", "J2.B8", "J3.A6", "J3.B6", "J3.A7", "J3.B7", "J3.A8", "J3.B8"]
+    + [f"U2.{p}" for p in (1, 2, 7, 8, 9, 10, 13, 16, 17, 18, 21, 22, 23, 24)]
     + [f"U1.{RP2040_GPIO_PIN[g]}" for g in range(30) if g not in GPIO]
-    + ["U5.8", "U6.1", "U6.4", "U7.1", "U7.4", "U8.1", "U8.4", "J4.4", "J4.5"]
+    + ["U5.8", "U6.1", "U6.4", "U7.1", "U7.4", "U8.1", "U8.4"]
 )
 
 # Nets of the isolated DMX side: they stay right of the isolation gap on the board

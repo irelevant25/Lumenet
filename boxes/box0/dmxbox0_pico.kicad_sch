@@ -5,11 +5,11 @@
 	(uuid "d4cf0f82-e1c0-520c-ba29-0d275a51ba8e")
 	(paper "A3")
 	(title_block
-		(title "dmxbox 1: Pico, LEDs, box number")
+		(title "dmxbox 0: Pico, LEDs, box number")
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lumenet")
-		(comment 1 "Made by boxes/box1/scripts/make_schematic.py from circuit.py: change those, not this file.")
+		(comment 1 "Made by boxes/box0/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols
 		(symbol "Connector_Generic:Conn_01x03"
@@ -2989,7 +2989,7 @@
 			(uuid "b9e918e1-163a-50ca-a07a-7e941b583c33")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "U1")
 					(unit 1)
@@ -3098,7 +3098,7 @@
 			(uuid "4161d1ce-cb7f-5440-8410-7457b9d4055a")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP001")
 					(unit 1)
@@ -3147,7 +3147,7 @@
 			(uuid "04d395a3-e066-5bec-bad7-b4f7a583a1a5")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP002")
 					(unit 1)
@@ -3568,7 +3568,7 @@
 			(uuid "982ee64c-57a4-52fc-8f3f-5572bffa3360")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP003")
 					(unit 1)
@@ -3647,7 +3647,7 @@
 			(uuid "94da1d27-91c3-57a5-a76a-8debb42bd5e8")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "J7")
 					(unit 1)
@@ -3738,7 +3738,7 @@
 			(uuid "638c7284-e54c-55ca-8278-da29363a7fd0")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP004")
 					(unit 1)
@@ -3814,7 +3814,7 @@
 			(uuid "2959de16-30c7-56ec-87e5-41288f9f9934")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "D4")
 					(unit 1)
@@ -3863,7 +3863,7 @@
 			(uuid "6dabcb9a-15b0-53b7-a31d-f35c266055d5")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP005")
 					(unit 1)
@@ -3939,7 +3939,7 @@
 			(uuid "07b1e64f-eda9-5a4c-9320-ced649a60c9c")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "D5")
 					(unit 1)
@@ -3988,7 +3988,7 @@
 			(uuid "a33131e4-ac9f-5791-9d33-1f86ba535696")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP006")
 					(unit 1)
@@ -4064,7 +4064,7 @@
 			(uuid "7ec5e368-e6fb-5e44-9aab-15f3fae26d65")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "D6")
 					(unit 1)
@@ -4113,7 +4113,7 @@
 			(uuid "96048efe-eceb-56ef-ae40-fba159f0431b")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP007")
 					(unit 1)
@@ -4189,7 +4189,7 @@
 			(uuid "ed957425-ced2-5a1d-8f5e-c224d2b212dd")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "R21")
 					(unit 1)
@@ -4286,7 +4286,7 @@
 			(uuid "2ba01a65-8478-5271-9e75-93bf04c32d64")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "R22")
 					(unit 1)
@@ -4383,7 +4383,7 @@
 			(uuid "3f80ddd9-1d3e-5b99-a97d-deb96d38c4b3")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "R23")
 					(unit 1)
@@ -4522,7 +4522,7 @@
 			(uuid "47069811-aa71-535d-b658-dfea7bedb201")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "SW1")
 					(unit 1)
@@ -4929,7 +4929,7 @@
 			(uuid "9007328d-3d3c-5229-8564-b93964248e9b")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP008")
 					(unit 1)
@@ -5000,7 +5000,7 @@
 			(uuid "e24b6690-3fc7-5bd3-8947-def0c22ae0d9")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#FLGP09")
 					(unit 1)
@@ -5038,7 +5038,7 @@
 			(uuid "875ee81f-5e80-5a80-be5c-5619d3e9f299")
 		)
 		(instances
-			(project "dmxbox1"
+			(project "dmxbox0"
 				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01/9aea7fd7-950d-53d7-9b64-5afce02030ef"
 					(reference "#PWRP010")
 					(unit 1)

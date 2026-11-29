@@ -1,9 +1,9 @@
 @echo off
-rem Puts new firmware onto a dmxbox 2: writes its .hex into the PIC32 through J2, with a
+rem Puts new firmware onto a dmxbox 1: writes its .hex into the PIC32 through J2, with a
 rem programmer and ipecmd, the command-line tool of MPLAB IPE (installed with MPLAB X IDE).
 rem   flash.cmd [TOOL] [FILE]
 rem TOOL: SNAP (MPLAB Snap, the default), PK4 (PICkit 4) or PK5 (PICkit 5)
-rem FILE: the .hex; without it dmxbox2.hex in boxes\box2\firmware, which build.cmd makes
+rem FILE: the .hex; without it dmxbox1.hex in boxes\box1\firmware, which build.cmd makes
 rem
 rem Plug the box into USB first: the PIC gets its 3.3 V from the box, not from the
 rem programmer. The programmer's pin 1 (its arrow, MCLR) goes to pin 1 of J2. Programming
@@ -14,10 +14,10 @@ setlocal
 set "TOOL=%~1"
 if "%TOOL%"=="" set "TOOL=SNAP"
 set "HEX=%~2"
-if "%HEX%"=="" set "HEX=%~dp0..\..\boxes\box2\firmware\dmxbox2.hex"
+if "%HEX%"=="" set "HEX=%~dp0..\..\boxes\box1\firmware\dmxbox1.hex"
 if not exist "%HEX%" (
     echo Missing: %HEX%
-    echo boxes\box2\firmware\build.cmd makes it.
+    echo boxes\box1\firmware\build.cmd makes it.
     exit /b 1
 )
 if not defined IPECMD for /d %%v in ("%ProgramFiles%\Microchip\MPLABX\v*") do (

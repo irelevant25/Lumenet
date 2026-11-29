@@ -74,7 +74,7 @@ typedef struct {
     dmx_in_t      *dmx_in;   // NULL: no DMX IN
     uint8_t        can;      // CTRL_CAN_...
     uint8_t        box_number;
-    uint8_t        model;    // which dmxbox: 1 to 4 (BOX_MODEL of its box.h)
+    uint8_t        model;    // which dmxbox: 0 to 4 (BOX_MODEL of its box.h)
     uint32_t       boot_ms;
     ctrl_session_t sess[CTRL_SESSIONS];
     uint32_t       rx_packets, executed, duplicates, stale;

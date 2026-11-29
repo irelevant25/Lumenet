@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.13)
 
-# The RP2040 firmware of the dmxboxes 1, 3 and 4. BOX says which one (build.cmd BOX): its settings are in
+# The RP2040 firmware of the dmxboxes 0, 2, 3 and 4. BOX says which one (build.cmd BOX): its settings are in
 # boxes/boxN/firmware, box.h (name, what it has, pins) and dmxboxN.h, the board file for the Pico SDK.
-set(BOX 4 CACHE STRING "Which box: 1, 3 or 4")
+set(BOX 4 CACHE STRING "Which box: 0, 2, 3 or 4")
 get_filename_component(BOX_DIR ${CMAKE_CURRENT_LIST_DIR}/../../boxes/box${BOX}/firmware ABSOLUTE)
 if(NOT EXISTS ${BOX_DIR}/box.h OR NOT EXISTS ${BOX_DIR}/dmxbox${BOX}.h)
     message(FATAL_ERROR "No RP2040 box ${BOX}: box.h and dmxbox${BOX}.h are missing in ${BOX_DIR}")

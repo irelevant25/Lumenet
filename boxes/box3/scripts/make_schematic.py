@@ -1,6 +1,6 @@
 """Writes the KiCad schematic of dmxbox 3 from circuit.py: a title sheet (../dmxbox3.kicad_sch) and three A3
 sheets (USB and power, RP2040, DMX). The drawing itself is boxes/scripts/schematic.py; this file places the parts,
-where box 4's schematic has the same ones.
+where box 4's schematic has them.
 
 Run it with any Python 3.10 or later:  python make_schematic.py
 """
@@ -9,31 +9,42 @@ import sys
 import box  # noqa: F401  (boxes/scripts on the path)
 import schematic
 
-ROOT_UUID = "3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
-DATE = "2026-11-28"
-ROOT_TITLE = "dmxbox 3: USB to DMX with RDM"
+ROOT_UUID = "476f692a-d771-4d92-8ac2-0318dbf48937"
+DATE = "2026-11-29"
+ROOT_TITLE = "dmxbox 3: USB to DMX with RDM and a USB hub for chaining"
 ROOT_LINES = [
-    "dmxbox 3: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM",
-    "and the switch for its number: box 4 without the hub, the OUT and POWER sockets and MIDI.",
+    "dmxbox 3: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with "
+    "RDM and a USB hub,",
+    "so that boxes can be chained: computer -> box 1 -> box 2 -> ... (up to 5 on one port). It is dmxbox 4 without "
+    "DMX IN and MIDI.",
     "",
     "JLCPCB solders every part (LCSC numbers in the LCSC field). You make the cable from the pin header J4 to the",
     "XLR socket in the box wall.",
 ]
 
 SHEETS = [  # key, title, file, page
-    ("power", "USB and power", "dmxbox3_power.kicad_sch", "2"),
+    ("power", "USB, power and hub", "dmxbox3_power.kicad_sch", "2"),
     ("mcu", "RP2040, flash, LEDs, box number", "dmxbox3_rp2040.kicad_sch", "3"),
     ("dmx", "DMX with RDM", "dmxbox3_dmx.kicad_sch", "4"),
 ]
 
 # ref -> (sheet, x, y, rotation): millimetres on an A3 sheet, y down, rotation counter-clockwise
 PLACE = {
-    # ---- USB and power
+    # ---- USB, power and hub
     "J1": ("power", 35.56, 63.5, 0), "R1": ("power", 76.2, 50.8, 0), "R2": ("power", 86.36, 50.8, 0),
     "C1": ("power", 96.52, 50.8, 0),
-    "C3": ("power", 109.22, 129.54, 0), "C4": ("power", 119.38, 129.54, 0),
+    "J2": ("power", 127.0, 63.5, 0), "R5": ("power", 165.1, 50.8, 0), "R7": ("power", 165.1, 81.28, 0),
+    "R6": ("power", 177.8, 50.8, 0), "R8": ("power", 177.8, 81.28, 0), "C5": ("power", 190.5, 50.8, 0),
+    "J3": ("power", 228.6, 63.5, 0), "R3": ("power", 269.24, 50.8, 0), "R4": ("power", 279.4, 50.8, 0),
+    "C2": ("power", 289.56, 50.8, 0),
+    "Q1": ("power", 50.8, 124.46, 90), "R9": ("power", 33.02, 142.24, 90), "R10": ("power", 66.04, 142.24, 0),
+    "D1": ("power", 91.44, 121.92, 180), "C3": ("power", 109.22, 129.54, 0), "C4": ("power", 119.38, 129.54, 0),
+    "Q2": ("power", 142.24, 124.46, 90), "Q3": ("power", 175.26, 119.38, 270), "R11": ("power", 160.02, 139.7, 0),
+    "Q4": ("power", 149.86, 152.4, 0), "R12": ("power", 129.54, 157.48, 0), "R13": ("power", 190.5, 139.7, 0),
     "R14": ("power", 208.28, 124.46, 0), "R15": ("power", 220.98, 142.24, 0), "C6": ("power", 231.14, 142.24, 0),
     "U4": ("power", 264.16, 129.54, 0), "C7": ("power", 251.46, 142.24, 0), "C8": ("power", 279.4, 142.24, 0),
+    "U2": ("power", 350.52, 78.74, 0), "Y2": ("power", 317.5, 116.84, 0), "C9": ("power", 368.3, 40.64, 0),
+    "C10": ("power", 378.46, 40.64, 0), "C11": ("power", 388.62, 40.64, 0),
     # ---- RP2040, flash, LEDs, box number
     "U1": ("mcu", 190.5, 142.24, 0),
     "C12": ("mcu", 137.16, 63.5, 0), "C13": ("mcu", 147.32, 63.5, 0), "C14": ("mcu", 157.48, 63.5, 0),
@@ -66,10 +77,11 @@ PLACE = {
 }
 
 BLOCKS = {
-    "power": [("USB-C: the computer", 15.24, 22.86, 119.38, 101.6),
-              ("Power flags", 127.0, 22.86, 203.2, 101.6),
-              ("5 V, and its reading", 15.24, 104.14, 241.3, 170.18),
-              ("3.3 V", 243.84, 104.14, 304.8, 170.18)],
+    "power": [("USB-C IN (computer or box before), OUT (next box), POWER (optional charger)", 15.24, 22.86, 304.8, 101.6),
+              ("Where the 5 V comes from: POWER before IN; OUT switched on by the RP2040", 15.24, 104.14, 241.3, 170.18),
+              ("3.3 V", 243.84, 104.14, 304.8, 170.18),
+              ("USB hub: port 1 OUT, port 4 the RP2040", 307.34, 22.86, 406.4, 137.16),
+              ("Power flags", 307.34, 139.7, 406.4, 170.18)],
     "mcu": [("RP2040", 124.46, 45.72, 271.78, 200.66),
             ("Flash", 50.8, 106.68, 121.92, 165.1),
             ("Service pads (nothing fitted)", 50.8, 200.66, 121.92, 238.76),
@@ -83,8 +95,12 @@ BLOCKS = {
 }
 
 NOTES = {
-    "power": [(17.78, 180.34, "J1 asks the computer for 5 V (R1, R2). R14 and R15 give the RP2040 half the supply "
-                              "voltage, which the desk shows.")],
+    "power": [(17.78, 180.34, "IN asks for 5 V (R1, R2). OUT offers 5 V (R5, R6) and is switched on only when "
+                              "the RP2040 sees a box on CC1 or CC2 (R7, R8)."),
+              (17.78, 185.42, "Q1 lets IN's 5 V through unless a charger is on POWER; D1 lets POWER's through. "
+                              "Q2 and Q3 back to back: no current comes back from OUT."),
+              (17.78, 190.5, "The hub has its own 3.3 V regulator, load capacitors and 1.5k pull-up; RESET, PSELF "
+                             "and OVCUR stay open (self powered, no over-current input).")],
     "mcu": [(17.78, 248.92, "SW1: switch k down adds 2^(k-1) to the box number n. Box n is 10.1.n.1 and Art-Net "
                             "universe n."),
             (17.78, 254.0, "J7 BOOT to GND while plugging in starts the RP2040's USB boot loader (a new box starts "
@@ -93,12 +109,13 @@ NOTES = {
             (129.54, 177.8, "U5: B0505XT-1WR3 (Mornsun's SMD package): pin 8 stays free, as its maker asks.")],
 }
 
-FLAGS = {"power": [("GND", 152.4, 81.28), ("+5V", 177.8, 81.28)], "dmx": [("GND_ISO", 50.8, 154.94)]}
+FLAGS = {"power": [("GND", 322.58, 160.02), ("+5V", 342.9, 160.02)], "dmx": [("GND_ISO", 50.8, 154.94)]}
 
 # Reference and value texts placed by hand: ref -> ((dx, dy, justify), (dx, dy, justify))
 TEXT_AT = {"U4": ((-2.54, -6.35, "right"), (2.54, -6.35, "left")),
            "U6": ((-4.06, -8.89, None), (3.81, 8.89, "left")), "U7": ((-4.06, -8.89, None), (3.81, 8.89, "left")),
-           "U8": ((-4.06, -8.89, None), (3.81, 8.89, "left"))}
+           "U8": ((-4.06, -8.89, None), (3.81, 8.89, "left")),
+}
 
 # Pins joined by one straight wire instead of names (each chain lies on one line, in order)
 DIRECT = [

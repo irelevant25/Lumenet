@@ -340,7 +340,27 @@
     "netclass_patterns": [
       {
         "netclass": "Power",
+        "pattern": "VBUS_IN"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "VBUS_PWR"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "VBUS_OUT"
+      },
+      {
+        "netclass": "Power",
         "pattern": "+5V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/OUT_S"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "OUT_S"
       },
       {
         "netclass": "Power",
@@ -369,6 +389,10 @@
       {
         "netclass": "Supply",
         "pattern": "*/+1V1"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/HUB_3V3"
       }
     ]
   },

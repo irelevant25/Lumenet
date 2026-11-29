@@ -1,5 +1,5 @@
 @echo off
-rem Builds the RP2040 firmware of one box on Windows:  build.cmd BOX  (1, 3 or 4)
+rem Builds the RP2040 firmware of one box on Windows:  build.cmd BOX  (0, 2, 3 or 4)
 rem Result: firmware\rp2040\build\boxN\dmxbox.uf2, and a copy of it as
 rem boxes\boxN\firmware\dmxboxN.uf2, next to that box's flash.cmd. The build.cmd
 rem in boxes\boxN\firmware calls this one for its box.
@@ -11,7 +11,7 @@ rem CMake and Ninja are taken from the PATH, or else from Visual Studio.
 setlocal
 set "BOX=%~1"
 if "%BOX%"=="" (
-    echo Which box? build.cmd 1, 3 or 4
+    echo Which box? build.cmd 0, 2, 3 or 4
     exit /b 1
 )
 for %%d in ("%~dp0..\..\boxes\box%BOX%\firmware") do set "BOXDIR=%%~fd"

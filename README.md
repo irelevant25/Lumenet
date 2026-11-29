@@ -56,27 +56,28 @@ screen, and get in with a password.
 
 <img src="docs/screenshots/main-phone.png" alt="The Main view of Lumenet on a phone, used through LAN" width="260">
 
-**The boxes:** four dmxboxes bring the desk to DMX. Each is a USB network adapter for the computer, which
+**The boxes:** five dmxboxes bring the desk to DMX. Each is a USB network adapter for the computer, which
 Windows, macOS and Linux take without a driver, and the desk finds it by itself. One USB cable powers it and
 carries the data.
 
-| | <a href="boxes/box1/README.md"><img src="boxes/box1/3d/dmxbox1_print_front.png" alt="Box 1 in its printed case" width="120"></a><br>[**Box 1**](boxes/box1/README.md)<br>Pico | <a href="boxes/box2/README.md"><img src="boxes/box2/3d/dmxbox2_print_front.png" alt="Box 2 in its printed case" width="120"></a><br>[**Box 2**](boxes/box2/README.md)<br>PIC32 | <a href="boxes/box3/README.md"><img src="boxes/box3/3d/dmxbox3_print_front.png" alt="Box 3 in its printed case" width="120"></a><br>[**Box 3**](boxes/box3/README.md)<br>RP2040 | <a href="boxes/box4/README.md"><img src="boxes/box4/3d/dmxbox4_print_front.png" alt="Box 4 in its printed case" width="120"></a><br>[**Box 4**](boxes/box4/README.md)<br>RP2040 |
-|---|:---:|:---:|:---:|:---:|
-| Isolated DMX output | ✅ | ✅ | ✅ | ✅ |
-| RDM: sets up the lights | ✅ | ✅ | ✅ | ✅ |
-| Number switch, for several boxes | ✅ | ✅ | ✅ | ✅ |
-| USB-C | ❌ | ✅ | ✅ | ✅ |
-| DMX IN: a console plays the desk | ❌ | ❌ | ❌ | ✅ |
-| MIDI IN and OUT | ❌ | ❌ | ❌ | ✅ |
-| USB OUT to the next box | ❌ | ❌ | ❌ | ✅ |
-| POWER socket for a charger | ❌ | ❌ | ❌ | ✅ |
-| Update firmware over USB | ✅ | ❌ | ✅ | ✅ |
-| Assembly | THT | THT | SMD | SMD |
-| Soldered by external company | ❌ | ❌ | ✅ | ✅ |
-| Case | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
+| | <a href="boxes/box0/README.md"><img src="boxes/box0/3d/dmxbox0_print_front.png" alt="Box 0 in its printed case" width="120"></a><br>[**Box 0**](boxes/box0/README.md)<br>Pico, dev and demo | <a href="boxes/box1/README.md"><img src="boxes/box1/3d/dmxbox1_print_front.png" alt="Box 1 in its printed case" width="120"></a><br>[**Box 1**](boxes/box1/README.md)<br>PIC32 | <a href="boxes/box2/README.md"><img src="boxes/box2/3d/dmxbox2_print_front.png" alt="Box 2 in its printed case" width="120"></a><br>[**Box 2**](boxes/box2/README.md)<br>RP2040 | <a href="boxes/box3/README.md"><img src="boxes/box3/3d/dmxbox3_print_front.png" alt="Box 3 in its printed case" width="120"></a><br>[**Box 3**](boxes/box3/README.md)<br>RP2040 | <a href="boxes/box4/README.md"><img src="boxes/box4/3d/dmxbox4_print_front.png" alt="Box 4 in its printed case" width="120"></a><br>[**Box 4**](boxes/box4/README.md)<br>RP2040 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Isolated DMX output | ✅ | ✅ | ✅ | ✅ | ✅ |
+| RDM: sets up the lights | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Number switch, for several boxes | ✅ | ✅ | ✅ | ✅ | ✅ |
+| USB-C | ❌ | ✅ | ✅ | ✅ | ✅ |
+| DMX IN: a console plays the desk | ❌ | ❌ | ❌ | ❌ | ✅ |
+| MIDI IN and OUT | ❌ | ❌ | ❌ | ❌ | ✅ |
+| USB OUT to the next box | ❌ | ❌ | ❌ | ✅ | ✅ |
+| POWER socket for a charger | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Update firmware over USB | ✅ | ❌ | ✅ | ✅ | ✅ |
+| Assembly | THT | THT | SMD | SMD | SMD |
+| Soldered by external company | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Case | 3D printed | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
 
-The pictures are renders of the designs; none of the four has been built yet. The first box 1, a
-Raspberry Pi Pico on a perfboard, was built and works with the desk.
+Box 0 is for development and for presenting the desk; boxes 1 to 4 are for the stage. The pictures are renders of
+the designs; none of the five has been built yet. The first box 0, a Raspberry Pi Pico on a perfboard, was built
+and works with the desk.
 
 ## Get it
 
@@ -93,7 +94,7 @@ desk to play on, or a MIDI controller to play it with, without the hardware (see
 
 **A box:** what to order and what to buy and fit yourself is in each box's BOM.md, for example
 [box 4's](boxes/box4/BOM.md); the schematics, the boards and the firmware are in [DEV.md](DEV.md#1-hardware), and
-all four boxes in [boxes/](boxes/README.md).
+all five boxes in [boxes/](boxes/README.md).
 
 ## More
 

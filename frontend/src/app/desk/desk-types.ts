@@ -546,7 +546,7 @@ export interface BoxView {
    * not on the list, and so plays nothing.
    */
   kind: 'automatic' | 'listed' | 'new';
-  /** Which dmxbox it is, 1 to 4, as it said, also while it is gone; null if it never said (firmware before 3.1). */
+  /** Which dmxbox it is, 0 to 4, as it said, also while it is gone; null if it never said (firmware before 3.1). */
   model: number | null;
 }
 

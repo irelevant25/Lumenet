@@ -1,17 +1,17 @@
 """Where dmxbox 1's board sits in its printed case, shared by make_print_case.py (the case) and make_3d.py (the
 pictures). Plain Python, so Blender can use it too.
 
-The case is box 4's printed case made for this board (100 x 62 mm): the Pico's micro-USB in the front wall, at the
-height the Pico stands on its socket strips, and DMX OUT in the middle of the back wall.
+The case is box 0's (the same board size, holes and switch): the USB-C socket in the front wall, and DMX OUT in the
+middle of the back wall.
 """
 import box  # noqa: F401  (boxes/scripts on the path)
 from placement import board_layout  # noqa: F401  (W, H and PLACE of make_board.py)
 
-USB_OVERHANG = 0.51                # the front of the Pico's micro-USB stands this far beyond the board's edge
-USB_HEIGHT = 13.4                  # its middle above the board: the Pico on 8.5 mm socket strips
+USB_OVERHANG = 0.7                 # the front of the USB-C socket (USB4085) stands this far beyond the board's edge
+USB_HEIGHT = 1.72                  # the middle of its mouth above the board
 KEY_HEIGHT = 9.3                   # the middle of SW1's keys above the board
 LED_TOP = 8.3                      # the 3 mm LEDs' tops above the board: the light pipes start above them
-LEDS = {"D4": (5.27, 22.0), "D5": (10.77, 22.0), "D6": (16.27, 22.0)}   # the LEDs' middles on the board
+LEDS = {"D4": (5.27, 19.0), "D5": (10.77, 19.0), "D6": (16.27, 19.0)}   # the LEDs' middles on the board
 
 
 class Printed:

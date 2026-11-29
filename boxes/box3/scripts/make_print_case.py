@@ -4,8 +4,8 @@
 Run with CadQuery, for example through uv:
     uv run --no-project --python 3.13 --with cadquery python make_print_case.py
 
-The USB-C socket in the front wall, a slot in the side wall in front of SW1's keys, DMX OUT in the back wall
-behind the board, three light pipes in the lid over the LEDs.
+The three USB-C sockets (OUT, IN, POWER) in the front wall, a slot in the side wall in front of SW1's keys, DMX OUT
+in the back wall behind the board, three light pipes in the lid over the LEDs.
 """
 import os
 import sys
@@ -16,7 +16,7 @@ import printcase  # noqa: E402
 from case_layout import Printed as P  # noqa: E402
 
 SPEC = {
-    "usb": [("USB", "J1")],
+    "usb": [("OUT", "J2"), ("IN", "J1"), ("POWER", "J3")],
     "leds": [("USB", "D4"), ("DMX", "D5"), ("RDM", "D6")],
     "back": [("xlr", P.XLR_X, "DMX OUT")],
     "name": (0.0, 62.0),

@@ -2,10 +2,10 @@
 	(version 20250610)
 	(generator "eeschema")
 	(generator_version "9.99")
-	(uuid "1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01")
+	(uuid "2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02")
 	(paper "A3")
 	(title_block
-		(title "dmxbox 1: a Raspberry Pi Pico, USB to DMX with RDM")
+		(title "dmxbox 1: a PIC32, USB to DMX with RDM")
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lumenet")
@@ -27,8 +27,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "9aea7fd7-950d-53d7-9b64-5afce02030ef")
-		(property "Sheetname" "Pico, LEDs, box number"
+		(uuid "0eb54c04-8d60-59d0-9b92-687f1f656c06")
+		(property "Sheetname" "PIC32, USB, LEDs, box number"
 			(at 30.48 60.25 0)
 			(effects
 				(font
@@ -37,7 +37,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "dmxbox1_pico.kicad_sch"
+		(property "Sheetfile" "dmxbox1_pic32.kicad_sch"
 			(at 30.48 86.96 0)
 			(effects
 				(font
@@ -49,7 +49,7 @@
 		)
 		(instances
 			(project "dmxbox1"
-				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01"
+				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02"
 					(page "2")
 				)
 			)
@@ -70,7 +70,7 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "87f36ca8-7303-5e14-94a6-5352985983e8")
+		(uuid "a3f8b27c-d304-5026-a274-45608d2f6dbc")
 		(property "Sheetname" "DMX with RDM"
 			(at 121.92 60.25 0)
 			(effects
@@ -92,13 +92,13 @@
 		)
 		(instances
 			(project "dmxbox1"
-				(path "/1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01"
+				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02"
 					(page "3")
 				)
 			)
 		)
 	)
-	(text "dmxbox 1: a USB network adapter for the Lumenet desk (and any Art-Net program): a Raspberry Pi Pico with one"
+	(text "dmxbox 1: a USB network adapter for the Lumenet desk (and any Art-Net program): a PIC32MX270F256B with one"
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects
@@ -107,7 +107,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "59277529-9e74-5c6e-9a56-ce14c70cb242")
+		(uuid "a501b834-a346-59b0-a05b-ee1117b76d24")
 	)
 	(text "DMX output with RDM and the switch for its number. Every part is through-hole, and you solder them yourself."
 		(exclude_from_sim no)
@@ -118,9 +118,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "78298b01-878b-5ad4-8fa8-0bc3fc0b95f1")
+		(uuid "15f69943-40c5-56ab-a531-7f0fd69ce3ee")
 	)
-	(text "The Pico sits in two socket strips; its micro-USB is the box's USB socket. You make the cable from the pin"
+	(text "The PIC takes its first firmware through J2 from a programmer. You make the cable from the pin header J4 to"
 		(exclude_from_sim no)
 		(at 30.48 132.08 0)
 		(effects
@@ -129,9 +129,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3c456afd-e07d-5588-ad74-c1cd0e8294e0")
+		(uuid "d77b1ab0-442d-556f-a006-fd8d1ae1a706")
 	)
-	(text "header J4 to the XLR socket in the box wall."
+	(text "the XLR socket in the box wall."
 		(exclude_from_sim no)
 		(at 30.48 137.16 0)
 		(effects
@@ -140,7 +140,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9fd10bcb-3561-5a91-92ab-1a118c382f65")
+		(uuid "cc63b37e-8d83-539a-b215-85e9284d76fc")
 	)
 	(text "Made by boxes/box1/scripts/make_schematic.py from boxes/box1/scripts/circuit.py."
 		(exclude_from_sim no)
@@ -151,7 +151,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a9fde262-995c-58ec-b61c-4cc2031d0681")
+		(uuid "05c32895-eee0-50dd-a708-e04cb5fdba3d")
 	)
 	(sheet_instances
 		(path "/"

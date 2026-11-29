@@ -2,7 +2,7 @@ namespace DmxBox.Server.Midi;
 
 /// <summary>
 /// The DMX inputs of the boxes as MIDI devices, so that a console plays the desk as a controller
-/// does: a box that answers and has one (dmxbox 4) lists its DMX IN as "DMX IN (box 3)", an input
+/// does: a box that answers and has one (dmxbox 4) lists its DMX IN as "DMX IN (switch 3)", an input
 /// without an output. Opened, its box link asks the box for what came in, in every round of its
 /// own (40 a second), and every channel whose level changed comes as a message
 /// (<see cref="MidiKind.Dmx"/>: the channel, 1-512, as the number, the level as the value). The

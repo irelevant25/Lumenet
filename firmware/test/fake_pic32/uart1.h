@@ -1,4 +1,4 @@
-// Stands in for firmware/pic32/src/uart1.h in the PC test of box 2's DMX line:
+// Stands in for firmware/pic32/src/uart1.h in the PC test of box 1's DMX line:
 // the same functions, on a pretend UART and line with lights on it, which
 // test_line.c makes.
 #pragma once

@@ -66,7 +66,7 @@ def holes():
 
 # Sizes of the openings
 USB_W, USB_H, USB_R = 12.4, 6.5, 3.0          # big enough for most USB-C plugs' mouldings to go in
-XLR_D = 24.0                                   # XLR-5G-C and XLR-5W-C: body 23 mm
+XLR_D = 24.0                                   # XLR-3G-C and XLR-3W-C: body 23 mm
 XLR_SCREWS = [(8.25, -13.05), (-8.25, 13.05)]  # upright (latch at the top): M3 at two corners of the flange
 DIN_D, DIN_SCREWS = 15.2, [(0, -11.1), (0, 11.1)]              # NYS325: body 15 mm, screws 22.2 mm apart
 SCREW_D = 3.2

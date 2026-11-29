@@ -492,7 +492,7 @@ public sealed class BoxLinkTests
         var link = new BoxLink(_desk, box, _clients, Host, NullLogger<BoxLink>.Instance);
         Assert.Null(link.InputName);
         link.Step(At(0));
-        Assert.Equal("DMX IN (box 3)", link.InputName);
+        Assert.Equal("DMX IN (switch 3)", link.InputName);
         Connect();
         Assert.Null(_link.InputName);                            // a box without DMX IN
 

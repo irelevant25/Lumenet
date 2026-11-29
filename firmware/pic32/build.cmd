@@ -1,7 +1,7 @@
 @echo off
-rem Builds the firmware of dmxbox 2 (PIC32MX270F256B) on Windows. Result:
-rem firmware\pic32\build\dmxbox2.hex, and a copy of it in boxes\box2\firmware\, which
-rem flash.cmd puts onto the chip through J2 with a programmer (see boxes\box2\BOM.md).
+rem Builds the firmware of dmxbox 1 (PIC32MX270F256B) on Windows. Result:
+rem firmware\pic32\build\dmxbox1.hex, and a copy of it in boxes\box1\firmware\, which
+rem flash.cmd puts onto the chip through J2 with a programmer (see boxes\box1\BOM.md).
 rem
 rem It needs:
 rem   MPLAB XC32 (free; v6.00 tried) in C:\Program Files\Microchip\xc32, or XC32 set to the
@@ -18,14 +18,14 @@ if not defined DFP for /d %%v in ("%USERPROFILE%\.mchp_packs\Microchip\PIC32MX_D
 if not defined TINYUSB set "TINYUSB=%USERPROFILE%\.pico-sdk\sdk\2.3.1\lib\tinyusb"
 for %%d in ("%XC32%\bin\xc32-gcc.exe" "%DFP%\xc32\32MX270F256B" "%TINYUSB%\src\tusb.c") do if not exist "%%~d" (
     echo Missing: %%~d
-    echo See "dmxbox 2: the PIC32 firmware" in DEV.md.
+    echo See "dmxbox 1: the PIC32 firmware" in DEV.md.
     exit /b 1
 )
 rem XC32 wants forward slashes in the pack's folder.
 set "DFP=%DFP:\=/%"
 set "TU=%TINYUSB%\src"
-set "BOX=..\..\boxes\box2\firmware"
-set "NAME=dmxbox2"
+set "BOX=..\..\boxes\box1\firmware"
+set "NAME=dmxbox1"
 
 set "CHIP=-mprocessor=32MX270F256B "-mdfp=%DFP%""
 set "FLAGS=%CHIP% -std=gnu11 -O1 -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter"
@@ -62,4 +62,4 @@ for %%f in (
 copy /y build\%NAME%.hex "%BOX%\%NAME%.hex" >nul || exit /b 1
 echo.
 echo Done: %~dp0build\%NAME%.hex
-echo A copy is in boxes\box2\firmware: flash.cmd there puts it onto the chip.
+echo A copy is in boxes\box1\firmware: flash.cmd there puts it onto the chip.

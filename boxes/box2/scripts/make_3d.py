@@ -7,7 +7,7 @@ where GLB is the board exported by KiCad:
     kicad-cli pcb export glb --subst-models --include-tracks --include-pads --include-zones
                              --include-silkscreen --include-soldermask -o dmxbox2_board.glb dmxbox2.kicad_pcb
 
-KiCad's models: the USB-C socket, the switch, the sockets of the chips (the chips are not drawn) and the rest. Made by hand: the DC-DC module.
+Made by hand, as plain shapes (KiCad has no models of them): the isolated DC-DC module and the box-number switch.
 """
 import os
 import sys
@@ -24,28 +24,28 @@ r.use(W_MM, H_MM)
 W, H, CENTER = r.W, r.H, r.CENTER
 
 VIEWS = {  # file name -> (camera location, target, orthographic scale or None)
-    "dmxbox2_angle": ((0.16, -0.18, 0.115), CENTER, None),
-    "dmxbox2_top": ((W / 2, -H / 2, 0.3), (W / 2, -H / 2, 0.0), 0.128),
-    "dmxbox2_usb_side": ((-0.15, -0.06, 0.07), (0.03, -0.035, 0.006), None),
-    "dmxbox2_dmx_side": ((0.27, -0.006, 0.08), (0.07, -0.031, 0.006), None),
+    "dmxbox2_angle": ((0.14, -0.18, 0.105), CENTER, None),
+    "dmxbox2_top": ((W / 2, -H / 2, 0.3), (W / 2, -H / 2, 0.0), 0.113),
+    "dmxbox2_usb_side": ((-0.15, -0.045, 0.06), (0.03, -0.031, 0.004), None),
+    "dmxbox2_dmx_side": ((0.24, -0.006, 0.07), (0.06, -0.031, 0.006), None),
 }
 PRINT_VIEWS = {  # file name -> (camera location, target)
-    "dmxbox2_print_front": ((-0.132, 0.118, 0.142), (0.056, -0.033, 0.003)),
-    "dmxbox2_print_back": ((0.26, -0.20, 0.095), (0.076, -0.040, 0.008)),
-    "dmxbox2_print_open": ((-0.045, 0.100, 0.175), (0.062, -0.036, 0.000)),
+    "dmxbox2_print_front": ((-0.123, 0.118, 0.137), (0.050, -0.033, 0.004)),
+    "dmxbox2_print_back": ((0.238, -0.195, 0.092), (0.066, -0.040, 0.008)),
+    "dmxbox2_print_open": ((-0.040, 0.095, 0.165), (0.055, -0.037, 0.000)),
 }
 
 
 def main(glb, save=True):
-    import case_layout as cl
-    P = cl.Printed
+    from case_layout import Printed as P
     r.import_board(glb)
-    r.rkk_module(collection("Hand-made parts"), "U5", *PLACE["U5"][:2])
+    coll = collection("Hand-made parts")
+    r.dcdc_module(coll, "U5", *PLACE["U5"][:2])
+    r.piano_switch(coll, "SW1", *PLACE["SW1"][:2])
     cam = r.stage()
     r.render(cam, VIEWS)
     if os.path.exists(os.path.join(r.PRINT_WORK, "base.stl")):
-        r.render_print_case(cam, P, PLACE, [("xlr", P.XLR_X)], PRINT_VIEWS, leds=cl.LEDS,
-                            pipe_start=cl.LED_TOP + 0.4)
+        r.render_print_case(cam, P, PLACE, [("xlr", P.XLR_X)], PRINT_VIEWS)
     if save:
         r.save()
 

@@ -2,10 +2,10 @@
 	(version 20250610)
 	(generator "eeschema")
 	(generator_version "9.99")
-	(uuid "2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02")
+	(uuid "3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03")
 	(paper "A3")
 	(title_block
-		(title "dmxbox 2: a PIC32, USB to DMX with RDM")
+		(title "dmxbox 2: USB to DMX with RDM")
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lumenet")
@@ -27,8 +27,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "0eb54c04-8d60-59d0-9b92-687f1f656c06")
-		(property "Sheetname" "PIC32, USB, LEDs, box number"
+		(uuid "2d75308f-e67b-5ab1-89eb-9b6ae13562c6")
+		(property "Sheetname" "USB and power"
 			(at 30.48 60.25 0)
 			(effects
 				(font
@@ -37,7 +37,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "dmxbox2_pic32.kicad_sch"
+		(property "Sheetfile" "dmxbox2_power.kicad_sch"
 			(at 30.48 86.96 0)
 			(effects
 				(font
@@ -49,7 +49,7 @@
 		)
 		(instances
 			(project "dmxbox2"
-				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02"
+				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
 					(page "2")
 				)
 			)
@@ -70,8 +70,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "a3f8b27c-d304-5026-a274-45608d2f6dbc")
-		(property "Sheetname" "DMX with RDM"
+		(uuid "7bbaa18c-709c-5f9e-b2e4-fb1d4f536c87")
+		(property "Sheetname" "RP2040, flash, LEDs, box number"
 			(at 121.92 60.25 0)
 			(effects
 				(font
@@ -80,7 +80,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "dmxbox2_dmx.kicad_sch"
+		(property "Sheetfile" "dmxbox2_rp2040.kicad_sch"
 			(at 121.92 86.96 0)
 			(effects
 				(font
@@ -92,13 +92,56 @@
 		)
 		(instances
 			(project "dmxbox2"
-				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02"
+				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
 					(page "3")
 				)
 			)
 		)
 	)
-	(text "dmxbox 2: a USB network adapter for the Lumenet desk (and any Art-Net program): a PIC32MX270F256B with one"
+	(sheet
+		(at 213.36 60.96)
+		(size 76.2 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "a2f4a49a-8306-58fd-8e9c-e479e83f6332")
+		(property "Sheetname" "DMX with RDM"
+			(at 213.36 60.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dmxbox2_dmx.kicad_sch"
+			(at 213.36 86.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "dmxbox2"
+				(path "/3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
+					(page "4")
+				)
+			)
+		)
+	)
+	(text "dmxbox 2: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM"
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects
@@ -107,9 +150,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a501b834-a346-59b0-a05b-ee1117b76d24")
+		(uuid "aa34a6cf-3882-5c25-b5c2-01fc69567b82")
 	)
-	(text "DMX output with RDM and the switch for its number. Every part is through-hole, and you solder them yourself."
+	(text "and the switch for its number: box 4 without the hub, the OUT and POWER sockets and MIDI."
 		(exclude_from_sim no)
 		(at 30.48 121.92 0)
 		(effects
@@ -118,9 +161,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "15f69943-40c5-56ab-a531-7f0fd69ce3ee")
+		(uuid "4a9bfeb1-8552-54ec-a245-806e79247029")
 	)
-	(text "The PIC takes its first firmware through J2 from a programmer. You make the cable from the pin header J4 to"
+	(text "JLCPCB solders every part (LCSC numbers in the LCSC field). You make the cable from the pin header J4 to the"
 		(exclude_from_sim no)
 		(at 30.48 132.08 0)
 		(effects
@@ -129,9 +172,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d77b1ab0-442d-556f-a006-fd8d1ae1a706")
+		(uuid "32f0e661-9946-5cf0-8a24-9bc774e1bb6a")
 	)
-	(text "the XLR socket in the box wall."
+	(text "XLR socket in the box wall."
 		(exclude_from_sim no)
 		(at 30.48 137.16 0)
 		(effects
@@ -140,7 +183,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "cc63b37e-8d83-539a-b215-85e9284d76fc")
+		(uuid "15ce7d24-7125-5628-8062-6439c6d80e0f")
 	)
 	(text "Made by boxes/box2/scripts/make_schematic.py from boxes/box2/scripts/circuit.py."
 		(exclude_from_sim no)
@@ -151,7 +194,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "05c32895-eee0-50dd-a708-e04cb5fdba3d")
+		(uuid "cf4fe8cb-a023-5e19-864c-b1f4bb6cbd9e")
 	)
 	(sheet_instances
 		(path "/"

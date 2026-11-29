@@ -1,4 +1,4 @@
-// The firmware of dmxbox 2 (PIC32MX270F256B): USB in, one DMX512 output with RDM.
+// The firmware of dmxbox 1 (PIC32MX270F256B): USB in, one DMX512 output with RDM.
 //
 // Like the RP2040 boxes, the box shows up on the computer as a USB network
 // adapter and speaks Art-Net and the DX protocol over it, with the same code
@@ -37,7 +37,7 @@ static uint8_t       g_frames[2][1 + DMX_CHANNELS];   // start code + channels: 
 void plat_lock(void) {}
 void plat_unlock(void) {}
 bool plat_save_presets(const preset_bank_t *b) { return storage_save(b); }
-uint16_t plat_supply_mv(void) { return 0; }   // box 2 does not measure its supply
+uint16_t plat_supply_mv(void) { return 0; }   // box 1 does not measure its supply
 // The PIC has no USB boot loader: its firmware comes through J2 from a programmer.
 void plat_request_bootloader(void) {}
 
@@ -92,7 +92,7 @@ int main(void) {
     storage_load(&g_bank);
     ctrl_init(&g_ctrl, &g_engine, &g_bank, board_millis());
 
-    // The box's own RDM ID: 7FF0, then 0002 and the box number (the PIC32 has
+    // The box's own RDM ID: 7FF0, then 0001 and the box number (the PIC32 has
     // no serial number; the ID only has to differ from the lights' on its line).
     const uint8_t rdm_uid[6] = {RDM_MANUFACTURER >> 8, RDM_MANUFACTURER & 0xFF, 0x00, BOX_MODEL, 0x00, number};
     rdm_init(&g_rdm, rdm_uid);

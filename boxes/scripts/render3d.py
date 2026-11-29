@@ -222,7 +222,7 @@ def light_pipes(coll, place, top, start=1.6, leds=None):
 def back_sockets(coll, at, outer, socket_y, sockets, upright=False):
     """The sockets of the back wall, its outside at x = outer in this scene: flanges outside, bodies inside (depths
     from their drawings). sockets: [(kind, x)], "xlr", "xlr_male" or "din" at their middle's x in the case (a male
-    XLR has no latch and shows its five pins). The XLRs lie (flange 36 mm wide, latch at the side) or stand upright
+    XLR has no latch and shows its three pins). The XLRs lie (flange 36 mm wide, latch at the side) or stand upright
     (26.4 mm wide, latch at the top). Returns the bodies."""
     nickel = material("Nickel", (0.75, 0.75, 0.73), 1.0, 0.28)
     dark = material("Socket insert", (0.03, 0.03, 0.03), 0.0, 0.5)
@@ -240,11 +240,12 @@ def back_sockets(coll, at, outer, socket_y, sockets, upright=False):
                     box(coll, "XLR latch", outer + 2.4 * S, outer + 3.6 * S, sy + 10.5 * S, sy + 14.5 * S,
                         sz - 4 * S, sz + 4 * S, dark)
                 cylinder(coll, "XLR insert", sy, sz, outer + 2.4 * S, outer + 3.0 * S, 10 * S, dark, axis="X")
-            else:                            # the male's insert, its five pins standing out of it
+            else:                            # the male's insert, its three pins standing out of it (XLR-xG-C's drawing:
+                # two 9 mm apart across the middle, one 4.1 mm off it, away from where the female's latch is)
                 cylinder(coll, "XLR insert", sy, sz, outer + 2.4 * S, outer + 2.9 * S, 9.2 * S, dark, axis="X")
-                for k in range(5):
-                    a = math.radians((180 if upright else 90) + 72 * k)
-                    py, pz = sy + 5.3 * math.cos(a) * S, sz + 5.3 * math.sin(a) * S
+                pins = ((-4.5, 0), (4.5, 0), (0, -4.1)) if upright else ((0, 4.5), (0, -4.5), (4.1, 0))
+                for dy, dz in pins:
+                    py, pz = sy + dy * S, sz + dz * S
                     cylinder(coll, "XLR pin", py, pz, outer + 2.4 * S, outer + 5.5 * S, 0.8 * S, nickel, axis="X")
             for name, r, d0, d1 in (("XLR body", 11.5, 0, 10.9), ("XLR body 2", 9.35, 10.9, 19.5),
                                     ("XLR rear", 9.65, 22.3, 27.6), ("XLR cups", 6.0, 27.6, 34.0)):
@@ -399,4 +400,12 @@ def render_print_case(cam, P, place, sockets, views, leds=None, pipe_start=1.6):
 
 
 def save():
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, this_box.NAME + ".blend"), compress=True)
+    """Writes the model to ../3d/NAME.blend with only the scenes and what they use. Blender keeps the folders of
+    its file browsers (a folder of the user's) in the window layout, which a plain save takes along; and the
+    render path is a fixed buffer that keeps the end of a longer path behind a shorter one, so it is filled
+    first."""
+    for scene in bpy.data.scenes:
+        scene.render.filepath = "_" * 1000
+        scene.render.filepath = "//render"
+    bpy.data.libraries.write(os.path.join(OUT, this_box.NAME + ".blend"), set(bpy.data.scenes),
+                             path_remap="NONE", compress=True)

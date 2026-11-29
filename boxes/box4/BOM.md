@@ -16,12 +16,12 @@ Upload [jlcpcb/dmxbox4_gerbers.zip](jlcpcb/dmxbox4_gerbers.zip) on the PCB quote
 * Economic, top side, the number of boards to assemble (2 is the minimum).
 * BOM: [jlcpcb/dmxbox4_bom.csv](jlcpcb/dmxbox4_bom.csv); placement: [jlcpcb/dmxbox4_cpl.csv](jlcpcb/dmxbox4_cpl.csv).
 * Check the placement preview: JLCPCB's pink pin-1 dot of every chip and transistor must sit at the pin-1 mark of
-  the silkscreen, the diodes' "−" at their band, the USB sockets' openings at the board edge, J4 to J7 along their
+  the silkscreen, the diodes' "−" at their band, the USB sockets' openings at the board edge, J4 to J8 along their
   pads (either end first is fine) and SW1's keys towards the board edge. KiCad and JLCPCB do not agree on every
   part's rotation: the CPL file turns each part the way JLCPCB's preview of 27 November 2026 showed it right.
   Tick **Confirm Parts Placement** and JLCPCB's engineers check it too.
 
-110 parts on 43 lines, all in stock on 28 November 2026. Eleven are extended parts (about $3 each per order):
+110 parts on 44 lines, all in stock on 29 November 2026. Twelve are extended parts (about $3 each per order):
 
 | Ref | Part | LCSC |
 |---|---|---|
@@ -33,22 +33,24 @@ Upload [jlcpcb/dmxbox4_gerbers.zip](jlcpcb/dmxbox4_gerbers.zip) on the PCB quote
 | U5 | EVISUN B0505XT-1WR3, isolated 5 V to 5 V, 1 W, 1.5 kV (Mornsun's package and pins) | C19188495 |
 | U6, U7, U8, U12 | Lite-On 6N137S-TA1-L, optocoupler: DMX send, direction, receive; DMX IN | C92651 |
 | U10 | Everlight H11L1S(TA), optocoupler for MIDI IN (MIDI senders at 3.3 V give too little current for a 6N137) | C78589 |
-| J4, J8, J5, J6 | hanxia SMD pin header 1 × 5, 2.54 mm: DMX OUT, DMX IN, MIDI IN, MIDI OUT | C41417362 |
+| J4, J8 | hanxia SMD pin header 1 × 3, 2.54 mm: DMX OUT, DMX IN | C41417360 |
+| J5, J6 | hanxia SMD pin header 1 × 5, 2.54 mm: MIDI IN, MIDI OUT | C41417362 |
 | J7 | hanxia SMD socket strip (female) 1 × 6, 2.54 mm: the service pins | C42380984 |
 | SW1 | kangshen DSPV08LSGET, piano DIP switch with 8 keys: the box number | C3293170 |
 
 Everything else is a basic part: W25Q128JVSIQ flash, XC6206 3.3 V regulator, AO3401A and 2N7002 transistors,
 SS34, 1N4148W, PSM712 (protection of the DMX lines), LEDs, resistors and capacitors. For 5 boards: about $63 of
-parts and $43 of fees, plus the boards and shipping (`scripts/check_parts.py` asks JLCPCB for today's numbers).
+parts and $47 of fees, plus the boards and shipping (`scripts/check_parts.py` asks JLCPCB for today's numbers).
 
 ## 2. What you buy and fit
 
 | Qty | For | Part | Notes |
 |---|---|---|---|
-| 1 | DMX OUT | XLR 5-pin **female** panel socket XLR-5G-C | In the back wall. |
-| 1 | DMX IN | XLR 5-pin **male** panel socket XLR-5W-C | In the back wall, beside DMX OUT. |
+| 1 | DMX OUT | XLR 3-pin **female** panel socket XLR-3G-C | In the back wall. |
+| 1 | DMX IN | XLR 3-pin **male** panel socket XLR-3W-C | In the back wall, beside DMX OUT. |
 | 2 | MIDI IN, MIDI OUT | REAN NYS325, DIN 5-pin 180° female | In the back wall. |
-| 4 | J4, J8, J5, J6 | 5 wires with a 1 × 5 female housing, 2.54 mm (Dupont) | From the pin headers on the board to the sockets. |
+| 2 | J4, J8 | 3 wires with a 1 × 3 female housing, 2.54 mm (Dupont) | From the pin headers on the board to the XLRs. |
+| 2 | J5, J6 | 5 wires with a 1 × 5 female housing, 2.54 mm (Dupont) | From the pin headers on the board to the DINs. |
 | 1 | J7 | jumper wire, male to male | For BOOT and RUN, see [below](#6-the-service-pins-j7). |
 | | | the printed case | See [section 4](#4-the-case): about 100 g of PETG. |
 | 4 | | M3 heat-set inserts, 5.7 mm long, 4.6 mm wide (for example Ruthex M3 × 5.7) | In the case's four posts. |
@@ -61,12 +63,12 @@ parts and $43 of fees, plus the boards and shipping (`scripts/check_parts.py` as
 
 ## 3. Wiring the sockets
 
-Pin n of the header is the socket's pin n on all four (pin 1 is at the "1" on the board):
+Pin n of the header is the socket's pin n on all four (pin 1 is at the "1" on the board); the XLRs have three pins:
 
 | Header | Socket | Pin 1 | Pin 2 | Pin 3 | Pin 4 | Pin 5 |
 |---|---|---|---|---|---|---|
-| J4 | DMX OUT (XLR) | common | Data − | Data + | free | free |
-| J8 | DMX IN (XLR, male) | common | Data − | Data + | free | free |
+| J4 | DMX OUT (XLR) | common | Data − | Data + | | |
+| J8 | DMX IN (XLR, male) | common | Data − | Data + | | |
 | J5 | MIDI IN (DIN) | free | free (MIDI IN leaves its shield open) | free | current in | current out |
 | J6 | MIDI OUT (DIN) | free | shield (ground) | free | current out | current in |
 

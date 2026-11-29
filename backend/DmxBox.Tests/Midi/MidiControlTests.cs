@@ -141,7 +141,7 @@ public sealed class MidiControlTests : IDisposable
     [Fact]
     public void LearnTakesAChannelOfDmxInForAFaderAndAButtonAtHalfForAKey()
     {
-        const string DmxIn = "DMX IN (box 3)";
+        const string DmxIn = "DMX IN (switch 3)";
         PretendMidiDevice console = _ports.Plug(DmxIn, output: false);
         _midi.Use(DmxIn, use: true);
 

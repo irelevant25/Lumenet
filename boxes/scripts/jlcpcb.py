@@ -39,6 +39,7 @@ ROTATION = [  # footprint name pattern, degrees added to KiCad's rotation (check
     (r"^SW_DIP_SPSTx08_Piano_Kangshen", 180),           # SW1, its keys towards the board edge
 ]
 COMMENT = {"C165948": "USB-C 16P TYPE-C-31-M-12",   # one BOM line for parts whose values differ
+           "C41417360": "Pin header 1x3 SMD 2.54mm",
            "C41417362": "Pin header 1x5 SMD 2.54mm"}
 LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
 

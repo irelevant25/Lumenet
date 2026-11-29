@@ -12,7 +12,7 @@
 		(comment 1 "Made by boxes/box4/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols
-		(symbol "Connector_Generic:Conn_01x05"
+		(symbol "Connector_Generic:Conn_01x03"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -23,7 +23,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 0 7.62 0)
+				(at 0 5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -32,8 +32,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_01x05"
-				(at 0 -7.62 0)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -64,7 +64,7 @@
 					)
 				)
 			)
-			(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -97,27 +97,16 @@
 					)
 				)
 			)
-			(symbol "Conn_01x05_1_1"
+			(symbol "Conn_01x03_1_1"
 				(rectangle
-					(start -1.27 6.35)
-					(end 1.27 -6.35)
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
 					(stroke
 						(width 0.254)
 						(type default)
 					)
 					(fill
 						(type background)
-					)
-				)
-				(rectangle
-					(start -1.27 5.207)
-					(end 0 4.953)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
 					)
 				)
 				(rectangle
@@ -153,19 +142,8 @@
 						(type none)
 					)
 				)
-				(rectangle
-					(start -1.27 -4.953)
-					(end 0 -5.207)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
 				(pin passive line
-					(at -5.08 5.08 0)
+					(at -5.08 2.54 0)
 					(length 3.81)
 					(name "Pin_1"
 						(effects
@@ -183,7 +161,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 2.54 0)
+					(at -5.08 0 0)
 					(length 3.81)
 					(name "Pin_2"
 						(effects
@@ -201,7 +179,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 -2.54 0)
 					(length 3.81)
 					(name "Pin_3"
 						(effects
@@ -211,42 +189,6 @@
 						)
 					)
 					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -2.54 0)
-					(length 3.81)
-					(name "Pin_4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -5.08 -5.08 0)
-					(length 3.81)
-					(name "Pin_5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4044,7 +3986,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x05")
+		(lib_id "Connector_Generic:Conn_01x03")
 		(at 388.62 109.22 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -4053,7 +3995,7 @@
 		(dnp no)
 		(uuid "77438b40-c4aa-5080-b031-726fbc20d5b4")
 		(property "Reference" "J8"
-			(at 388.62 101.6 0)
+			(at 388.62 104.14 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4061,14 +4003,14 @@
 			)
 		)
 		(property "Value" "DMX IN"
-			(at 388.62 116.84 0)
+			(at 388.62 114.3 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "dmxbox4:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides"
+		(property "Footprint" "dmxbox4:PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides"
 			(at 388.62 109.22 0)
 			(hide yes)
 			(effects
@@ -4077,7 +4019,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C41417362"
+		(property "LCSC" "C41417360"
 			(at 388.62 109.22 0)
 			(hide yes)
 			(effects
@@ -4095,7 +4037,7 @@
 				)
 			)
 		)
-		(property "Description" "SMD pin header to the DMX IN socket (XLR 5-pin male) in the box wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+, 4 and 5 free)"
+		(property "Description" "SMD pin header to the DMX IN socket (XLR 3-pin male) in the box wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+)"
 			(at 388.62 109.22 0)
 			(hide yes)
 			(effects
@@ -4113,59 +4055,12 @@
 		(pin "3"
 			(uuid "906d2cf4-fded-54d9-8153-99f582c6cc38")
 		)
-		(pin "4"
-			(uuid "caf9ca56-6ecf-58e0-8c86-f957341e808a")
-		)
-		(pin "5"
-			(uuid "cb39e741-c03f-5a9e-88f6-afbcf4c25a75")
-		)
 		(instances
 			(project "dmxbox4"
 				(path "/5f1d2c40-6b7e-4f43-9a2e-2a6d1c3b0d01/eb384635-84b0-5a8d-94aa-39ca33f18bed"
 					(reference "J8")
 					(unit 1)
 				)
-			)
-		)
-	)
-	(no_connect
-		(at 383.54 111.76)
-		(uuid "a978c588-16e7-531a-b8a9-5626543c550b")
-	)
-	(no_connect
-		(at 383.54 114.3)
-		(uuid "2ad25706-c29e-5c5e-8199-32b2b4a33092")
-	)
-	(wire
-		(pts
-			(xy 383.54 104.14)
-			(xy 381 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "613ebc74-3769-54ac-b3a3-89ab2a1f153b")
-	)
-	(global_label "GND_ISO"
-		(shape passive)
-		(at 381 104.14 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "715ceca9-1b7b-5f21-a838-5fd6e9cc25b8")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 381 104.14 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
 			)
 		)
 	)
@@ -4180,15 +4075,27 @@
 		)
 		(uuid "27537eea-eabd-5cae-865a-ae19efd119bd")
 	)
-	(label "DMX_IN_B"
+	(global_label "GND_ISO"
+		(shape passive)
 		(at 381 106.68 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify right)
 		)
-		(uuid "97a10664-bcec-5e3e-abc5-1dbd47ac3564")
+		(uuid "24f405ea-823c-5b32-998a-ff97ec8cc874")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 381 106.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -4201,7 +4108,7 @@
 		)
 		(uuid "75a6303e-3f07-5414-b649-ff10c755ad6c")
 	)
-	(label "DMX_IN_A"
+	(label "DMX_IN_B"
 		(at 381 109.22 180)
 		(effects
 			(font
@@ -4209,7 +4116,28 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "da23a238-4420-561d-bc9e-45615e835598")
+		(uuid "67ee99d5-e16e-51c5-9490-be79dd95412a")
+	)
+	(wire
+		(pts
+			(xy 383.54 111.76)
+			(xy 381 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "55358216-8034-5556-85a3-c1638fd6068d")
+	)
+	(label "DMX_IN_A"
+		(at 381 111.76 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "096ee891-d5bc-5f5f-8258-a8d774095059")
 	)
 	(wire
 		(pts

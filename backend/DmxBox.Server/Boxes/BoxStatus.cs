@@ -13,7 +13,7 @@ public sealed record BoxStatus(bool Connected, string Host, string? Firmware)
     /// </summary>
     public int Outputs { get; init; } = 1;
 
-    /// <summary>Which dmxbox it is, 1 to 4, as it last said; null before it said (firmware before 3.1).</summary>
+    /// <summary>Which dmxbox it is, 0 to 4, as it last said; null before it said (firmware before 3.1).</summary>
     public int? Model { get; init; }
 }
 
@@ -28,7 +28,7 @@ public sealed record BoxStatus(bool Connected, string Host, string? Firmware)
 /// "new" for a box that answers but is not on the project's list, and so plays nothing.
 /// </param>
 /// <param name="Model">
-/// Which dmxbox it is, 1 to 4, as it said, also while it is gone; null if it never said (firmware
+/// Which dmxbox it is, 0 to 4, as it said, also while it is gone; null if it never said (firmware
 /// before 3.1, or a box that has not answered).
 /// </param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>

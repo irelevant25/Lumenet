@@ -1,4 +1,4 @@
-// PC test of box 2's DMX line: firmware/pic32/src/dmx_line.c, the code the
+// PC test of box 1's DMX line: firmware/pic32/src/dmx_line.c, the code the
 // PIC32 runs, on a pretend UART (the functions of fake_pic32/uart1.h are made
 // here) with the lights in memory of the simulator (firmware/sim/rdm_lights.c)
 // on the line. Time goes by in microseconds: a byte takes 44 us, the break byte
@@ -11,7 +11,7 @@
 //   4. an answer while the PIC stood still (a flash write): its bytes overflow the buffer
 //
 //   Windows:      build.cmd (with the other tests)
-//   Linux/macOS:  cc -std=c11 -Wall -Wextra -Ifake_pic32 -I../pic32/src -I../../boxes/box2/firmware -I../common \
+//   Linux/macOS:  cc -std=c11 -Wall -Wextra -Ifake_pic32 -I../pic32/src -I../../boxes/box1/firmware -I../common \
 //                    -I../sim test_line.c ../pic32/src/dmx_line.c ../common/rdm.c ../sim/rdm_lights.c \
 //                    -o test_line && ./test_line
 #include <stdio.h>

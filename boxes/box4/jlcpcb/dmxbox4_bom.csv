@@ -12,7 +12,8 @@ green,D4,LED_0805_2012Metric,C2297
 yellow,D5,LED_0805_2012Metric,C2296
 red,D6,LED_0805_2012Metric,C84256
 USB-C 16P TYPE-C-31-M-12,"J1,J2,J3",USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948
-Pin header 1x5 SMD 2.54mm,"J4,J5,J6,J8",PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides,C41417362
+Pin header 1x3 SMD 2.54mm,"J4,J8",PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides,C41417360
+Pin header 1x5 SMD 2.54mm,"J5,J6",PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides,C41417362
 SERVICE,J7,PinSocket_1x06_P2.54mm_Vertical_SMD_BothSides,C42380984
 AO3401A,"Q1,Q2,Q3",SOT-23,C15127
 2N7002,Q4,SOT-23,C8545

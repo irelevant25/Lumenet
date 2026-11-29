@@ -63,9 +63,9 @@ describe('the desk page: universes and outputs', () => {
     await show('/settings#outputs');
     const rows = () => [...page.querySelectorAll('lm-outputs-panel tbody tr')];
     expect(rows().map((row) => row.querySelector('.name')?.textContent?.trim())).toEqual([
+      'dmxbox 0',
       'dmxbox 1',
-      'dmxbox 2',
-      'dmxbox 2, output 2',
+      'dmxbox 1, output 2',
     ]);
     expect(rows()[1].querySelector('th')?.textContent).toContain(
       '10.1.3.1, switch 3, firmware 1.0',

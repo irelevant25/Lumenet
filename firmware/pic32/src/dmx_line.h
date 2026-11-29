@@ -1,4 +1,4 @@
-// The DMX line of box 2: DMX frames out, and RDM both ways between them.
+// The DMX line of box 1: DMX frames out, and RDM both ways between them.
 //
 // UART1 sends the bytes and hears the RDM answers; its interrupt feeds it and
 // collects them. The main loop (dmx_line_poll) decides what goes out next: a

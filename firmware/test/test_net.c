@@ -1,5 +1,5 @@
 // PC test of the RP2040 firmware of the dmxboxes, as the box whose box.h it is built with (build.cmd: box 4,
-// then box 3). No board and no USB cable are needed:
+// then boxes 3, 2 and 0). No board and no USB cable are needed:
 // fake_pico.c plays the hardware, the USB library (TinyUSB) and the computer at
 // the other end of the cable.
 //

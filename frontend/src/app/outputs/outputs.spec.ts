@@ -59,8 +59,8 @@ describe('outputs', () => {
     expect(boxName({ ...missingBox, connected: true, firmware: '3.1', model: 3 })).toBe('dmxbox 3');
     expect(boxName({ ...missingBox, model: 4 })).toBe('dmxbox 4'); // gone, but it said which box it is
     expect(boxName({ ...missingBox, connected: true, firmware: '3.0' })).toBe('dmxbox 4');
-    expect(boxName(pico)).toBe('dmxbox 1');
-    expect(boxName({ ...missingBox, connected: true, firmware: '1.0' })).toBe('dmxbox 2');
+    expect(boxName(pico)).toBe('dmxbox 0');
+    expect(boxName({ ...missingBox, connected: true, firmware: '1.0' })).toBe('dmxbox 1');
     expect(boxName(missingBox)).toBe('dmxbox'); // never answered: its address says no more
   });
 

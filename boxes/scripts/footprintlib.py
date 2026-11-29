@@ -18,10 +18,11 @@ KiCad's Python (pcbnew).
       SW_DIP_x08. (Which way the switch's own print counts is not sure: kangshen's drawing has 1 on the left with
       the keys up, JLCPCB's library drawing 1 on the right. The board's labels follow the wiring.)
   Converter_DCDC_RECOM_RKK_SIP7
-      The isolated DC-DC module Recom RKK-0505S/H (box 1), drawn from its datasheet (Rev. 5-2026, page 4): SIP7
+      The isolated DC-DC module Recom RKK-0505S/H (boxes 0 and 1), drawn from its datasheet (Rev. 5-2026, page 4): SIP7
       with pins only at 1, 2, 5 and 7 (2.54 mm apart, holes 1.02 mm), body 19.6 x 6.0 mm with pin 1 2.22 mm from
       its end and the pins 1.24 mm from one long side. Input on pins 1 and 2, output on 5 and 7: the module
       bridges the isolation gap between pins 2 and 5.
+  PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides
   PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides
   PinSocket_1x06_P2.54mm_Vertical_SMD_BothSides
       KiCad's SMD pin header and socket strip, whose legs alternate left and right, with a pad on BOTH sides of
@@ -39,6 +40,7 @@ KICAD_FP = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0",
 
 DCDC = "Converter_DCDC_Mornsun_B05_XT-1WR3"
 SWITCH = "SW_DIP_SPSTx08_Piano_Kangshen_DSPV08LSGET_P2.54mm"
+HEADER3 = "PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides"
 HEADER5 = "PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides"
 SOCKET6 = "PinSocket_1x06_P2.54mm_Vertical_SMD_BothSides"
 RKK = "Converter_DCDC_RECOM_RKK_SIP7"
@@ -190,6 +192,8 @@ MAKERS = {
     DCDC: dcdc,
     RKK: rkk,
     SWITCH: piano_switch,
+    HEADER3: lambda: both_sides("Connector_PinHeader_2.54mm", "PinHeader_1x03_P2.54mm_Vertical_SMD_Pin1Left",
+                                HEADER3),
     HEADER5: lambda: both_sides("Connector_PinHeader_2.54mm", "PinHeader_1x05_P2.54mm_Vertical_SMD_Pin1Left",
                                 HEADER5),
     SOCKET6: lambda: both_sides("Connector_PinSocket_2.54mm", "PinSocket_1x06_P2.54mm_Vertical_SMD_Pin1Left",

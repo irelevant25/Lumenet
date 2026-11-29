@@ -1,7 +1,8 @@
-# Box 3: dmxbox 3, the small RP2040 box
+# Box 3: dmxbox 3, the box for a chain
 
-An RP2040 with one USB-C socket, one DMX output with RDM and the box-number switch: box 4 without the hub, MIDI
-and the other two USB-C sockets. Every part sits on the top side, and JLCPCB solders them all. Not built yet.
+An RP2040 behind a USB hub: IN from the computer, OUT for the next box, POWER for a charger, one DMX output with
+RDM and the box-number switch: box 4 without DMX IN and MIDI. Every part sits on the top side, and JLCPCB solders
+them all. Not built yet. How it works: [DEV.md](../../DEV.md#1-hardware).
 
 | File or folder | What |
 |---|---|

@@ -435,7 +435,7 @@ internal sealed class NetworkOutputs : IDisposable
         return socket;
     }
 
-    /// <summary>True for a node that calls itself a dmxbox, as both kinds of the box do: "dmxbox", "dmxbox 2".</summary>
+    /// <summary>True for a node that calls itself a dmxbox, as every box does: "dmxbox", "dmxbox 1".</summary>
     public static bool IsDmxbox(ArtNetNode node)
     {
         return node.ShortName.StartsWith("dmxbox", StringComparison.OrdinalIgnoreCase);

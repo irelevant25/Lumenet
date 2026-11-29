@@ -5,11 +5,11 @@
 	(uuid "013dc0a9-7775-5e99-a3ef-585bb89405cb")
 	(paper "A3")
 	(title_block
-		(title "dmxbox 2: PIC32, USB, LEDs, box number")
+		(title "dmxbox 1: PIC32, USB, LEDs, box number")
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lumenet")
-		(comment 1 "Made by boxes/box2/scripts/make_schematic.py from circuit.py: change those, not this file.")
+		(comment 1 "Made by boxes/box1/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_PIC_ICSP_ICD"
@@ -2478,7 +2478,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "dmxbox2:PIC32MX270F256B_SP"
+		(symbol "dmxbox1:PIC32MX270F256B_SP"
 			(pin_names
 				(offset 1.016)
 			)
@@ -3577,7 +3577,7 @@
 		)
 	)
 	(symbol
-		(lib_id "dmxbox2:PIC32MX270F256B_SP")
+		(lib_id "dmxbox1:PIC32MX270F256B_SP")
 		(at 200.66 142.24 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -3724,7 +3724,7 @@
 			(uuid "3c0f0442-25ad-57fd-9929-b62872b9015c")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "U1")
 					(unit 1)
@@ -4033,7 +4033,7 @@
 			(uuid "998e2c77-a111-53c7-903b-58b6cbe2d72a")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP001")
 					(unit 1)
@@ -4082,7 +4082,7 @@
 			(uuid "28a2af60-567e-5097-8bc1-0c2081bc7c97")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP002")
 					(unit 1)
@@ -4377,7 +4377,7 @@
 			(uuid "a3c00856-72d9-5e87-9275-f8f9e3d312dd")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP003")
 					(unit 1)
@@ -4474,7 +4474,7 @@
 			(uuid "9a4262b6-9068-5b2b-80de-cb1d8f294a91")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "Y1")
 					(unit 1)
@@ -4594,7 +4594,7 @@
 			(uuid "024024f3-c3fc-5a4b-88fb-05f141c54e82")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C7")
 					(unit 1)
@@ -4664,7 +4664,7 @@
 			(uuid "97c27d65-6853-5812-a8ce-69916e7fdca9")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP004")
 					(unit 1)
@@ -4742,7 +4742,7 @@
 			(uuid "5b280c7c-b74c-5d09-8bda-69e9af4e28e8")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C8")
 					(unit 1)
@@ -4812,7 +4812,7 @@
 			(uuid "a7d51c17-c385-5e8c-a989-6aed0cdbc492")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP005")
 					(unit 1)
@@ -4890,7 +4890,7 @@
 			(uuid "5d090f36-e902-503d-9e6d-288b08349c32")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R3")
 					(unit 1)
@@ -4939,7 +4939,7 @@
 			(uuid "69b1f752-ec2a-5fdd-aaae-fd9c6c3a3208")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP006")
 					(unit 1)
@@ -5038,7 +5038,7 @@
 			(uuid "8366c6fd-abaf-5821-af0e-010699ab6f71")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R4")
 					(unit 1)
@@ -5137,7 +5137,7 @@
 			(uuid "5f7fabec-61f4-5b1c-9467-ae89c87b728a")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C9")
 					(unit 1)
@@ -5186,7 +5186,7 @@
 			(uuid "666ebce0-4f50-5484-b382-d745fef303a4")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP007")
 					(unit 1)
@@ -5264,7 +5264,7 @@
 			(uuid "0e708a04-6331-5644-821f-5748cdb6a0a3")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C3")
 					(unit 1)
@@ -5313,7 +5313,7 @@
 			(uuid "1dc3286e-f0ae-5d18-95bb-727f7886e1be")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP008")
 					(unit 1)
@@ -5362,7 +5362,7 @@
 			(uuid "dcae31a5-3a54-5978-b411-61cdefc7b951")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP009")
 					(unit 1)
@@ -5440,7 +5440,7 @@
 			(uuid "8fd1d717-80c3-5b56-9082-a26df300d7e2")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C4")
 					(unit 1)
@@ -5489,7 +5489,7 @@
 			(uuid "ccce91c6-94ec-5428-b877-973315eae79f")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP010")
 					(unit 1)
@@ -5538,7 +5538,7 @@
 			(uuid "410e2d60-c11f-511f-a95d-28077ea13ef0")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP011")
 					(unit 1)
@@ -5616,7 +5616,7 @@
 			(uuid "bb7caf2e-88dd-5e21-81df-4a13d988e1fb")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C5")
 					(unit 1)
@@ -5665,7 +5665,7 @@
 			(uuid "1b00c403-9d85-527c-81c0-a56aa977fa90")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP012")
 					(unit 1)
@@ -5714,7 +5714,7 @@
 			(uuid "1bc52981-d4a0-5cc6-8f2a-e3fe1002c447")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP013")
 					(unit 1)
@@ -5792,7 +5792,7 @@
 			(uuid "1297d783-5135-5b90-9bda-e9687b88a287")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C6")
 					(unit 1)
@@ -5862,7 +5862,7 @@
 			(uuid "e128b319-04e9-56e9-88dd-04acca0004b5")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP014")
 					(unit 1)
@@ -5950,7 +5950,7 @@
 			(uuid "5b226c5e-ccc3-589e-a368-0f2b9bedb5a0")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "J2")
 					(unit 1)
@@ -6066,7 +6066,7 @@
 			(uuid "9ae6db9a-7a2e-5b14-8ff8-98a3f954add5")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP015")
 					(unit 1)
@@ -6115,7 +6115,7 @@
 			(uuid "9fc55a28-ebf3-5252-a3c3-3c22163af0ee")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP016")
 					(unit 1)
@@ -6236,7 +6236,7 @@
 			(uuid "e7c8faf7-3f2e-540d-a562-08750a70b2bf")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "J1")
 					(unit 1)
@@ -6293,7 +6293,7 @@
 			(uuid "9f0953df-cbd7-58c1-9548-4fbb69914d17")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP017")
 					(unit 1)
@@ -6470,7 +6470,7 @@
 			(uuid "098f524a-fd91-556f-b7d7-b31a5f8eae3b")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP018")
 					(unit 1)
@@ -6519,7 +6519,7 @@
 			(uuid "f8f41369-17d5-5943-94b3-462dff9b9229")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP019")
 					(unit 1)
@@ -6597,7 +6597,7 @@
 			(uuid "2e7960c7-c8b3-56a2-a410-b9eaaea2b45d")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R1")
 					(unit 1)
@@ -6667,7 +6667,7 @@
 			(uuid "c38aadaf-681d-5734-803a-ed27cfa9ca3d")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP020")
 					(unit 1)
@@ -6745,7 +6745,7 @@
 			(uuid "d7cb07c7-7365-5be4-ba7a-e5b5e6279baf")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R2")
 					(unit 1)
@@ -6815,7 +6815,7 @@
 			(uuid "d39d21fa-e2e6-535c-8ed7-0061caa0191a")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP021")
 					(unit 1)
@@ -6896,7 +6896,7 @@
 			(uuid "32fdaf95-70c0-5469-8803-64d4aabe0a4c")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "U2")
 					(unit 1)
@@ -6945,7 +6945,7 @@
 			(uuid "a969937b-3bc7-5aa5-9ad6-15a91fb36056")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP022")
 					(unit 1)
@@ -6994,7 +6994,7 @@
 			(uuid "21dab8dd-0d24-5ceb-9529-13c7c48a9acb")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP023")
 					(unit 1)
@@ -7043,7 +7043,7 @@
 			(uuid "a78c41b4-2417-57a7-b3fc-8584c63a34e0")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP024")
 					(unit 1)
@@ -7121,7 +7121,7 @@
 			(uuid "b2a63d5b-f035-5967-a69b-1254f75d6bce")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C1")
 					(unit 1)
@@ -7170,7 +7170,7 @@
 			(uuid "c7b57d85-4df8-5cb5-814c-97bcefc5dc43")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP025")
 					(unit 1)
@@ -7219,7 +7219,7 @@
 			(uuid "9d237215-b5f5-5068-91fe-8b297307744b")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP026")
 					(unit 1)
@@ -7297,7 +7297,7 @@
 			(uuid "6ad730b8-afd8-535a-904b-20f079a80b87")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "C2")
 					(unit 1)
@@ -7346,7 +7346,7 @@
 			(uuid "d43b225e-af89-5d0b-983a-7fd452e4a00b")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP027")
 					(unit 1)
@@ -7395,7 +7395,7 @@
 			(uuid "fa6767db-cd2c-5c2f-a608-5be5562ed80e")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP028")
 					(unit 1)
@@ -7471,7 +7471,7 @@
 			(uuid "279c33d3-4e66-5513-b20a-c8ab2cb0ce46")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "D4")
 					(unit 1)
@@ -7520,7 +7520,7 @@
 			(uuid "d4be0762-8f6e-5e86-8c8f-fee006e1e77f")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP029")
 					(unit 1)
@@ -7596,7 +7596,7 @@
 			(uuid "44fe6101-3e23-56ff-8e93-128cfd0537a3")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "D5")
 					(unit 1)
@@ -7645,7 +7645,7 @@
 			(uuid "f9c23c36-c669-5692-a2df-f61fa5c6f511")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP030")
 					(unit 1)
@@ -7721,7 +7721,7 @@
 			(uuid "d40e5855-61a0-518f-b7c9-390f07129f59")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "D6")
 					(unit 1)
@@ -7770,7 +7770,7 @@
 			(uuid "e2f66fcd-1316-5a4e-b448-356a26bff790")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP031")
 					(unit 1)
@@ -7846,7 +7846,7 @@
 			(uuid "c85cf8d1-6a7a-53bb-b33d-98dc16ce1f59")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R21")
 					(unit 1)
@@ -7943,7 +7943,7 @@
 			(uuid "9effe0c9-a159-535d-be5b-11a6ff17b23c")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R22")
 					(unit 1)
@@ -8040,7 +8040,7 @@
 			(uuid "02c6fb7b-baf8-5706-8d8f-99b85721e5b8")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "R23")
 					(unit 1)
@@ -8179,7 +8179,7 @@
 			(uuid "6fa80dd4-1c86-5aa5-9727-fbc4dee31ff8")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "SW1")
 					(unit 1)
@@ -8586,7 +8586,7 @@
 			(uuid "92818890-c933-5878-abb4-7a2adc18b6f2")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP032")
 					(unit 1)
@@ -8668,7 +8668,7 @@
 			(uuid "947b0d40-24e3-5958-9db5-fb7ef53cfd4d")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#FLGP33")
 					(unit 1)
@@ -8706,7 +8706,7 @@
 			(uuid "c38fc173-5498-5c0b-9bf0-45fa45b188f2")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP034")
 					(unit 1)
@@ -8744,7 +8744,7 @@
 			(uuid "a9dd6f5f-8bfc-5712-9dff-5dc385b8ef50")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#FLGP35")
 					(unit 1)
@@ -8782,7 +8782,7 @@
 			(uuid "c4c68312-d6cb-5548-a5d2-be8cd7da8e0d")
 		)
 		(instances
-			(project "dmxbox2"
+			(project "dmxbox1"
 				(path "/2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02/0eb54c04-8d60-59d0-9b92-687f1f656c06"
 					(reference "#PWRP036")
 					(unit 1)

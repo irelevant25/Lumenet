@@ -159,9 +159,9 @@ PARTS = {
     "R32": R("470", "C23179", "RDM line bias: Data- down"),
     "D2": part("Diode:SM712_SOT23", "Package_TO_SOT_SMD:SOT-23", "PSM712", "C32677", "jlc",
                "protection of the DMX line (made for RS-485)"),
-    "J4": part("Connector_Generic:Conn_01x05", "dmxbox4:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides",
-               "DMX OUT", "C41417362", "jlc", "SMD pin header to the DMX OUT socket (XLR 5-pin female) in the box "
-               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+, 4 and 5 free)"),
+    "J4": part("Connector_Generic:Conn_01x03", "dmxbox4:PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides",
+               "DMX OUT", "C41417360", "jlc", "SMD pin header to the DMX OUT socket (XLR 3-pin female) in the box "
+               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+)"),
     # DMX IN, on the same isolated side: a receiver that never drives the line, its line bias and end (so an open
     # socket reads as a resting line), protection, and an optocoupler to the RP2040
     "U11": part("Interface_UART:MAX485E", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "ST485BDR", "C91197", "jlc",
@@ -177,9 +177,9 @@ PARTS = {
     "R37": R("390", "C23151", "U12 LED"),
     "R38": R("1k", R1K, "U12 output pull-up"),
     "C36": C("100n", C100N, "U12"),
-    "J8": part("Connector_Generic:Conn_01x05", "dmxbox4:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides",
-               "DMX IN", "C41417362", "jlc", "SMD pin header to the DMX IN socket (XLR 5-pin male) in the box "
-               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+, 4 and 5 free)"),
+    "J8": part("Connector_Generic:Conn_01x03", "dmxbox4:PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides",
+               "DMX IN", "C41417360", "jlc", "SMD pin header to the DMX IN socket (XLR 3-pin male) in the box "
+               "wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+)"),
     # MIDI (the DIN sockets are in the box wall, on cables to these headers: their pins are numbered like the DIN pins)
     "J5": part("Connector_Generic:Conn_01x05", "dmxbox4:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides",
                "MIDI IN", "C41417362", "jlc", "SMD pin header to the MIDI IN socket: pin n = DIN pin n"),
@@ -344,8 +344,7 @@ NO_CONNECT = (
     ["J1.A8", "J1.B8", "J2.A8", "J2.B8", "J3.A6", "J3.B6", "J3.A7", "J3.B7", "J3.A8", "J3.B8"]
     + [f"U2.{p}" for p in (1, 2, 7, 8, 9, 10, 13, 16, 17, 18, 21, 22, 23, 24)]
     + [f"U1.{RP2040_GPIO_PIN[g]}" for g in range(30) if g not in GPIO]
-    + ["U5.8", "U6.1", "U6.4", "U7.1", "U7.4", "U8.1", "U8.4", "U12.1", "U12.4", "U10.3", "J4.4", "J4.5",
-       "J8.4", "J8.5",
+    + ["U5.8", "U6.1", "U6.4", "U7.1", "U7.4", "U8.1", "U8.4", "U12.1", "U12.4", "U10.3",
        "J5.1", "J5.2", "J5.3", "J6.1", "J6.3"]
 )
 

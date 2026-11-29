@@ -12,6 +12,193 @@
 		(comment 1 "Made by boxes/box4/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols
+		(symbol "Connector_Generic:Conn_01x03"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x03_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic:Conn_01x05"
 			(pin_names
 				(offset 1.016)
@@ -6828,7 +7015,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x05")
+		(lib_id "Connector_Generic:Conn_01x03")
 		(at 388.62 101.6 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -6837,7 +7024,7 @@
 		(dnp no)
 		(uuid "e578a41d-4ad4-5efd-8219-5dd33434e936")
 		(property "Reference" "J4"
-			(at 388.62 93.98 0)
+			(at 388.62 96.52 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -6845,14 +7032,14 @@
 			)
 		)
 		(property "Value" "DMX OUT"
-			(at 388.62 109.22 0)
+			(at 388.62 106.68 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "dmxbox4:PinHeader_1x05_P2.54mm_Vertical_SMD_BothSides"
+		(property "Footprint" "dmxbox4:PinHeader_1x03_P2.54mm_Vertical_SMD_BothSides"
 			(at 388.62 101.6 0)
 			(hide yes)
 			(effects
@@ -6861,7 +7048,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C41417362"
+		(property "LCSC" "C41417360"
 			(at 388.62 101.6 0)
 			(hide yes)
 			(effects
@@ -6879,7 +7066,7 @@
 				)
 			)
 		)
-		(property "Description" "SMD pin header to the DMX OUT socket (XLR 5-pin female) in the box wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+, 4 and 5 free)"
+		(property "Description" "SMD pin header to the DMX OUT socket (XLR 3-pin female) in the box wall: pin n = XLR pin n (1 common, 2 Data-, 3 Data+)"
 			(at 388.62 101.6 0)
 			(hide yes)
 			(effects
@@ -6897,59 +7084,12 @@
 		(pin "3"
 			(uuid "f4430813-df19-519d-9c2c-cb3ae6cc76a0")
 		)
-		(pin "4"
-			(uuid "4c748f54-d293-5d0d-a6d6-ac35a4210b39")
-		)
-		(pin "5"
-			(uuid "f022d739-5f8f-51f2-bd68-dfa3140811ab")
-		)
 		(instances
 			(project "dmxbox4"
 				(path "/5f1d2c40-6b7e-4f43-9a2e-2a6d1c3b0d01/57f535d2-db88-5e86-9d70-e30cf3c1aea9"
 					(reference "J4")
 					(unit 1)
 				)
-			)
-		)
-	)
-	(no_connect
-		(at 383.54 104.14)
-		(uuid "73966703-37d8-58eb-a282-78676c72e5a9")
-	)
-	(no_connect
-		(at 383.54 106.68)
-		(uuid "be7f4e23-f7d7-5989-b4ac-387bd873d6f9")
-	)
-	(wire
-		(pts
-			(xy 383.54 96.52)
-			(xy 381 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0a348a5d-8262-5df8-9d08-24237b00a9d7")
-	)
-	(global_label "GND_ISO"
-		(shape passive)
-		(at 381 96.52 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "247cccb6-2386-5eba-80c2-1a0ff332e01a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 381 96.52 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
 			)
 		)
 	)
@@ -6964,15 +7104,27 @@
 		)
 		(uuid "4a2918e0-43ab-5688-bb63-e2893a459b8a")
 	)
-	(label "DMX_B"
+	(global_label "GND_ISO"
+		(shape passive)
 		(at 381 99.06 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify right)
 		)
-		(uuid "7b256812-d32e-5802-bb50-7bf7faa347f6")
+		(uuid "b4b813bf-75cc-5f3b-9301-31001400671f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 381 99.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -6985,7 +7137,7 @@
 		)
 		(uuid "1af7ce38-e733-587c-a217-bfd669a7c6b1")
 	)
-	(label "DMX_A"
+	(label "DMX_B"
 		(at 381 101.6 180)
 		(effects
 			(font
@@ -6993,7 +7145,28 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "633adc20-1772-558a-808c-7e75de0f4452")
+		(uuid "380fc3f6-6dd6-5205-ad3b-a470bc380494")
+	)
+	(wire
+		(pts
+			(xy 383.54 104.14)
+			(xy 381 104.14)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "435cff0c-c343-5516-87ae-f7400d0e95a4")
+	)
+	(label "DMX_A"
+		(at 381 104.14 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "2613f430-4497-5d09-b352-c6ddfb51b7bd")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x05")

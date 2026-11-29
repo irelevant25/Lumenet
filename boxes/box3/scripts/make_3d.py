@@ -26,8 +26,8 @@ W, H, CENTER = r.W, r.H, r.CENTER
 VIEWS = {  # file name -> (camera location, target, orthographic scale or None)
     "dmxbox3_angle": ((0.14, -0.18, 0.105), CENTER, None),
     "dmxbox3_top": ((W / 2, -H / 2, 0.3), (W / 2, -H / 2, 0.0), 0.113),
-    "dmxbox3_usb_side": ((-0.15, -0.045, 0.06), (0.03, -0.031, 0.004), None),
-    "dmxbox3_dmx_side": ((0.24, -0.006, 0.07), (0.06, -0.031, 0.006), None),
+    "dmxbox3_usb_side": ((-0.15, -0.049, 0.06), (0.03, -0.037, 0.004), None),
+    "dmxbox3_dmx_side": ((0.24, -0.010, 0.07), (0.06, -0.037, 0.006), None),
 }
 PRINT_VIEWS = {  # file name -> (camera location, target)
     "dmxbox3_print_front": ((-0.123, 0.118, 0.137), (0.050, -0.033, 0.004)),

@@ -1,8 +1,8 @@
-// The dmxbox 1 board for the Pico SDK (PICO_BOARD=dmxbox1): a Raspberry Pi Pico,
+// The dmxbox 0 board for the Pico SDK (PICO_BOARD=dmxbox0): a Raspberry Pi Pico,
 // as the SDK's own boards/pico.h describes it, with the log on GPIO12. The pins
 // are in box.h.
-#ifndef _BOARDS_DMXBOX1_H
-#define _BOARDS_DMXBOX1_H
+#ifndef _BOARDS_DMXBOX0_H
+#define _BOARDS_DMXBOX0_H
 
 pico_board_cmake_set(PICO_PLATFORM, rp2040)
 

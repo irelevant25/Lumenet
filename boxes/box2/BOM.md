@@ -1,132 +1,111 @@
-# dmxbox 2: parts and how to build it
+# dmxbox 2: parts and how to order them
 
-dmxbox 2 (box 2) is a Microchip PIC32MX270F256B with one DMX output with RDM and the switch for its number, and a
-USB-C socket. Every part is through-hole: JLCPCB makes the bare board and you solder the parts. The PIC gets its
-firmware from a programmer on J2. Designators (U1, R24, …) match the [schematic](dmxbox2_schematic.pdf) and the
-[assembly drawing](dmxbox2_assembly.pdf); the DMX side is box 1's, part for part and with the same names.
+dmxbox 2 (box 2) has one DMX output with RDM and one USB-C socket: box 3 without the hub and the OUT and POWER
+sockets. It is a USB network adapter on the computer. Designators (U1, R14, …) match the
+[schematic](dmxbox2_schematic.pdf) and the [assembly drawing](dmxbox2_assembly.pdf); they are box 4's names for
+the same parts, so there are gaps in the numbers.
 
-The board is 100 × 62 mm, two layers.
+The board is 86 × 66 mm, two layers. JLCPCB makes it and solders every part on it, all on the top side. You make
+one cable to the XLR socket in the box wall.
 
 ## 1. The board from JLCPCB
 
-Upload [jlcpcb/dmxbox2_gerbers.zip](jlcpcb/dmxbox2_gerbers.zip) on the PCB quote page. The defaults fit: 2 layers,
-FR-4, 1.6 mm, any color, HASL lead-free, 5 boards. No assembly: you solder the parts.
+Upload [jlcpcb/dmxbox2_gerbers.zip](jlcpcb/dmxbox2_gerbers.zip) on the PCB quote page. The defaults fit:
+2 layers, FR-4, 1.6 mm, any color, HASL lead-free, 5 boards. Then switch on **PCB Assembly**:
 
-## 2. What you buy
+* Economic, top side, the number of boards to assemble (2 is the minimum).
+* BOM: [jlcpcb/dmxbox2_bom.csv](jlcpcb/dmxbox2_bom.csv); placement: [jlcpcb/dmxbox2_cpl.csv](jlcpcb/dmxbox2_cpl.csv).
+* Check the placement preview: JLCPCB's pink pin-1 dot of every chip and transistor must sit at the pin-1 mark of
+  the silkscreen, the diode's "−" at its band, the USB socket's opening at the board edge, J4 and J7 along their
+  pads (either end first is fine) and SW1's keys towards the board edge. The CPL file turns each part the way
+  JLCPCB's preview showed box 4's same parts right on 27 November 2026. Tick **Confirm Parts Placement** and
+  JLCPCB's engineers check it too.
 
-| Qty | Ref | Part | Notes |
+65 parts on 31 lines, all in stock on 29 November 2026. Nine are extended parts (about $3 each per order):
+
+| Ref | Part | LCSC |
+|---|---|---|
+| U1 | Raspberry Pi RP2040 | C2040 |
+| Y1 | Abracon ABM8-272-T3, 12 MHz (the crystal Raspberry Pi names for the RP2040) | C20625731 |
+| U9 | ST ST485BDR, RS-485 (MAX485 pins, 0.3 mA) | C91197 |
+| J1 | HRO TYPE-C-31-M-12, USB-C socket | C165948 |
+| U5 | EVISUN B0505XT-1WR3, isolated 5 V to 5 V, 1 W, 1.5 kV (Mornsun's package and pins) | C19188495 |
+| U6, U7, U8 | Lite-On 6N137S-TA1-L, optocoupler: DMX send, direction, receive | C92651 |
+| J4 | hanxia SMD pin header 1 × 3, 2.54 mm: DMX OUT | C41417360 |
+| J7 | hanxia SMD socket strip (female) 1 × 6, 2.54 mm: the service pins | C42380984 |
+| SW1 | kangshen DSPV08LSGET, piano DIP switch with 8 keys: the box number | C3293170 |
+
+Everything else is a basic part: W25Q128JVSIQ flash, XC6206 3.3 V regulator, PSM712 (protection of the DMX
+line), LEDs, resistors and capacitors. For 5 boards: about $45 of parts and $37 of fees, plus the boards and
+shipping (`scripts/check_parts.py` asks JLCPCB for today's numbers).
+
+## 2. What you buy and fit
+
+| Qty | For | Part | Notes |
 |---|---|---|---|
-| 1 | U1 | PIC32MX270F256B-I/SP, DIP-28 | The narrow DIP ("SP"). |
-| 1 | U1 | IC socket DIP-28, 7.62 mm (narrow) | |
-| 1 | Y1 | crystal 8 MHz, HC-49/US | |
-| 1 | U2 | MCP1700-3302E/TO, 3.3 V regulator, TO-92 | Its flat side as on the board. |
-| 1 | J1 | GCT USB4085-GF-A, USB-C socket, through-hole | |
-| 3 | U6, U7, U8 | 6N137, optocoupler, DIP-8 | |
-| 1 | U9 | MAX485 or SN75176BP, RS-485, DIP-8 | The same pins. |
-| 4 | U6 to U9 | IC socket DIP-8, 7.62 mm | |
-| 1 | U5 | Recom RKK-0505S/H, isolated DC-DC 5 V to 5 V, 1 W | SIP7 with 4 pins: it fits one way only. |
-| 1 | SW1 | piano DIP switch, 8 keys, through-hole, rows 7.62 mm apart (for example ONPOW DPL08RGT) | The keys at the board edge. |
-| 1 each | D4, D5, D6 | LED 3 mm: green, yellow, red | |
-| 2 | D1, D2 | P6KE6.8CA, TVS diode, DO-15 | "CA": both ways, so either way round. |
-| 2 | R1, R2 | 5.1 kΩ | Resistors: 0.25 W, axial (0207), legs bent to 7.62 mm. |
-| 1 | R3 | 10 kΩ | |
-| 4 | R4, R25, R27, R29 | 1 kΩ | |
-| 2 | R21, R22 | 330 Ω | |
-| 1 | R23 | 1.5 kΩ | |
-| 2 | R24, R26 | 180 Ω | |
-| 1 | R28 | 390 Ω | |
-| 2 | R30, R32 | 470 Ω | |
-| 1 | R31 | 120 Ω | |
-| 1 | R33 | 270 Ω | |
-| 9 | C3, C4, C5, C9, C26, C30 to C33 | 100 nF, ceramic, 5 mm lead spacing | |
-| 2 | C7, C8 | 22 pF, ceramic C0G (NP0), 5 mm lead spacing | |
-| 3 | C1, C2, C6 | 10 µF, ceramic X5R or X7R, 10 V or more, 5 mm lead spacing | C6 is the PIC's core supply (VCAP): not an electrolytic. |
-| 1 | C29 | 10 µF, electrolytic, 16 V or more, 5 mm wide, 2 mm lead spacing | Mind its "−" stripe. |
-| 1 | J2 | pin header, male, 1 × 6, 2.54 mm | For the programmer. |
-| 1 | J4 | pin header, male, 1 × 5, 2.54 mm | To the XLR socket. |
-| 1 | DMX OUT | XLR 5-pin **female** panel socket XLR-5G-C | In the back wall. |
-| 1 | J4 | 5 wires with a 1 × 5 female housing, 2.54 mm (Dupont) | From J4 to the XLR socket. |
-| | | the printed case | See [section 4](#4-the-case): about 70 g of PETG. |
+| 1 | DMX OUT | XLR 3-pin **female** panel socket XLR-3G-C | In the back wall. |
+| 1 | J4 | 3 wires with a 1 × 3 female housing, 2.54 mm (Dupont) | From the pin header on the board to the socket. |
+| 1 | J7 | jumper wire, male to male | For BOOT and RUN, see [below](#6-the-service-pins-j7). |
+| | | the printed case | See [section 4](#4-the-case): about 65 g of PETG. |
 | 4 | | M3 heat-set inserts, 5.7 mm long, 4.6 mm wide (for example Ruthex M3 × 5.7) | In the case's four posts. |
 | 4 | H1 to H4 | M3 hex standoffs, male-female, 25 mm | Through the board into the inserts; the lid sits on them. |
 | 4 | | M3 countersunk screws, 6 mm (ISO 10642) | The lid, into the standoffs. |
 | 2 | | M3 screws, 10 mm, and nuts | The XLR. |
-| 3 | D4, D5, D6 | round light pipes, 3 mm, about 19 mm below their head, for a 3.2 mm hole | The LEDs stand 8.3 mm high: a 25.4 mm pipe cut to 19 mm. |
+| 3 | D4, D5, D6 | round light pipes, 3 mm, 25.4 mm (1 inch) below their head, for a 3.2 mm hole | Pushed into the lid, over the LEDs. |
 | 4 | | rubber feet | If you like. |
-| 1 | | USB-C cable, for data (not charge-only) | |
 
-To put the firmware on the PIC once: a programmer, an MPLAB Snap (PG164100, the cheapest) or a PICkit 4 or 5, and
-MPLAB X IDE with IPE from microchip.com (free).
+## 3. Wiring the socket
 
-## 3. Soldering
+Pin n of the header is the socket's pin n (pin 1 is at "1 COM" on the board):
 
-Low parts first, so the board lies flat while you solder: the resistors, the diodes D1 and D2, the ceramic
-capacitors, the crystal Y1, the five IC sockets (their notch as on the board), U2 (its flat side as on the board),
-J2 and J4, the USB-C socket J1, the LEDs (the flat side of the rim, the cathode, as on the board; their tops about
-8 mm above the board, where the light pipes end), SW1 (its keys at the board edge), U5 (its pin 1 at the square pad)
-and C29 (its stripe away from the "+" on the board). Then the chips into their sockets, each with its notch to the
-notch of the socket: the PIC, the three 6N137 and the MAX485.
+| Header | Socket | Pin 1 | Pin 2 | Pin 3 |
+|---|---|---|---|---|
+| J4 | DMX OUT (XLR) | common | Data − | Data + |
 
-Test before the chips go in: with USB plugged in, 3.3 V between pins 2 (VDD) and 3 (GND) of J2, and about 5 V
-between U5's pins 7 and 5 (the isolated side: 4.6 to 5.5 V).
-
-Wiring the XLR socket: pin n of J4 is the socket's pin n (pin 1 is "1 COM" on the board): 1 common, 2 Data −,
-3 Data +, 4 and 5 free. J4 is on the isolated side: pin 1 is the DMX common, not the box's ground.
+J4 is on the isolated side: pin 1 is the DMX common, not the box's ground.
 
 ## 4. The case
 
-A base and a lid printed in PETG, 70 × 141 × 36 mm closed: box 1's case with an opening for the USB-C socket in
-the front wall, the XLR in the middle of the back wall.
-[case_print/dmxbox2_base.stl](case_print/dmxbox2_base.stl) and [case_print/dmxbox2_lid.stl](case_print/dmxbox2_lid.stl),
-each already turned as it prints. Pictures: [from the front](3d/dmxbox2_print_front.png),
-[from the back](3d/dmxbox2_print_back.png), [opened](3d/dmxbox2_print_open.png). Print it as box 4's case
-([box 4's BOM.md](../box4/BOM.md#4-the-case)).
+A base and a lid printed in PETG, 74 × 127 × 36 mm closed: box 4's case, narrower, with one USB-C opening and the
+XLR in the middle of the back wall. [case_print/dmxbox2_base.stl](case_print/dmxbox2_base.stl) and
+[case_print/dmxbox2_lid.stl](case_print/dmxbox2_lid.stl), each already turned as it prints (the base standing on
+its floor, the lid on its top). Pictures: [from the front](3d/dmxbox2_print_front.png),
+[from the back](3d/dmxbox2_print_back.png), [opened](3d/dmxbox2_print_open.png). `scripts/make_print_case.py`
+makes them from the board's layout; `case_print/dmxbox2_case_print.step` has both parts for changes in a CAD
+program.
 
-## 5. The firmware
+Print it as box 4's case ([box 4's BOM.md](../box4/BOM.md#4-the-case)): PETG, 0.2 mm layers, 5 walls, 5 top and
+5 bottom layers, 20 % gyroid, no supports and no brim; the labels in a second color by loading
+`dmxbox2_base.stl` with `dmxbox2_base_text.stl` as one object of several parts (the same for the lid).
 
-The PIC comes empty and takes its firmware through J2:
-
-1. Build it once: `firmware\build.cmd` makes `dmxbox2.hex` next to it (XC32 and the rest: see DEV.md,
-   "dmxbox 2: the PIC32 firmware").
-2. Plug the box into USB: the PIC gets its 3.3 V from the box, not from the programmer.
-3. Join the programmer to J2, pin n to pin n: 1 MCLR (the arrow on the programmer), 2 VDD, 3 GND, 4 PGD, 5 PGC.
-4. Run `firmware\flash.cmd` for an MPLAB Snap, `flash.cmd PK4` or `flash.cmd PK5` for a PICkit. Or in MPLAB IPE:
-   device PIC32MX270F256B, the tool, the file, Program.
-
-The box starts as soon as the programmer lets go of it; new firmware later goes the same way. Programming erases
-the presets stored in the box.
-
-## 6. Putting it together
+## 5. Putting it together
 
 1. Press the four heat-set inserts into the posts of the base: a soldering iron at about 240 °C, straight down
    until each one is flush, then let it cool.
 2. Solder the cable to the XLR socket (pin n to pin n) and screw the socket into the back wall, the nuts inside.
 3. Set the board on the posts, SW1 towards the slot in the side and the USB-C socket in the front opening. Screw
    the four standoffs through its holes into the inserts. Plug the cable onto J4.
-4. Push the three light pipes into the lid from above, put the lid on and screw it to the standoffs.
-5. Set the box number with SW1, through the slot with a pen tip: a key pressed down adds the number printed next
-   to it (1, 2, 4 … 128 from the left; go by these, not by any numbers on the switch itself). With the number n
-   the box has the address 10.1.n.1 and Art-Net universe n; every box on one computer needs its own number.
-6. Plug it into a computer: a new network adapter appears, the green LED stops blinking and stays on.
+4. Push the three light pipes into the lid from above, put the lid on (its lip goes inside the walls) and screw
+   it to the standoffs.
+5. Set the box number with SW1, through the slot with a pen tip: a key pressed down adds the number printed
+   next to it (1, 2, 4 … 128; go by these, not by any numbers on the switch itself). With the number n the box
+   has the address 10.1.n.1 and Art-Net universe n; every box on one computer needs its own number.
+6. Plug it into a computer. A new box has an empty flash, so the RP2040 starts its USB boot loader and a drive
+   called RPI-RP2 appears. Run `firmware\build.cmd` once (see DEV.md), then `firmware\flash.cmd`: it copies the
+   firmware onto it. Later updates go the same way; flash.cmd then asks the box to restart into its boot loader
+   by itself.
 
-## 7. J2: the programmer and the log
+## 6. The service pins (J7)
 
-| Pin | Name | What it is for |
-|---|---|---|
-| 1 | MCLR | the programmer holds the PIC in reset while it writes |
-| 2 | VDD | 3.3 V from the box: the programmer measures it |
-| 3 | GND | ground |
-| 4 | PGD | programming data; otherwise what the firmware reports, as text: to the RX of a 3.3 V USB-serial adapter (its GND to pin 3), 250000 baud |
-| 5 | PGC | programming clock; otherwise the red LED |
-| 6 | | free |
+As on box 4 ([its BOM.md](../box4/BOM.md#6-the-service-pins-j7)): GND, BOOT (to GND while plugging in: the USB
+boot loader), RUN (to GND: a restart), SWCLK and SWDIO (a debug probe), LOG (the firmware's report at
+250000 baud). The names are on the board, above the pins.
 
 ## Power
 
-The box asks the computer for 250 mA and draws about 150 mA; any USB port gives that. Unlike the other boxes it
-does not measure its supply voltage.
+The box asks the computer for 250 mA and draws about 150 to 200 mA; any USB port gives that.
 
 ## Not built yet
 
-This board is the first revision: nothing of it has been built or measured. It passes KiCad's electrical and
-design rule checks, and its nets match the schematic. Its firmware builds without a warning; its DMX line (frames,
-and the RDM search and requests through it) passes its test on a PC (`test_line`), but has never run on a PIC.
+This is the first revision: nothing of it has been built or measured. The board passes KiCad's electrical and
+design rule checks, and its nets match the schematic. Its circuit is box 4's, which is not built yet either.

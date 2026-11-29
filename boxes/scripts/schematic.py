@@ -185,7 +185,7 @@ def own_symbols():
 
 
 def own_symbol(lib_id):
-    """The spec of one of the box's own symbols by its lib_id ("dmxbox2:DCDC_RKK"), or None."""
+    """The spec of one of the box's own symbols by its lib_id ("dmxbox1:DCDC_RKK"), or None."""
     lib, _, name = lib_id.partition(":")
     return own_symbols().get(name) if lib == box.NAME else None
 

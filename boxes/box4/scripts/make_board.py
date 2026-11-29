@@ -69,12 +69,12 @@ PLACE = {
     "R27": (69.2, 27.9, 90), "R28": (70.2, 41.1, 0),
     "U9": (76.0, 16.5, 0), "C33": (76.0, 21.5, 0),
     "R30": (72.0, 34.5, 90), "R31": (73.2, 39.1, 0), "R32": (72.0, 43.7, 90), "D2": (76.4, 45.7, 0),
-    "J4": (79.0, 35.58, 0),
+    "J4": (79.0, 33.04, 0),
     # DMX IN: its optocoupler below the DC-DC module, the receiver and the line's parts below DMX OUT
     "R38": (53.6, 63.7, 0), "C36": (53.6, 67.6, 0),
     "U12": (62.01, 65.0, 180), "R37": (70.2, 66.3, 0),
     "U11": (72.2, 58.0, 90), "C35": (72.2, 63.3, 0),
-    "J8": (79.0, 58.6, 0), "R39": (74.6, 66.6, 90), "R40": (78.5, 67.6, 0), "R41": (74.6, 70.2, 90),
+    "J8": (79.0, 56.06, 0), "R39": (74.6, 66.6, 90), "R40": (78.5, 67.6, 0), "R41": (74.6, 70.2, 90),
     "D7": (78.5, 71.4, 0),
     # MIDI at the bottom edge
     "U10": (39.81, 59.04, 0), "R33": (31.4, 61.1, 0), "D3": (31.4, 63.5, 0), "R34": (46.6, 58.5, 90),
@@ -108,7 +108,7 @@ REF_AT = {  # part names away from their footprint's own place, where that is ta
 
 POWER_NETS = ("VBUS_IN", "VBUS_PWR", "VBUS_OUT", "+5V", "*/OUT_S", "OUT_S", "+5V_ISO", "*/+5V_ISO")
 SUPPLY_NETS = ("GND", "GND_ISO", "*/GND_ISO", "+3V3", "*/+1V1", "*/HUB_3V3")
-FOOTPRINTS = [footprintlib.DCDC, footprintlib.SWITCH, footprintlib.HEADER5, footprintlib.SOCKET6]
+FOOTPRINTS = [footprintlib.DCDC, footprintlib.SWITCH, footprintlib.HEADER3, footprintlib.HEADER5, footprintlib.SOCKET6]
 
 
 def named(ref):

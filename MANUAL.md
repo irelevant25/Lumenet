@@ -573,10 +573,11 @@ same levels on every kind of output, and so does a box: its own master stays at 
   the network until an output is added here.
 
 **dmxbox.** A box has an output, a DMX socket, for each universe it sends, and says how many when the desk
-finds it. The box with the Pico has one, at 192.168.7.1. A box with a number switch answers at 10.1.n.1 for
-the number n on its switch, and the desk finds it by itself on the PC's network adapters. dmxbox 4 is such a
-box, with one output: its switch gives 0 to 255, and every box on one PC needs its own number. Its lights with
-RDM are in the RDM tab of Settings (see [RDM](#rdm)), and its MIDI sockets are a MIDI device of the PC.
+finds it. The first box, a Pico on a perfboard, has one, at 192.168.7.1. A box with a number switch answers at
+10.1.n.1 for the number n on its switch, and the desk finds it by itself on the PC's network adapters. dmxbox 0
+to 4 are such boxes, with one output each: the switch gives 0 to 255, and every box on one PC needs its own
+number. Their lights with RDM are in the RDM tab of Settings (see [RDM](#rdm)), and the MIDI sockets of a
+dmxbox 4 are a MIDI device of the PC.
 
 * **Automatic:** while the project lists no boxes, every box that answers plays by itself: the box with the
   Pico first, then the others in the order of the numbers on their switches, each output the next universe
@@ -634,7 +635,7 @@ and others), at a serial port of this PC: each plays one universe, or Off, which
 ### RDM
 
 A light with RDM tells its dmxbox what it is, and takes its DMX address, its mode and its name from the desk,
-so nobody has to climb to it. dmxbox 4 looks for the lights with RDM on its DMX line when it starts. They are in
+so nobody has to climb to it. A dmxbox looks for the lights with RDM on its DMX line when it starts. They are in
 **Settings**, in the **RDM** tab, a table for each box that answers.
 
 * **The table:** each light with its name (the one it was given, else its model), its maker, model and RDM
@@ -1624,11 +1625,11 @@ their manuals do not say. They were tried with the simulators below, not yet wit
 
 A lighting console's DMX output goes into DMX IN of a dmxbox 4, the male XLR beside DMX OUT: the console then
 plays the desk as a controller does. While the box is plugged in, Settings, MIDI lists its DMX IN as a device,
-"DMX IN (box 3)" for box 3: tick it, and Learn takes the console's channel you move. A channel moves a fader
-with its level (0 to 255; **Takes over at the desk's value** as for any fader), and presses a key from half
-(128) up, letting it go below. Nothing goes back to a console, so such a control has no Light or Motor. When
-the console is plugged in, its first frame only shows where its faders stand: a button held then presses
-nothing. The box goes on sending its own DMX OUT meanwhile.
+"DMX IN (switch 3)" for a box set to 3 on its switch: tick it, and Learn takes the console's channel you move.
+A channel moves a fader with its level (0 to 255; **Takes over at the desk's value** as for any fader), and
+presses a key from half (128) up, letting it go below. Nothing goes back to a console, so such a control has no
+Light or Motor. When the console is plugged in, its first frame only shows where its faders stand: a button
+held then presses nothing. The box goes on sending its own DMX OUT meanwhile.
 
 ### Without a controller
 

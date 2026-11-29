@@ -1,4 +1,4 @@
-// The DMX line of box 2 on UART1 (dmx_line.h).
+// The DMX line of box 1 on UART1 (dmx_line.h).
 //
 // A packet, DMX frame or RDM request: the break (the line low for 180 us), the
 // mark after the break (40 us), then its bytes at 250 000 baud with two stop

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.SignalR;
@@ -101,6 +102,11 @@ internal static class Program
 
         WebApplication app = builder.Build();
 
+        // A desk that other devices use, without a page of its own open (a Raspberry Pi in a venue): LAN
+        // is on from the start. Only a page on the desk's own computer can switch it off, as always.
+        if (builder.Configuration.GetValue<bool>("Lan:OnAtStart"))
+            app.Services.GetRequiredService<LanAccess>().Switch(true);
+
         // The desk plays its sounds through the engine of this PC; what a hand sets on the mixer's PLAYER
         // L/R of a Soundcraft Ui mixer (the volume of all sounds, MUTE) every page hears of.
         Desk soundDesk = app.Services.GetRequiredService<Desk>();
@@ -139,7 +145,17 @@ internal static class Program
         services.AddSingleton<ISoundCapture>(provider =>
         {
             var simulated = new SimulatedSoundCapture(provider.GetRequiredService<Simulators>());
-            return devices ? new CombinedSoundCapture(new WasapiSoundCapture(), simulated) : simulated;
+            if (!devices)
+                return simulated;
+
+            // Linux with ALSA: its inputs, and as its output what the desk itself plays (nothing else hears one).
+            if (!OperatingSystem.IsWindows() && AlsaPcm.Available)
+            {
+                SoundEngine engine = provider.GetRequiredService<SoundEngine>();
+                return new CombinedSoundCapture(new AlsaSoundCapture(engine.HearOwnSound), simulated);
+            }
+
+            return new CombinedSoundCapture(new WasapiSoundCapture(), simulated);
         });
         services.AddSingleton(provider => new SoundToLight(
             provider.GetRequiredService<ISoundCapture>(),
@@ -408,8 +424,8 @@ internal static class Program
         services.AddHostedService(provider => provider.GetRequiredService<OutputNetwork>());
     }
 
-    // The MIDI controllers of this PC: the system's (DryWetMIDI, on Windows and macOS), the
-    // simulated ones of sim.cmd, and the DMX IN of the boxes (a console plays the desk). Their setup
+    // The MIDI controllers of this PC: the system's (DryWetMIDI on Windows and macOS, ALSA's raw MIDI
+    // devices on Linux), the simulated ones of sim.cmd, and the DMX IN of the boxes (a console plays the desk). Their setup
     // belongs to the PC and is kept beside the LAN password, in midi.json: a test desk with a
     // password file of its own has a setup of its own too.
     private static void AddMidi(IServiceCollection services, string passwordFile)
@@ -421,7 +437,7 @@ internal static class Program
             IHubContext<DeskHub, IDeskClient> hub = provider.GetRequiredService<IHubContext<DeskHub, IDeskClient>>();
             return new MidiControl(
                 new CombinedMidiPorts(
-                    new DryWetMidiPorts(),
+                    AlsaMidiPorts.Works ? new AlsaMidiPorts() : new DryWetMidiPorts(),
                     new SimulatedMidiPorts(provider.GetRequiredService<Simulators>()),
                     new DmxInPorts(provider.GetRequiredService<BoxNetwork>())),
                 new MidiSetupFile(file, log),
@@ -468,17 +484,31 @@ internal static class Program
     }
 
     // The updates of Lumenet: the newest release of the repository "Update:Repository" names ("owner/name";
-    // a Lumenet.exe of a release on GitHub knows its own, see backend/Lumenet). Lumenet.exe puts a new
-    // version in its own place (ISelfReplace); the desk of run.cmd has no such way: git brings it the new one.
-    // The tests put in one of their own first, with a pretend GitHub.
+    // a release on GitHub writes its own into the program, see StampedRepository). Lumenet.exe puts a new
+    // version in its own place (ISelfReplace); the desk of run.cmd has no such way: git brings it the new
+    // one; Lumenet on Linux neither: its install command does. The tests put in one of their own first,
+    // with a pretend GitHub.
     private static void AddUpdate(IServiceCollection services, IConfiguration settings)
     {
+        string? stamped = StampedRepository();
         string? repository = settings["Update:Repository"];
+        if (string.IsNullOrWhiteSpace(repository))
+            repository = stamped;
+        string whyNot = stamped is not null && !OperatingSystem.IsWindows() ? AppUpdate.OnLinux : AppUpdate.FromSource;
         services.TryAddSingleton(provider => new AppUpdate(
             new HttpClient { Timeout = TimeSpan.FromMinutes(30) },
             repository,
             provider.GetService<ISelfReplace>(),
-            AppInfo.Version));
+            AppInfo.Version,
+            whyNot));
+    }
+
+    // "owner/name" of the repository whose release on GitHub made this program (publish.mjs passes it as
+    // LumenetRepository, the project file writes it in); null for one made on a PC, and for the tests.
+    private static string? StampedRepository()
+    {
+        return typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == "Repository")?.Value;
     }
 
     private static void AddHub(IServiceCollection services, AllowedOrigins origins)
@@ -640,22 +670,27 @@ internal static class Program
         return string.IsNullOrWhiteSpace(value) ? defaultValue : value;
     }
 
+    // The folders of the user, also before they exist: on Linux a new user (the service of the Raspberry Pi)
+    // has no ~/.local/share yet, and .NET would give an empty path for it, the program's own folder then.
     private static string DefaultProjectsFolder()
     {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), AppInfo.Name);
+        return Path.Combine(UserFolder(Environment.SpecialFolder.MyDocuments), AppInfo.Name);
+    }
+
+    private static string UserFolder(Environment.SpecialFolder folder)
+    {
+        return Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
     }
 
     // On this PC only, not in the documents: those may be copied to a cloud.
     private static string DefaultPasswordFile()
     {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "lan-password.txt");
+        return Path.Combine(UserFolder(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "lan-password.txt");
     }
 
     // On this PC only too: it is no project, only the work that is not saved yet.
     private static string DefaultAutosaveFile()
     {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "autosave.json");
+        return Path.Combine(UserFolder(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "autosave.json");
     }
 }

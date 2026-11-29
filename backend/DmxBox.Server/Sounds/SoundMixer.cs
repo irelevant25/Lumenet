@@ -31,6 +31,8 @@ internal sealed class SoundMixer : ISampleProvider
     private float[] _bus = [];
     private float[] _listen = [];
     private ListenTap? _tap;
+    private float[] _ownSound = [];
+    private OwnSound? _own;
     private float _master = 1;
     private double _volume = 1;
     private bool _mute;
@@ -87,6 +89,15 @@ internal sealed class SoundMixer : ISampleProvider
     public void Tap(ListenTap? tap)
     {
         Volatile.Write(ref _tap, tap);
+    }
+
+    /// <summary>
+    /// Where what goes out goes as well, in one channel (the mean of the two, under the volume of all sounds and
+    /// MUTE): sound to light on Linux, which has no other way to hear it; null for none. From any thread.
+    /// </summary>
+    public void Hear(OwnSound? own)
+    {
+        Volatile.Write(ref _own, own);
     }
 
     /// <summary>Whether a sound plays, and where it is; from any thread.</summary>
@@ -237,6 +248,9 @@ internal sealed class SoundMixer : ISampleProvider
         ListenTap? tap = Volatile.Read(ref _tap);
         if (tap is not null && _listen.Length < frames * 2)
             _listen = new float[frames * 2];
+        OwnSound? own = Volatile.Read(ref _own);
+        if (own is not null && _ownSound.Length < frames)
+            _ownSound = new float[frames];
         for (int frame = 0; frame < frames; frame++)
         {
             master += masterStep;
@@ -248,6 +262,9 @@ internal sealed class SoundMixer : ISampleProvider
                 _listen[frame * 2] = Math.Clamp(bus[frame * 2] * master, -1f, 1f);
                 _listen[frame * 2 + 1] = Math.Clamp(bus[frame * 2 + 1] * master, -1f, 1f);
             }
+
+            if (own is not null)
+                _ownSound[frame] = Math.Clamp((bus[frame * 2] + bus[frame * 2 + 1]) * 0.5f * master, -1f, 1f);
         }
 
         _master = target2;
@@ -255,6 +272,7 @@ internal sealed class SoundMixer : ISampleProvider
             buffer[index] = Math.Clamp(buffer[index], -1f, 1f);
 
         tap?.Write(_listen.AsSpan(0, frames * 2));
+        own?.Write(_ownSound.AsSpan(0, frames), WaveFormat.SampleRate);
 
         PublishStates();
         return buffer.Length;

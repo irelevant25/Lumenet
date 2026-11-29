@@ -1,0 +1,37 @@
+# The desk on the computer's own screen, full screen: Chromium in cage, a small Wayland compositor that
+# shows one program and nothing else, on the first console (tty1). install.sh --screen puts this file
+# into /etc/systemd/system on a Linux without a desktop (Raspberry Pi OS Lite). It starts when a screen
+# is connected as the computer starts; one plugged in later: sudo systemctl start lumenet-screen.
+# The page it shows is on this computer, so it is the one that can switch LAN off.
+
+[Unit]
+Description=Lumenet on this computer's screen
+Wants=lumenet.service dbus.socket systemd-logind.service
+After=lumenet.service dbus.socket systemd-logind.service systemd-user-sessions.service plymouth-quit-wait.service
+# It takes tty1 from the login prompt, after it, so that the prompt does not take it back.
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Type=simple
+User=lumenet-screen
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+# Only with a screen: a connector of the graphics card that says "connected".
+ExecCondition=/bin/sh -c 'grep -qsx connected /sys/class/drm/card*-*/status'
+# The browser install.sh found (chromium-browser on Raspberry Pi OS, chromium on Debian). It shows the
+# page as it comes; a page that cannot reach the desk yet tries again by itself.
+ExecStart=/usr/bin/cage -s -- /usr/lib/lumenet-screen/browser --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --password-store=basic --app=http://localhost:5080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

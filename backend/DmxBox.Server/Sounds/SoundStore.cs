@@ -364,7 +364,10 @@ public sealed record SoundFileInfo(string Hash, string Name, double Seconds, int
     internal string Path { get; init; } = "";
 }
 
-/// <summary>Opens the sound files for playing: WAV and AIFF everywhere, the rest through Windows' Media Foundation.</summary>
+/// <summary>
+/// Opens the sound files for playing: WAV and AIFF everywhere, MP3 through Windows' Media Foundation or, on
+/// Linux, NLayer (<see cref="Mp3Reader"/>); the rest through Media Foundation, so on Windows only.
+/// </summary>
 internal static class SoundFiles
 {
     /// <summary>A reader of the file, from its start.</summary>
@@ -378,8 +381,73 @@ internal static class SoundFiles
         if (ending is ".aif" or ".aiff")
             return new AiffFileReader(path);
         if (!OperatingSystem.IsWindows())
-            throw new DeskException($"A {ending} file plays on Windows only; WAV and AIFF play everywhere.");
+        {
+            return ending == ".mp3"
+                ? new Mp3Reader(path)
+                : throw new DeskException($"A {ending} file plays on Windows only; MP3, WAV and AIFF play everywhere.");
+        }
 
         return new MediaFoundationReader(path);
+    }
+}
+
+/// <summary>
+/// An MP3 file decoded by NLayer, a decoder in C# alone: on Linux, where Windows' Media Foundation is not.
+/// It gives 32-bit floats; its length and position count their bytes, as NLayer's own.
+/// </summary>
+internal sealed class Mp3Reader : WaveStream
+{
+    private readonly NLayer.MpegFile _file;
+    private readonly WaveFormat _format;
+
+    /// <summary>Opens the file.</summary>
+    /// <param name="path">An MP3 file.</param>
+    public Mp3Reader(string path)
+    {
+        _file = new NLayer.MpegFile(path);
+        _format = WaveFormat.CreateIeeeFloatWaveFormat(_file.SampleRate, _file.Channels);
+    }
+
+    /// <inheritdoc />
+    public override WaveFormat WaveFormat => _format;
+
+    /// <inheritdoc />
+    public override long Length => _file.Length;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// On a whole frame of samples, inside the file. NLayer goes to the start of the MP3 frame (1152 samples)
+    /// that holds it: the samples from there to it are read and left.
+    /// </remarks>
+    public override long Position
+    {
+        get => _file.Position;
+        set
+        {
+            long wanted = Math.Clamp(value - (value % _format.BlockAlign), 0, _file.Length);
+            _file.Position = wanted;
+            byte[] skipped = new byte[4096];
+            long behind;
+            while ((behind = wanted - _file.Position) > 0)
+            {
+                int count = (int)Math.Min(behind, skipped.Length);
+                if (_file.ReadSamples(skipped, 0, count - (count % _format.BlockAlign)) <= 0)
+                    break;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        return _file.ReadSamples(buffer, offset, count - (count % _format.BlockAlign));
+    }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _file.Dispose();
+        base.Dispose(disposing);
     }
 }

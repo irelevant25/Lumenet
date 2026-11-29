@@ -7,6 +7,9 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
 
 * **Lumenet.exe** (Windows 10 and 11, 64-bit): download it from the [Releases](../../releases) page and start
   it, see [Lumenet.exe](#lumenetexe) below.
+* **Lumenet for Linux** (a Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit, or a 64-bit Linux PC): from the
+  same page, installed as a service with one command, see
+  [Lumenet on a Raspberry Pi or Linux](#lumenet-on-a-raspberry-pi-or-linux).
 * **From the sources** (the .NET 10 SDK and Node.js 22): `run.cmd` starts the desk program and the page; then
   open http://localhost:4200. Ctrl+C stops both. The top bar shows the version a release of the same commit
   has (0.1 and the number of commits, as Lumenet.exe does); without git it shows 0.1.0.
@@ -63,6 +66,43 @@ page and the examples are inside it, and so is .NET. Every release on the [Relea
   this exe and starts it (see [Updates](#updates)).
 * The exe is not signed: Windows may say that it does not know it (More info, then Run anyway), and the
   firewall asks once whether it may be reached from the network (for LAN).
+
+## Lumenet on a Raspberry Pi or Linux
+
+The desk on a Raspberry Pi (3, 4 or 5, with Raspberry Pi OS 64-bit) that stays in the venue, or on a 64-bit Linux
+PC with systemd. It runs as a service, from the start of the computer, and phones, tablets and PCs in the network
+use it in their browser. Every release on the [Releases](../../releases) page has `lumenet-linux-arm64.tar.gz`
+(a Raspberry Pi) and `lumenet-linux-x64.tar.gz` (a PC). On the computer:
+
+```sh
+tar -xzf lumenet-linux-arm64.tar.gz
+cd lumenet
+sudo ./install.sh            # or: sudo ./install.sh --screen
+```
+
+* `install.sh` installs what the desk needs and the system lacks (OpenSSL, the certificates of the web, ALSA),
+  makes the user `lumenet` the desk runs as (in the groups audio and dialout), puts the desk in /opt/lumenet
+  and its shows, settings and sounds in /var/lib/lumenet, and starts it. At its end it says the addresses of
+  the desk (http://<address>:5080) and the LAN password.
+* **LAN** is on from the start. Only a page on the computer itself switches it off or changes the password:
+  the page on its own screen.
+* **--screen:** the desk also shows full screen on a screen of the computer (Chromium; the script installs
+  it). On Raspberry Pi OS Lite it runs alone on the screen; on a desktop it opens when the desktop starts. It
+  shows when a screen is connected as the computer starts.
+* **Updates:** unpack the newer release and run `sudo ./install.sh` in it again; the shows and the settings
+  stay. The About tab of Settings says when one is out.
+* `sudo ./install.sh --remove` takes Lumenet away; /var/lib/lumenet stays. What the desk writes to its log:
+  `journalctl -u lumenet`.
+
+What Linux has of the desk:
+
+* **Sound:** the devices of ALSA, Linux's sound system, in the Sound tab of Settings: the Pi's headphone
+  socket, its HDMI, a USB sound card. MP3, WAV and AIFF files play; FLAC, M4A, AAC and WMA on Windows only.
+* **Sound to light:** the inputs of ALSA (a USB sound card or microphone: a Pi has none of its own), and as
+  its one output **What Lumenet plays**: the sounds of the desk itself. The sound of other programs cannot be
+  heard on Linux.
+* **MIDI:** controllers on USB and the MIDI of a box, as ALSA has them.
+* **Outputs:** the boxes need no driver; a DMX USB Pro or an Open DMX USB is a port like /dev/ttyUSB0.
 
 ## What is on the page
 

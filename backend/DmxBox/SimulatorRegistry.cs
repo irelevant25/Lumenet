@@ -84,7 +84,9 @@ public static class SimulatorRegistry
     /// %LOCALAPPDATA%\Lumenet (~/.local/share/Lumenet on Linux).
     /// </summary>
     public static string DefaultFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lumenet", "simulators");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        "Lumenet",
+        "simulators");
 
     /// <summary>
     /// Claims an address for a device, pulled out at first: no other simulator can take it until the

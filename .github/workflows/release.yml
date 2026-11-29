@@ -1,8 +1,10 @@
-# Every push to main makes Lumenet.exe and puts it on the Releases page of the repository, as the
-# only file of a new release, with the messages of the commits since the release before as its
-# notes. The tests of the page and of the desk program come first: when one fails, there is no
-# release. The version is 0.1.<number of commits> (backend/Version.props has the first two
-# numbers); publish.mjs makes the exe, as publish.cmd does on a PC.
+# Every push to main makes Lumenet.exe and puts it on the Releases page of the repository, in a new
+# release with the messages of the commits since the release before as its notes. The tests of the
+# page and of the desk program come first: when one fails, there is no release. The version is
+# 0.1.<number of commits> (backend/Version.props has the first two numbers); publish.mjs makes the
+# exe, as publish.cmd does on a PC. Then Lumenet for Linux joins the release: the tests of the desk
+# program run on Linux too, and lumenet-linux-arm64.tar.gz (a Raspberry Pi) and
+# lumenet-linux-x64.tar.gz (a PC) are added; when they fail, the release keeps Lumenet.exe alone.
 
 name: Release
 
@@ -92,3 +94,55 @@ jobs:
           else
             gh release create "$tag" publish/Lumenet.exe --title "Lumenet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
           fi
+
+  # Lumenet for Linux, made on Linux: the tests of the desk program there first (the box simulator built
+  # with make), then the two archives, put into the release the job above made.
+  linux:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the packages of the page
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build the box simulator
+        run: make -C firmware/sim
+
+      # ALSA's library, so that the sound tests of Linux play through it and hear from it
+      - name: ALSA
+        run: sudo apt-get update -qq && (sudo apt-get install -y --no-install-recommends libasound2t64 || sudo apt-get install -y --no-install-recommends libasound2)
+
+      # The project of the tests, not the whole solution: Lumenet.exe (backend/Lumenet) is for Windows alone.
+      - name: Test the desk program on Linux
+        run: dotnet test backend/DmxBox.Tests
+
+      - name: Version
+        id: version
+        run: echo "version=$(node publish.mjs --print-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Make Lumenet for Linux
+        run: node publish.mjs --linux arm64,x64 --version ${{ steps.version.outputs.version }}
+
+      - name: Add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "v${{ steps.version.outputs.version }}"
+          publish/lumenet-linux-arm64.tar.gz publish/lumenet-linux-x64.tar.gz --clobber

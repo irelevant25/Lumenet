@@ -1,3 +1,8 @@
 # Batch files get Windows line endings wherever they are checked out, and in the ZIP that GitHub
 # offers for download: with Unix line endings cmd.exe can miss a label that goto or call looks for.
 *.cmd text eol=crlf
+
+# The files of Lumenet for Linux (install.sh, the systemd units) keep Unix line endings everywhere: with
+# Windows ones the shell would take "\r" for part of each command.
+linux/** text eol=lf
+*.sh text eol=lf

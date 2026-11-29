@@ -112,7 +112,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
 
     private readonly SoundStore _store;
     private readonly string _setupFile;
-    private readonly bool _devices;
+    private readonly ISoundDevices? _system;
     private readonly ILogger _log;
     private readonly Lock _lock = new();
     private readonly long[] _starts = new long[Sound.MaxSounds];
@@ -146,7 +146,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     {
         _store = store;
         _setupFile = setupFile;
-        _devices = devices && OperatingSystem.IsWindows();
+        _system = devices ? SoundDevices.OfThisSystem() : null;
         _log = log;
         _setup = ReadSetup();
         _mixer.Route(_setup.Outputs - 1);
@@ -437,15 +437,24 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             return new ListenView(_setup.Listen, _listenState);
     }
 
+    /// <summary>
+    /// Where a copy of what goes out goes as well, in one channel: sound to light on Linux ("What Lumenet plays"),
+    /// which has no way of its own to hear an output; null for none. From any thread.
+    /// </summary>
+    public void HearOwnSound(OwnSound? own)
+    {
+        _mixer.Hear(own);
+    }
+
     // The devices of the PC that play: their ids, names and outputs.
     private SoundDevice[] ListDevices()
     {
-        if (!_devices || !OperatingSystem.IsWindows())
+        if (_system is null)
             return [];
 
         try
         {
-            return WindowsSound.Devices();
+            return _system.Devices();
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
@@ -466,11 +475,11 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             _openName = "";
             _openId = "";
             string state = SoundOutputView.Off;
-            if (_devices && OperatingSystem.IsWindows())
+            if (_system is not null)
             {
                 try
                 {
-                    if (WindowsSound.Open(_setup.Device, _mixer) is { } opened)
+                    if (_system.Open(_setup.Device, _mixer) is { } opened)
                     {
                         _output = opened.Output;
                         _openName = opened.Name;
@@ -512,16 +521,16 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             return;
 
         string state = SoundOutputView.Off;
-        if (_devices && OperatingSystem.IsWindows())
+        if (_system is not null)
         {
             try
             {
-                string id = _setup.ListenDevice.Length > 0 ? _setup.ListenDevice : WindowsSound.DefaultId();
+                string id = _setup.ListenDevice.Length > 0 ? _setup.ListenDevice : _system.DefaultId();
                 if (id.Length == 0)
                 {
                     state = SoundOutputView.NoDevice;
                 }
-                else if (!WindowsSound.Has(_setup.ListenDevice))
+                else if (!_system.Has(_setup.ListenDevice))
                 {
                     state = SoundOutputView.Missing;
                 }
@@ -532,7 +541,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
                 else
                 {
                     var tap = new ListenTap(_mixer.WaveFormat.SampleRate);
-                    if (WindowsSound.OpenListen(id, tap) is { } opened)
+                    if (_system.OpenListen(id, tap) is { } opened)
                     {
                         _listenOutput = opened.Output;
                         _listenName = opened.Name;
@@ -571,7 +580,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     // default device that changed (the sound follows it while no device is chosen).
     private void Watch()
     {
-        if (!_devices || !OperatingSystem.IsWindows())
+        if (_system is null)
             return;
 
         try
@@ -581,14 +590,14 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             lock (_lock)
             {
                 reopen = _output is { Failed: true }
-                    || (_state != SoundOutputView.Playing && WindowsSound.Has(_setup.Device))
-                    || (_state == SoundOutputView.Playing && _setup.Device.Length == 0 && WindowsSound.DefaultId() != _openId);
+                    || (_state != SoundOutputView.Playing && _system.Has(_setup.Device))
+                    || (_state == SoundOutputView.Playing && _setup.Device.Length == 0 && _system.DefaultId() != _openId);
                 if (!reopen && _setup.Listen)
                 {
                     // the device to listen on failed or came back, or Windows' default one is another now
-                    string wanted = _setup.ListenDevice.Length > 0 ? _setup.ListenDevice : WindowsSound.DefaultId();
+                    string wanted = _setup.ListenDevice.Length > 0 ? _setup.ListenDevice : _system.DefaultId();
                     listenAgain = _listenOutput is { Failed: true }
-                        || (_listenState is SoundOutputView.Missing or SoundOutputView.NoDevice && WindowsSound.Has(_setup.ListenDevice))
+                        || (_listenState is SoundOutputView.Missing or SoundOutputView.NoDevice && _system.Has(_setup.ListenDevice))
                         || (_listenState == SoundOutputView.Playing && wanted != _listenId)
                         || (_listenState == SoundOutputView.Same && wanted != _openId);
                     if (listenAgain)
@@ -634,6 +643,62 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             throw new DeskException($"The device of the sound could not be kept in {_setupFile}. {e.Message}");
         }
     }
+}
+
+/// <summary>The devices of the system that play, the default one, and opening one: Windows' (WASAPI) or Linux's (ALSA).</summary>
+internal interface ISoundDevices
+{
+    /// <summary>The devices that play now: their ids, names and outputs.</summary>
+    SoundDevice[] Devices();
+
+    /// <summary>True when the device with this id plays now; for "" when the system has a default device.</summary>
+    bool Has(string id);
+
+    /// <summary>The id of the system's default device; empty when it has none.</summary>
+    string DefaultId();
+
+    /// <summary>
+    /// Opens the device with this id, or for "" the system's default device; the mixer takes the device's
+    /// rate and outputs. Null when the device is not there.
+    /// </summary>
+    (ISoundOutput Output, string Name, string Id)? Open(string id, SoundMixer mixer);
+
+    /// <summary>Opens the device with this id to listen on: it plays what the tap gives. Null when it is not there.</summary>
+    (ISoundOutput Output, string Name, string Id)? OpenListen(string id, ListenTap tap);
+}
+
+/// <summary>The devices of this system: Windows', Linux's with ALSA, or none (another system, Linux without ALSA).</summary>
+internal static class SoundDevices
+{
+    /// <summary>The devices of this system; null where there are none to play on.</summary>
+    public static ISoundDevices? OfThisSystem()
+    {
+        if (OperatingSystem.IsWindows())
+            return new WindowsSoundDevices();
+        if (AlsaPcm.Available)
+            return new AlsaSoundDevices();
+        return null;
+    }
+}
+
+/// <summary>The devices of Windows, as <see cref="WindowsSound"/> has them.</summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+internal sealed class WindowsSoundDevices : ISoundDevices
+{
+    /// <inheritdoc />
+    public SoundDevice[] Devices() => WindowsSound.Devices();
+
+    /// <inheritdoc />
+    public bool Has(string id) => WindowsSound.Has(id);
+
+    /// <inheritdoc />
+    public string DefaultId() => WindowsSound.DefaultId();
+
+    /// <inheritdoc />
+    public (ISoundOutput Output, string Name, string Id)? Open(string id, SoundMixer mixer) => WindowsSound.Open(id, mixer);
+
+    /// <inheritdoc />
+    public (ISoundOutput Output, string Name, string Id)? OpenListen(string id, ListenTap tap) => WindowsSound.OpenListen(id, tap);
 }
 
 /// <summary>Where the sound goes out.</summary>

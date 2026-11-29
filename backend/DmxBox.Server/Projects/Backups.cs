@@ -20,13 +20,18 @@ public sealed record BackupSetup(string Folder, bool OnSave, int Keep)
     /// <summary>No folder yet: a save makes a backup once there is one.</summary>
     public static readonly BackupSetup None = new("", OnSave: true, DefaultKeep);
 
+    // A whole path of a folder of backups, as this system writes one.
+    private static readonly string WholePathExample = OperatingSystem.IsWindows()
+        ? @"G:\My Drive\Lumenet backups"
+        : "/media/usb/Lumenet backups";
+
     /// <summary>The setup, if it is possible.</summary>
     /// <exception cref="DeskException">The folder is no full path, or the number is out of range.</exception>
     internal BackupSetup Checked()
     {
         string folder = (Folder ?? "").Trim();
         if (folder.Length > 0 && (!Path.IsPathFullyQualified(folder) || folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0))
-            throw new DeskException("The folder of the backups has to be a whole path, like G:\\My Drive\\Lumenet backups.");
+            throw new DeskException($"The folder of the backups has to be a whole path, like {WholePathExample}.");
         if (Keep is < 1 or > MaxKeep)
             throw new DeskException($"A folder keeps 1 to {MaxKeep} backups.");
         return this with { Folder = folder };
@@ -171,7 +176,7 @@ internal sealed class Backups
         var candidates = new List<string>();
         foreach (DriveInfo drive in SafeDrives())
             candidates.Add(Path.Combine(drive.RootDirectory.FullName, "My Drive"));
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
         if (home.Length > 0)
         {
             candidates.Add(Path.Combine(home, "My Drive"));

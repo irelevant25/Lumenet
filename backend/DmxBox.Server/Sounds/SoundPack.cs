@@ -142,13 +142,19 @@ internal static class SoundPack
         }
     }
 
-    /// <summary>A name for a file: without what a file name cannot have.</summary>
+    /// <summary>
+    /// A name for a file: without what a file name cannot have on Windows, also on Linux (which bars only
+    /// "/"), so that a backup or an export made on a Raspberry Pi can be copied to any PC and to Google Drive.
+    /// </summary>
     public static string SafeName(string? name)
     {
-        string kept = new([.. (name ?? "").Where(letter => !Path.GetInvalidFileNameChars().Contains(letter) && letter is not ('/' or '\\'))]);
+        string kept = new([.. (name ?? "").Where(letter => !char.IsControl(letter) && !BarredInNames.Contains(letter))]);
         kept = kept.Trim().TrimEnd('.');
         return kept.Length == 0 ? "Lumenet" : kept;
     }
+
+    // What Windows bars from file names, besides the control characters.
+    private static readonly char[] BarredInNames = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
     // The parts of a pack of now as one text of Export: those its manifest names that it holds.
     private static async Task<string> TextOfPartsAsync(ZipArchive zip, ZipArchiveEntry manifest, CancellationToken cancel)

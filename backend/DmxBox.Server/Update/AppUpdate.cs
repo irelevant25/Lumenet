@@ -74,6 +74,10 @@ internal sealed partial class AppUpdate
     /// <summary>Why the desk of run.cmd does not update itself.</summary>
     public const string FromSource = "This desk runs from the source code: git pull and run.cmd bring the new version.";
 
+    /// <summary>Why Lumenet on Linux does not update itself: its install command brings the new version.</summary>
+    public const string OnLinux =
+        "On Linux the install command brings the new version: unpack the lumenet-linux file of the release and run sudo ./install.sh in it.";
+
     // How long an answer of GitHub counts before it is asked again.
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2);
 
@@ -84,6 +88,7 @@ internal sealed partial class AppUpdate
     private readonly HttpClient _http;
     private readonly string? _repository;
     private readonly ISelfReplace? _self;
+    private readonly string _whyNotSelf;
     private readonly string _current;
     private (Release Release, DateTime At)? _asked;
     private bool _installing;
@@ -93,11 +98,13 @@ internal sealed partial class AppUpdate
     /// <param name="repository">"owner/name" on GitHub; null or not of that form: no updates.</param>
     /// <param name="self">How this program replaces itself; null where it cannot (run.cmd).</param>
     /// <param name="current">The version that runs.</param>
-    public AppUpdate(HttpClient http, string? repository, ISelfReplace? self, string current)
+    /// <param name="whyNotSelf">Why it does not update itself without <paramref name="self"/>: <see cref="FromSource"/> at first.</param>
+    public AppUpdate(HttpClient http, string? repository, ISelfReplace? self, string current, string whyNotSelf = FromSource)
     {
         _http = http;
         _repository = repository is not null && RepositoryName().IsMatch(repository.Trim()) ? repository.Trim() : null;
         _self = self;
+        _whyNotSelf = whyNotSelf;
         _current = current;
         if (!_http.DefaultRequestHeaders.UserAgent.Any())
             _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(AppInfo.Name, current));
@@ -241,7 +248,7 @@ internal sealed partial class AppUpdate
     // Why this program cannot update itself; null when it can.
     private string? WhyNot()
     {
-        return _self is null ? FromSource : _self.CannotReplace;
+        return _self is null ? _whyNotSelf : _self.CannotReplace;
     }
 
     // The newest release, from GitHub or from a recent answer.

@@ -125,6 +125,12 @@ notification area of the taskbar, where its menu opens the page again, shows the
 say that it does not know the program, as it is not signed: More info, then Run anyway. Later versions come
 from the desk itself: Settings, About, says when one is out and puts it in place at a press.
 
+**On a Raspberry Pi or Linux:** `lumenet-linux-arm64.tar.gz` (a Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit) or
+`lumenet-linux-x64.tar.gz` (a PC) from the same release: unpack it and run `sudo ./install.sh` in it. The desk then
+runs as a service from the start of the computer, LAN on, and the script says its address and the LAN password;
+`--screen` shows it full screen on a screen of the computer as well (see the
+[manual](MANUAL.md#lumenet-on-a-raspberry-pi-or-linux)).
+
 **From the sources:** with the .NET 10 SDK and Node.js 22, `run.cmd` starts the desk; then open
 http://localhost:4200. `sim.cmd` starts a simulated box, Art-Net node, sACN receiver or USB interface for the
 desk to play on, or a MIDI controller to play it with, without the hardware (see

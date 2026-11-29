@@ -95,8 +95,9 @@ public sealed class BackupsTests : IDisposable
         BackupView again = Make().View;
         Assert.Equal((Target, false, 5, 0, null), (again.Folder, again.OnSave, again.Keep, again.Count, again.Problem));
 
+        string example = OperatingSystem.IsWindows() ? "G:\\My Drive\\Lumenet backups" : "/media/usb/Lumenet backups";
         Assert.Equal(
-            "The folder of the backups has to be a whole path, like G:\\My Drive\\Lumenet backups.",
+            $"The folder of the backups has to be a whole path, like {example}.",
             Assert.Throws<DeskException>(() => backups.Set(new BackupSetup("My Drive", OnSave: true, Keep: 5))).Message);
         Assert.Equal(
             "A folder keeps 1 to 1000 backups.",
@@ -115,6 +116,17 @@ public sealed class BackupsTests : IDisposable
         Assert.Equal(
             "Choose the folder of the backups first.",
             Assert.Throws<DeskException>(() => backups.Write(ExportText(null), "Concert")).Message);
+
+        // Linux has no drives: a folder that cannot be made (in /proc) is said when a backup is written.
+        if (!OperatingSystem.IsWindows())
+        {
+            const string barred = "/proc/Lumenet backups";
+            Assert.Null(backups.Set(new BackupSetup(barred, OnSave: true, Keep: 30)).Problem);
+            Assert.StartsWith(
+                $"The backup cannot be written to {barred}: ",
+                Assert.Throws<DeskException>(() => backups.Write(ExportText(null), "Concert")).Message);
+            return;
+        }
 
         char? free = FreeDriveLetter();
         if (free is null)

@@ -1240,9 +1240,62 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
   before (`.github/release-notes.mjs`; the first release, those since the workflow came). When a test fails,
   there is no release. The build there writes the repository into the exe, for its updates (see Updates).
 
+### Lumenet for Linux
+
+`node publish.mjs --linux arm64,x64` (`--page <folder>` takes a page built before instead of building one) makes
+`publish/lumenet-linux-arm64.tar.gz` and `lumenet-linux-x64.tar.gz`: `backend/DmxBox.Server` published
+self-contained as one file, renamed `lumenet` (`InvariantGlobalization`, so no ICU is needed; native libraries
+extracted to `~/.net` at the first start), the page as `wwwroot`, the examples, and from `linux/` `install.sh`,
+the systemd units `lumenet.service` and `lumenet-screen.service` and a README, with Unix line endings
+(`.gitattributes`) and `arch` and `version` files. `publish.mjs` writes the tar itself (`tarOf`), so `lumenet` and
+`install.sh` are executable also when it runs on Windows. The release workflow's job `linux` (ubuntu-latest,
+after the release) builds the box simulator with `make`, installs ALSA, runs `dotnet test backend/DmxBox.Tests`
+(the solution has the Windows-only `backend/Lumenet`), and adds both archives to the release; GITHUB_REPOSITORY
+goes in as `LumenetRepository`, an `AssemblyMetadata` that `Program.StampedRepository` reads for the updates (only
+when publishing, so the tests on GitHub see no repository). Without a way to replace itself the About tab says
+`AppUpdate.OnLinux`: the install command brings the new version.
+
+* **The service:** `install.sh` (POSIX sh, root) checks the processor (`arch`), installs what is missing with
+  apt (OpenSSL 3, ca-certificates, ALSA; `libssl3t64`/`libasound2t64` on Debian 13 and Ubuntu 24.04), makes the
+  system user `lumenet` (home /var/lib/lumenet, groups audio and dialout), copies the folder to /opt/lumenet,
+  and enables `lumenet.service` (`--Lan:OnAtStart=true`, NoNewPrivileges, PrivateTmp, ProtectSystem=full). It
+  waits for /api/health (curl or wget) and prints the addresses (`hostname -I`, without the cables of the boxes)
+  and the first line of `~lumenet/.local/share/Lumenet/lan-password.txt`. `--remove` disables the units and
+  removes /opt/lumenet, leaving the data. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
+  a new user has no `~/.local/share`, and .NET gave an empty path for it (the files went beside the program).
+* **The screen:** `--screen` installs Chromium (`chromium-browser` on Raspberry Pi OS, `chromium` on Debian) and,
+  without a desktop, cage and the user `lumenet-screen` (video, render, input, audio) with `lumenet-screen.service`:
+  cage -s on tty1 (PAMName=login, Conflicts=getty@tty1), the browser through `/usr/lib/lumenet-screen/browser`, in
+  kiosk mode at http://localhost:5080, so its page is on the computer itself; `ExecCondition` skips it without a
+  connected screen (/sys/class/drm). With a desktop (display-manager enabled) an XDG autostart entry opens it.
+* **Sound:** `ISoundDevices` is what the engine asks of the system: `WindowsSoundDevices` (WASAPI) or
+  `AlsaSoundDevices` (libasound.so.2 through `AlsaPcm`: float32 interleaved, plug layer, not blocking,
+  `snd_pcm_wait` 100 ms so that a thread stops quickly; an underrun is recovered, anything else fails the device,
+  which the engine opens again). The devices come from /proc/asound (`AlsaDevices`: `sysdefault:CARD=id` for a
+  card's first device, so the Pi's HDMI gets its IEC958 setup, `plughw:CARD=id,DEV=n` for others); "" is ALSA's
+  `default`. `AlsaSoundOutput` plays 10 ms at a time at 48 kHz in stereo. MP3 on Linux: `Mp3Reader`, NLayer 3.0.1
+  (C# alone, MIT); NLayer goes only to the start of an MP3 frame, so a place inside one is read up to.
+* **Sound to light:** `AlsaSoundCapture` hears ALSA's inputs in one channel at 48 kHz, and its one output "What
+  Lumenet plays" is the mixer's mono copy of what goes out (`SoundMixer.Hear`, `OwnSound`, taken every 10 ms on a
+  thread of its own, never on the audio thread). Nothing on Linux hears what other programs play.
+* **MIDI:** `AlsaMidiPorts` lists the raw MIDI devices of /proc/asound (`cardN/midiD`: the name on its first line,
+  "Input"/"Output" for what it does) and `RawMidiConnection` opens /dev/snd/midiCnDd through the C library, not
+  blocking, read on a thread of its own with `poll` (100 ms), bytes put together by `MidiStreamReader`; a device
+  with several ports is known by its first.
+* **Open DMX USB:** System.IO.Ports' `BreakState` on Unix only sends a break of a quarter of a second
+  (tcsendbreak), so `SerialOpenDmxPort` opens a handle of its own first (System.IO.Ports then opens the device
+  for itself alone, TIOCEXCL) and begins and ends the break with `ioctl` TIOCSBRK/TIOCCBRK (`LinuxSerialBreak`).
+* **File names:** `SoundPack.SafeName` leaves out what Windows bars on Linux too, so a backup or an export made
+  on a Pi can go to any PC and to Google Drive.
+
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1026 tests: the Open DMX USB (each frame a break, a mark and the start code with
+`dotnet test backend/DmxBox.sln` (1036 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
+built by `make -C firmware/sim` and ALSA's library for the sound: Linux's ALSA devices from a pretend
+/proc/asound of a Raspberry Pi 4 with a USB sound card, a tone played through ALSA's file device and silence
+heard from its null device, what the desk plays heard by sound to light, MP3 by NLayer (its format, length and
+places), raw MIDI devices from a pretend /proc/asound and, on Linux, one on a FIFO, and the break of an Open DMX
+USB on a pseudo-terminal; backups named as for Windows on Linux too; the Open DMX USB (each frame a break, a mark and the start code with
 the levels, sent every round also when nothing changes, a port that is not there, pulled out or held by another
 program, a port listed twice, a project of version 13) and sound to light (the beats and the tempo of a kick
 drum, of quiet music and of music that changes its tempo, none in silence or in a steady tone, no tempo in hiss,
@@ -1529,19 +1582,20 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## 7. Ideas for later
 
-* **Linux and a Raspberry Pi image** (the owner's plan): Lumenet on a Raspberry Pi, the image ready to use,
-  LAN on from the start and switched off only on the device itself. The boxes need no driver there: Linux
-  takes its network adapter (cdc_ncm) and its MIDI port (snd-usb-audio) as it comes. What remains is the desk:
-  a Linux build of Lumenet and the image.
+* **A ready Raspberry Pi image** (the owner's plan): Lumenet for Linux and its install.sh are there (see
+  [Lumenet for Linux](#lumenet-for-linux)), LAN on from the start and switched off only on the device itself.
+  What remains is an image to write with Raspberry Pi Imager, made by Raspberry Pi's pi-gen (on GitHub, in
+  Docker), with Lumenet installed and its screen on. The boxes need no driver there: Linux takes their network
+  adapter (cdc_ncm) and their MIDI port (snd-usb-audio) as they come.
 * **Open DMX USB and FTDI cables without a processor:** the PC has to make the DMX frame itself (a break, a
   mark after it, 250 kbaud 8N2). On Windows System.IO.Ports can do it through the FTDI driver's COM port
   (`BreakState`), and FTDI's D2XX would not time it better (both go through the same bus driver; D2XX may
   not be shipped with the program). But the end of a frame can still be in the chip when the next break
   begins (`BytesToWrite` counts only the driver's queue), so a sender has to wait for an empty queue and
-  about 6 ms more, at 30 frames a second; QLC+ and others report flicker with such cables. On Linux
-  `BreakState` holds a break of 250 ms and cannot be used (a small `ioctl(TIOCSBRK)` class can), and on
-  macOS no driver is known to put the break on the wire. So it waits for a second step, tried on such a
-  cable with a DMX tester, rather than going in untried.
+  about 6 ms more, at 30 frames a second; QLC+ and others report flicker with such cables. The desk's Open
+  DMX USB (see 6.) makes the break with `BreakState` on Windows and with `ioctl(TIOCSBRK)` on Linux, but has
+  met only the simulator and a pseudo-terminal: a real cable with a DMX tester is still to come. On macOS no
+  driver is known to put the break on the wire.
 * **The second universe of a USB interface:** the desk sends label 6, the one universe every DMX USB Pro
   and compatible plays. A DMXking ultraDMX Pro plays it on all its outputs; its own labels 100 and 101 would
   give its two ports a universe each. The Enttec DMX USB Pro Mk2 has a second port too, behind an API key.
@@ -1565,6 +1619,19 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Lumenet for Linux and a Raspberry Pi (2026-11-29):** the owner's part 3, at their word: the Linux build and
+  its install first (the ready image later), sounds, sound to light and MIDI through ALSA, and the desk on the
+  Pi's own screen. The backend's 1036 tests pass on Windows and on Linux (Microsoft's .NET SDK container with gcc
+  for the box simulator and ALSA's library), with the page's 364. The x64 build ran in WSL's Ubuntu (a test
+  copy at port 5091): example 12 loaded and saved as a show in ~/Documents/Lumenet, LAN on from the start with
+  its password, the page opened from Windows as a page of the computer itself; before the fix of the folders
+  its LAN password had landed beside the program. The arm64 build answered in an emulated arm64 Debian 12
+  container (QEMU) after 10 s, once OpenSSL was there (Raspberry Pi OS has it; install.sh brings it). install.sh
+  in a Debian 12 container with systemd: it installed ca-certificates and ALSA, made the user, started the
+  service as that user and said the address and the password; installed again from a new folder it kept the
+  password; `--screen` installed cage and Chromium, made `lumenet-screen` and its unit, which systemd skipped
+  without a screen; `--remove` left /var/lib/lumenet. Not tried: a real Raspberry Pi and its screen, and a
+  sound card, a MIDI controller or an Open DMX cable on Linux.
 * **Open DMX USB and sound to light (2026-11-29):** the owner's first two picks from the comparison with QLC+;
   the same day, at the owner's word, sound to light moved from the MIDI devices into the console (each Sound to
   light names its input, buttons of the beat flash on its beats), and a clock of the console pauses with a

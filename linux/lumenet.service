@@ -1,0 +1,28 @@
+# Lumenet, the lighting desk, as a service of systemd: it starts with the computer and comes back when it
+# stops by mistake. install.sh puts this file into /etc/systemd/system. LAN is on from the start, so that
+# phones, tablets and PCs in the network can use the desk with the LAN password; only a page on this
+# computer itself (its own screen) can switch LAN off.
+
+[Unit]
+Description=Lumenet lighting desk
+Wants=network-online.target
+After=network-online.target sound.target
+
+[Service]
+Type=simple
+User=lumenet
+Group=lumenet
+# audio: the sound cards and MIDI ports; dialout: the USB DMX interfaces
+SupplementaryGroups=audio dialout
+WorkingDirectory=/opt/lumenet
+ExecStart=/opt/lumenet/lumenet --Lan:OnAtStart=true
+Restart=on-failure
+RestartSec=3
+# The shows, settings and sounds are kept in the service's home, /var/lib/lumenet.
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

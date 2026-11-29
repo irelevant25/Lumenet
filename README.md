@@ -3,7 +3,42 @@
 A lighting desk in the browser, in the old style with faders, and **dmxbox**: a small box that takes what the
 desk sends over USB to the DMX512 cable of the lights.
 
-![The Main view of Lumenet on a PC, with the example concert playing](docs/screenshots/main.png)
+## A look at the desk
+
+### Main
+
+![The Main view on a PC: the example concert on cue 5.0, the channel faders, the memories, the stack and the master](docs/screenshots/main.png)
+
+The desk itself: the faders of the channels, a page at a time, and under them the memories, each with its key.
+At the side the stack with its cues, the master, the rate, the volume of the sounds and the independents.
+
+### Console
+
+![The Console view: the page Busk of example 11, with colors for the groups, looks, effects, flashes, the tempo and clocks](docs/screenshots/console.png)
+
+Pages of your own for playing live, laid out on a grid: buttons, button matrices for colors, sliders, knobs, a
+pad for moving heads and clocks. Looks in a group are on one at a time; on a tablet too.
+
+### Stage
+
+![The Stage view: the stack of the example concert live on cue 5.0, the rig in its live colors, the LED bar chosen with its faders at the side](docs/screenshots/stage.png)
+
+The plan of the rig, every light in the color it gives right now, with the beams of the moving heads. The stack
+runs from here too, and a light chosen on the plan shows its faders at the side.
+
+### Effects
+
+![The Effects view: four effects of example 7 running, and effect 1, a circle of the heads, in the editor with its preview](docs/screenshots/effects.png)
+
+Effects worked out live, each with a key and a fader: movements of the moving heads, chases, pulses, rainbows
+and patterns over the cells of LED bars. Speed, size and spread change while they run; the preview shows them.
+
+### Sounds
+
+![The Sounds view: two sounds of example 8 playing, and sound 1 with its wave and its settings](docs/screenshots/sounds.png)
+
+Music and sound effects from files, played on a sound device of the PC, each with a key and a fader, its level
+in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack too, as cues.
 
 ## What it does
 

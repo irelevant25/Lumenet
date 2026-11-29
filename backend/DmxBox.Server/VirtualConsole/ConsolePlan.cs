@@ -104,6 +104,31 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     /// <summary>Every control of every page.</summary>
     internal IEnumerable<ConsoleControl> Controls => Pages.SelectMany(page => page.Controls);
 
+    /// <summary>The Sound to light controls, in the order of the console: page by page, each from the top left.</summary>
+    internal IEnumerable<ConsoleControl> SoundToLights => Pages.SelectMany(page => page.Controls
+        .Where(control => control.Kind == ConsoleControl.MusicKind)
+        .OrderBy(control => control.Y)
+        .ThenBy(control => control.X));
+
+    /// <summary>
+    /// The Sound to light whose beats a button of the beat follows: the one it names, else the first of the
+    /// console; null when the console has none.
+    /// </summary>
+    /// <param name="button">The button of the beat.</param>
+    internal ConsoleControl? SoundToLightOf(ConsoleControl button)
+    {
+        return Find(button.Music) is ({ Kind: ConsoleControl.MusicKind } named, _) ? named : SoundToLights.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// True when the plan has what came with version 13 of the project files: a Sound to light, a button of
+    /// the beat, or a clock whose click or hold is switched off.
+    /// </summary>
+    internal bool HasVersion13Parts => Controls.Any(control =>
+        control.Kind == ConsoleControl.MusicKind
+        || control is { Kind: ConsoleControl.ButtonKind, Mode: ConsoleControl.Beat }
+        || (control is { Kind: ConsoleControl.ClockKind, Show: not ConsoleControl.Time } && !(control.Click && control.Hold)));
+
     // The name of a key of the desk, as the page names them ("stack.play", "master.blackout").
     [GeneratedRegex(@"^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*$", RegexOptions.CultureInvariant)]
     internal static partial Regex KeyName();
@@ -178,7 +203,8 @@ public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
 /// <param name="Kind">
 /// <see cref="ButtonKind"/>, <see cref="MatrixKind"/> (buttons in rows, each row a group of lights, each
 /// column a color), <see cref="SliderKind"/> (one fader or several side by side), <see cref="KnobKind"/>,
-/// <see cref="PadKind"/> (pan and tilt of moving heads), <see cref="ClockKind"/> or <see cref="LabelKind"/>.
+/// <see cref="PadKind"/> (pan and tilt of moving heads), <see cref="ClockKind"/>, <see cref="LabelKind"/> or
+/// <see cref="MusicKind"/> (Sound to light).
 /// </param>
 /// <param name="X">Its leftmost square, 1 to <see cref="ConsolePlan.Columns"/>.</param>
 /// <param name="Y">Its top square, 1 to <see cref="ConsolePlan.Rows"/>.</param>
@@ -207,6 +233,15 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     /// <summary>A word over a part of the page.</summary>
     public const string LabelKind = "label";
 
+    /// <summary>
+    /// Sound to light: a sound input of the PC, or an output whose sound the PC plays (<see cref="Input"/>),
+    /// which the desk hears while the console has it, and bars of what it hears (the lows, the middles, the
+    /// highs), its beat and its tempo. Its
+    /// tempo sets the rate's (<see cref="Tempo"/>), its beats flash the buttons of the beat that follow it;
+    /// pressed, it switches its input off and on. It drives nothing of its own.
+    /// </summary>
+    public const string MusicKind = "music";
+
     /// <summary>A button that switches on with one press and off with the next.</summary>
     public const string Toggle = "toggle";
 
@@ -215,6 +250,21 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
 
     /// <summary>A button that is on while it is held, every other light dark, as SOLO UP does.</summary>
     public const string Solo = "solo";
+
+    /// <summary>
+    /// A button of the beat: pressed, it lights, and while it is lit it flashes what it drives on the beats
+    /// of a Sound to light (<see cref="Music"/>, <see cref="Every"/>); pressed again, it goes out.
+    /// </summary>
+    public const string Beat = "beat";
+
+    /// <summary>The beats a button of the beat can flash on: every one, every 2nd, every 4th.</summary>
+    public static readonly int[] BeatsEvery = [1, 2, 4];
+
+    /// <summary>The bars a Sound to light can show: the lows, the middles and the highs; or 8, 16 or 32 from low to high.</summary>
+    public static readonly int[] BarCounts = [3, 8, 16, 32];
+
+    /// <summary>The longest name of a sound input or output that a Sound to light keeps.</summary>
+    public const int MaxInputLength = 128;
 
     /// <summary>A clock that shows the time of day.</summary>
     public const string Time = "time";
@@ -253,7 +303,7 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     public const string AllUnits = "hms";
 
     /// <summary>The kinds of controls, in the order the page offers them.</summary>
-    public static readonly string[] Kinds = [ButtonKind, MatrixKind, SliderKind, KnobKind, PadKind, ClockKind, LabelKind];
+    public static readonly string[] Kinds = [ButtonKind, MatrixKind, SliderKind, KnobKind, PadKind, ClockKind, LabelKind, MusicKind];
 
     /// <summary>The label on it; empty for none (a button then shows what it drives).</summary>
     public string Label { get; init; } = "";
@@ -261,8 +311,37 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     /// <summary>Its color, as "#3ddc84"; empty for the color of what it drives, as the desk's keys have it.</summary>
     public string Color { get; init; } = "";
 
-    /// <summary>For a button: <see cref="Toggle"/>, <see cref="Flash"/> or <see cref="Solo"/>. A button of a key of the desk presses it.</summary>
+    /// <summary>
+    /// For a button: <see cref="Toggle"/>, <see cref="Flash"/>, <see cref="Solo"/> or <see cref="Beat"/>. A
+    /// button of a key of the desk presses it (of the beat: on the beats).
+    /// </summary>
     public string Mode { get; init; } = Toggle;
+
+    /// <summary>For a button of the beat: it flashes on every beat (1), every 2nd (2) or every 4th (4).</summary>
+    public int Every { get; init; } = 1;
+
+    /// <summary>
+    /// For a button of the beat: the number of the Sound to light whose beats it follows; 0, or one that is
+    /// not there, for the first of the console.
+    /// </summary>
+    public int Music { get; init; }
+
+    /// <summary>
+    /// For a Sound to light: the sound input of the PC it hears, by the name the PC gives it
+    /// ("Microphone (Realtek(R) Audio)"); empty for the PC's default recording device. An output, what the
+    /// PC plays on it, as "output:" and its name ("output:Speakers (Realtek(R) Audio)"); "output:" alone for
+    /// the PC's default output.
+    /// </summary>
+    public string Input { get; init; } = "";
+
+    /// <summary>For a Sound to light: its tempo sets the rate's while RATE is lit. True at first.</summary>
+    public bool Tempo { get; init; } = true;
+
+    /// <summary>
+    /// For a Sound to light: how many bars it shows (<see cref="BarCounts"/>): 3, the lows, the middles and
+    /// the highs (at first); or 8, 16 or 32, the sound from low to high.
+    /// </summary>
+    public int Bars { get; init; } = 3;
 
     /// <summary>
     /// For a button: the name of its group, empty for none. Of the buttons with the same group name only
@@ -287,6 +366,15 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     /// <summary>For a countdown: how long it runs, 1 second to a day.</summary>
     public int Seconds { get; init; } = DefaultSeconds;
 
+    /// <summary>
+    /// For a clock that counts: a click (a tap, Enter or Space, its key) starts it, pauses it and lets it
+    /// go on. True at first.
+    /// </summary>
+    public bool Click { get; init; } = true;
+
+    /// <summary>For a clock that counts: held down for a second, it goes back to its start and stays there. True at first.</summary>
+    public bool Hold { get; init; } = true;
+
     /// <summary>For a clock and a label: the size of its lettering, <see cref="Small"/>, <see cref="Medium"/> or <see cref="Large"/>.</summary>
     public string Size { get; init; } = Medium;
 
@@ -306,6 +394,7 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
         PadKind => "the pad",
         ClockKind => "the clock",
         LabelKind => "the label",
+        MusicKind => "the sound to light",
         _ => "the control",
     };
 
@@ -341,8 +430,19 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
             throw new DeskException($"The group name of {where} has {group.Length} characters; it can have {MaxLabelLength}.");
 
         string mode = (Mode ?? Toggle).Trim().ToLowerInvariant();
-        if (mode is not (Toggle or Flash or Solo))
-            throw new DeskException($"A button switches on and off, flashes or solos; {where} is to \"{Mode}\".");
+        if (mode is not (Toggle or Flash or Solo or Beat))
+            throw new DeskException($"A button switches on and off, flashes, solos or flashes on the beat; {where} is to \"{Mode}\".");
+
+        if (!BeatsEvery.Contains(Every))
+            throw new DeskException($"A button of the beat flashes on every beat, every 2nd or every 4th (1, 2 or 4); {where} is to flash every {Every}.");
+        if (Music < 0)
+            throw new DeskException($"The Sound to light that {where} follows has a number of 0 or more, not {Music}.");
+
+        string input = (Input ?? "").Trim();
+        if (SoundSource.Of(input).Name is { Length: > MaxInputLength } named)
+            throw new DeskException($"What {where} hears has a name of {named.Length} characters; it can have {MaxInputLength}.");
+        if (!BarCounts.Contains(Bars))
+            throw new DeskException($"A Sound to light shows 3, 8, 16 or 32 bars; {where} is to show {Bars}.");
 
         string show = (Show ?? Time).Trim().ToLowerInvariant();
         if (show is not (Time or Since or Countdown))
@@ -369,6 +469,9 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
             (swatch ?? throw new DeskException($"{Capital(Of($"Color {index + 1}"))} is missing.")).Checked(Of($"color {index + 1}")))];
 
         RequireTargets(kind, where, keptTargets, keptColors);
+        if (kind == ButtonKind && mode == Beat && keptTargets[0].Kind == ConsoleTarget.PageKind)
+            throw new DeskException($"{Capital(where)} flashes on the beat, so it cannot show a page.");
+
         return this with
         {
             Kind = kind,
@@ -376,6 +479,7 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
             Color = color,
             Group = group,
             Mode = mode,
+            Input = input,
             Show = show,
             Size = size,
             Units = units,
@@ -602,8 +706,9 @@ public sealed record ConsoleSwatch(string Name, string Color)
     }
 }
 
-/// <summary>A clock of the console that runs: how many seconds ago it started.</summary>
+/// <summary>A clock of the console that was started: how long it has run, and whether it is paused.</summary>
 /// <param name="Id">The number of the clock.</param>
-/// <param name="Seconds">How long ago it was started, at the moment this was said.</param>
+/// <param name="Seconds">How long it has run, without its pauses, at the moment this was said.</param>
+/// <param name="Paused">True while it is paused: it stands at <paramref name="Seconds"/> until a click lets it go on.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record ConsoleClock(int Id, double Seconds);
+public sealed record ConsoleClock(int Id, double Seconds, bool Paused);

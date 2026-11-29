@@ -135,6 +135,7 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
 
   { id: 'sound.mute', group: 'Sound', label: 'Mute', run: ({ store }) => store.toggleSoundMute() },
   { id: 'sound.listen', group: 'Sound', label: 'Listen on the device to listen on', run: ({ store }) => store.toggleListen() },
+  { id: 'sound.light', group: 'Sound', label: 'Sound to light (on and off)', run: ({ store }) => store.toggleSoundToLight() },
 
   {
     id: 'stack.live',

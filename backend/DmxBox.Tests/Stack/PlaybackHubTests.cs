@@ -455,6 +455,10 @@ public sealed class PlaybackHubTests
 
         public Task ConsoleClocksChanged(ConsoleClock[] clocks) => throw new NotSupportedException();
 
+        public Task ConsoleBeatsChanged(int[] lit) => Task.CompletedTask;
+
+        public Task ConsoleBeat(int control, bool down) => Task.CompletedTask;
+
         public Task SoloChanged(SoloState solo) => throw new NotSupportedException();
 
         public Task EffectsChanged(Effect[] effects) => throw new NotSupportedException();
@@ -484,6 +488,8 @@ public sealed class PlaybackHubTests
         public Task SoundOutputChanged(SoundOutputView output) => Task.CompletedTask;
 
         public Task MixerChanged(MixerView mixer) => Task.CompletedTask;
+
+        public Task SoundToLightChanged(SoundToLightView light) => Task.CompletedTask;
 
         public Task SoundListenChanged(ListenView listen) => Task.CompletedTask;
 

@@ -141,6 +141,10 @@ internal sealed class RecordingClient : IDeskClient
 
     public Task ConsoleClocksChanged(ConsoleClock[] clocks) => throw new NotSupportedException();
 
+    public Task ConsoleBeatsChanged(int[] lit) => Task.CompletedTask;
+
+    public Task ConsoleBeat(int control, bool down) => Task.CompletedTask;
+
     /// <inheritdoc />
     public Task SoloChanged(SoloState solo) => throw new NotSupportedException();
 
@@ -184,6 +188,8 @@ internal sealed class RecordingClient : IDeskClient
     public Task SoundOutputChanged(SoundOutputView output) => Task.CompletedTask;
 
     public Task MixerChanged(MixerView mixer) => Task.CompletedTask;
+
+    public Task SoundToLightChanged(SoundToLightView light) => Task.CompletedTask;
 
     public Task SoundListenChanged(ListenView listen) => Task.CompletedTask;
 

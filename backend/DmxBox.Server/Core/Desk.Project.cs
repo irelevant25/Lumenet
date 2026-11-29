@@ -30,7 +30,7 @@ internal partial class Desk
             PutSounds([], DefaultSoundIndependents());
             PutStage(StagePlan.Empty);
             _stagePicture = null;
-            _clockStarts.Clear();
+            ClearConsoleRun();
             PutConsole(ConsolePlan.Empty);
             _notes = "";
             CountLookChange();
@@ -55,7 +55,7 @@ internal partial class Desk
         lock (_lock)
         {
             RequireUnlocked();
-            _clockStarts.Clear();
+            ClearConsoleRun();
             PutProject(project);
             Array.Clear(_memoryLevels);
             StopEffects();

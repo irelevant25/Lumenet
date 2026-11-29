@@ -1,0 +1,19 @@
+@if (heard()) {
+  <div class="bars" aria-hidden="true">
+    @for (bar of bars(); track $index) {
+      <span class="bar" [style.--value]="bar.value">
+        <span class="fill"></span>
+        @if (bar.name) {
+          <span class="name">{{ bar.name }}</span>
+        }
+      </span>
+    }
+  </div>
+  <div class="level" aria-hidden="true" [style.--value]="level()"><span class="fill"></span></div>
+  <div class="beat" aria-hidden="true">
+    <span class="lamp" [class.lit]="beat()"></span>
+    <span class="bpm">{{ bpm() }}</span>
+  </div>
+} @else {
+  <span class="none">{{ unheard() }}</span>
+}

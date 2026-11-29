@@ -32,7 +32,9 @@ public sealed class HubTests
 
         JsonElement hello = await ui.InvokeAsync("Hello");
 
-        Assert.Equal(["version", "desk", "boxes", "project", "outputs", "mixer", "listen"], NamesIn(hello));
+        Assert.Equal(
+            ["version", "desk", "boxes", "project", "outputs", "mixer", "listen", "soundToLight"],
+            NamesIn(hello));
         Assert.Equal(TestServer.Version, hello.GetProperty("version").GetString());
 
         JsonElement desk = hello.GetProperty("desk");
@@ -56,6 +58,8 @@ public sealed class HubTests
             """{"name":"Untitled","path":null,"unsaved":false}""",
             hello.GetProperty("project").GetRawText());
         Assert.Equal("[]", hello.GetProperty("outputs").GetRawText());
+        // A console without a Sound to light: no sound input is heard.
+        Assert.Equal("""{"inputs":[]}""", hello.GetProperty("soundToLight").GetRawText());
     }
 
     [Fact]
@@ -849,7 +853,7 @@ public sealed class HubTests
         Assert.Equal("Opener", kept.GetProperty("pages")[0].GetProperty("name").GetString());
         JsonElement button = kept.GetProperty("pages")[0].GetProperty("controls")[0];
         Assert.Equal(
-            ["id", "kind", "x", "y", "width", "height", "label", "color", "mode", "group", "targets", "colors", "show", "seconds", "size", "units"],
+            ["id", "kind", "x", "y", "width", "height", "label", "color", "mode", "every", "music", "input", "tempo", "bars", "group", "targets", "colors", "show", "seconds", "click", "hold", "size", "units"],
             NamesIn(button));
         Assert.Equal("""[{"kind":"memory","number":3,"key":"","value":255}]""", button.GetProperty("targets").GetRawText());
         Assert.Equal("""{"undo":"the console","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
@@ -859,8 +863,14 @@ public sealed class HubTests
         await ui.InvokeAsync("StartConsoleClocks", "Looks");
         JsonElement clocks = Assert.Single((await NextAsync(other, "ConsoleClocksChanged")).Arguments);
         Assert.Equal(2, Assert.Single(clocks.EnumerateArray()).GetProperty("id").GetInt32());
-        await ui.InvokeAsync("StartConsoleClock", 2);
-        await NextAsync(other, "ConsoleClocksChanged");
+
+        // A click pauses it on every UI, a hold puts it back.
+        await ui.InvokeAsync("PressConsoleClock", 2);
+        clocks = Assert.Single((await NextAsync(other, "ConsoleClocksChanged")).Arguments);
+        Assert.True(Assert.Single(clocks.EnumerateArray()).GetProperty("paused").GetBoolean());
+        await ui.InvokeAsync("ResetConsoleClock", 2);
+        clocks = Assert.Single((await NextAsync(other, "ConsoleClocksChanged")).Arguments);
+        Assert.Equal("[]", clocks.GetRawText());
 
         await AssertRefusedAsync(
             "The button \"Chorus\" on page 1 of the console drives a memory numbered 300; they are numbered 1 to 128.",

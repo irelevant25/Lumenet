@@ -46,8 +46,8 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   faders, each with a fader of its own. Keys under the faders, independents at the side, a master, blackout,
   solo up and down, and a rate for everything that runs.
 * **Several boxes at once**, each output playing a universe: by themselves, or as the project says. Besides
-  the box, **Art-Net** nodes, **sACN** and DMX USB interfaces of the kind of the **Enttec DMX USB Pro** play the
-  universes as well.
+  the box, **Art-Net** nodes, **sACN** and DMX USB interfaces, the **Enttec DMX USB Pro** and the cheap
+  **Open DMX USB** cables, play the universes as well.
 * **A console for playing live:** pages of buttons, button matrices, sliders, knobs, a pad for moving heads
   and clocks, laid out on a grid by yourself. Looks one at a time in a group, colors for the groups at a touch,
   flashes while held, the tempo, a clock of the song; on a tablet too.
@@ -63,6 +63,9 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   through the steps after it until its end or a release. Beside them the tracks of the USB stick of a
   Soundcraft Ui mixer, played on the mixer's own player, its PLAYER channel the volume of all sounds and MUTE,
   both ways; the desk finds the mixer in the network by itself.
+* **Sound to light:** music on a microphone or line in of the PC, or what the PC plays on one of its outputs
+  (the desk's own sounds too), sets the tempo of the sequences and effects, and buttons of the console flash
+  their lights on its beats; a control of the console hears it and shows what it hears.
 * **Fixtures:** lights by their kind, taken from the Open Fixture Library (666 lights) or the library of QLC+
   (1,781), played by intensity and color, moving heads by pan and tilt too; groups with one fader for all their
   lights.
@@ -77,8 +80,8 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   programs such as QLab and TouchOSC work the same keys and faders with **OSC**.
 * A keyboard shortcut for every key, the usual ones from the start, and settings for how each device shows
   the desk, with a setup by the kind of show on the first start.
-* **Eleven example shows** to start from, from a few looks and cues to a whole concert, one of effects, two of
-  sounds, one whose cues come on the music and a concert played on the console.
+* **Twelve example shows** to start from, from a few looks and cues to a whole concert, one of effects, two of
+  sounds, one whose cues come on the music, a concert played on the console and one played by the music.
 
 The desk also works without the box, on other DMX hardware or none. The box speaks Art-Net too, so other
 lighting software such as QLC+ can use it.

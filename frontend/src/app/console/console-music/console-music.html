@@ -1,0 +1,6 @@
+<span class="title">
+  {{ title() }}
+  <span class="state">{{ on() ? 'On' : 'Off' }}</span>
+</span>
+<lm-sound-meter [input]="heard()" [on]="on()" [color]="control().color" [count]="control().bars" />
+<span class="input">{{ inputText() }}</span>

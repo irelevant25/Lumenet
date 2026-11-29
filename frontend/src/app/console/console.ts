@@ -75,6 +75,7 @@ export const CONTROL_KINDS: readonly {
   { kind: 'pad', name: 'XY pad', width: 3, height: 3 },
   { kind: 'clock', name: 'Clock', width: 3, height: 1 },
   { kind: 'label', name: 'Label', width: 3, height: 1 },
+  { kind: 'music', name: 'Sound to light', width: 3, height: 2 },
 ];
 
 /** What the settings window calls a kind. */
@@ -86,6 +87,7 @@ export const KIND_NAMES: Readonly<Record<ControlKind, string>> = {
   pad: 'XY pad',
   clock: 'Clock',
   label: 'Label',
+  music: 'Sound to light',
 };
 
 /** The colors of a new matrix, and those its + adds after them. */
@@ -125,6 +127,7 @@ export const KEY_TARGETS: readonly { key: string; name: string; word: string }[]
   { key: 'master.tempo', name: 'Tempo (tap)', word: 'Tempo' },
   { key: 'sound.mute', name: 'Mute', word: 'Mute' },
   { key: 'sound.listen', name: 'Listen', word: 'Listen' },
+  { key: 'sound.light', name: 'Sound to light', word: 'Sound to light' },
 ];
 
 /** What a button can drive, as the settings window lists it. */
@@ -349,11 +352,18 @@ export function newControl(
     label: '',
     color: '',
     mode: 'toggle',
+    every: 1,
+    music: 0,
+    input: '',
+    tempo: true,
+    bars: 3,
     group: '',
     targets: [],
     colors: [],
     show: 'time',
     seconds: DEFAULT_SECONDS,
+    click: true,
+    hold: true,
     size: 'medium',
     units: ALL_UNITS,
   };

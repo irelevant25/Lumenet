@@ -13,4 +13,7 @@ internal sealed record HelloAnswer(string Version, DeskState Desk, BoxView[] Box
 
     /// <summary>LISTEN ON: whether what goes out plays on the device to listen on as well.</summary>
     public ListenView Listen { get; init; } = new(false, "");
+
+    /// <summary>Sound to light: the sound inputs of the console's Sound to light controls, and what each hears.</summary>
+    public SoundToLightView SoundToLight { get; init; } = new([]);
 }

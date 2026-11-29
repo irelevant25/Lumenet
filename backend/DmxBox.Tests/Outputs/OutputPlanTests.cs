@@ -42,6 +42,7 @@ public sealed class OutputPlanTests
     [InlineData("sacn", "multicast", 1, 64000, "an sACN universe is 1 to 63999")]
     [InlineData("usb", "COM0", 1, 0, "is no serial port")]
     [InlineData("usb", "/etc/passwd", 1, 0, "is no serial port")]
+    [InlineData("opendmx", "192.168.1.5", 1, 0, "is no serial port")]
     public void PlanThatCannotBeUsedIsRefused(string kind, string target, int universe, int address, string expectedInMessage)
     {
         var plan = new OutputPlan(kind, target, [new OutputPort(universe, address)]);
@@ -59,6 +60,8 @@ public sealed class OutputPlanTests
             Assert.Throws<DeskException>(() => new OutputPlan("artnet", "10.0.0.9", [new(1, 1), new(2, 1)]).Checked("Output 1")).Message);
         Assert.Contains("a USB interface has one port",
             Assert.Throws<DeskException>(() => new OutputPlan("usb", "COM4", [new(1, 0), new(2, 0)]).Checked("Output 1")).Message);
+        Assert.Contains("a USB interface has one port",
+            Assert.Throws<DeskException>(() => new OutputPlan("opendmx", "COM4", [new(1, 0), new(2, 0)]).Checked("Output 1")).Message);
         Assert.Contains("1 to 32 ports",
             Assert.Throws<DeskException>(() => new OutputPlan("sacn", "multicast", []).Checked("Output 1")).Message);
         Assert.Contains("the priority is 0 to 200",
@@ -135,6 +138,49 @@ public sealed class OutputPlanTests
 
         Assert.DoesNotContain("\"outputs\"", text);
         Assert.Empty(ProjectFormat.ReadText("""{ "format": "lumenet-project", "version": 4, "memories": [] }""").Outputs);
+    }
+
+    [Fact]
+    public void OpenDmxUsbIsAnInterfaceAtASerialPortWithOnePort()
+    {
+        OutputPlan open = new OutputPlan("opendmx", "com4", [new OutputPort(1, 12)]).Checked("Output 1");
+
+        Assert.Equal("COM4", open.Target);
+        Assert.Equal(0, open.Ports[0].Address);   // no address for its port, as for the DMX USB Pro
+        Assert.True(open.AtSerialPort);
+        Assert.Equal("The Open DMX USB at COM4", open.Said);
+    }
+
+    [Fact]
+    public void APortHasOneInterfaceEitherAProOrAnOpenDmxUsb()
+    {
+        DeskException twice = Assert.Throws<DeskException>(() => _desk.SetOutputs(
+        [
+            new("usb", "COM5", [new OutputPort(1, 0)]),
+            new("opendmx", "com5", [new OutputPort(2, 0)]),
+        ]));
+
+        Assert.Equal("COM5 is in the list twice: an interface there is a DMX USB Pro or an Open DMX USB, not both.", twice.Message);
+        Assert.True(_desk.SetOutputs([new("usb", "COM5", [new OutputPort(1, 0)]), new("opendmx", "COM6", [new OutputPort(2, 0)])]));
+    }
+
+    [Fact]
+    public void ProjectWithAnOpenDmxUsbSaysVersion13AndComesBackAsItWas()
+    {
+        _desk.SetOutputs([new OutputPlan("opendmx", "COM4", [new OutputPort(1, 0)])]);
+
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        OutputPlan[] read = ProjectFormat.ReadText(text).Outputs;
+
+        // An older program cannot read the kind: the file says a version it refuses with a message.
+        using JsonDocument file = JsonDocument.Parse(text);
+        Assert.Equal(13, file.RootElement.GetProperty("version").GetInt32());
+        Assert.False(file.RootElement.GetProperty("outputs")[0].GetProperty("ports")[0].TryGetProperty("address", out _));
+        Assert.True(Assert.Single(read).SameAs(_desk.Outputs[0]));
+
+        // Without it the project says the version it said before.
+        _desk.SetOutputs([new OutputPlan("usb", "COM4", [new OutputPort(1, 0)])]);
+        Assert.Contains("\"version\": 5", ProjectFormat.WriteText(_desk.GetProject().Content), StringComparison.Ordinal);
     }
 
     [Theory]

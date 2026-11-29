@@ -8,16 +8,16 @@ namespace DmxBox.Server.Outputs;
 
 /// <summary>
 /// An output of the project that is no dmxbox: an Art-Net node, a stream of sACN (E1.31), or a DMX
-/// USB interface of the kind of the Enttec DMX USB Pro. Like an output of a box, each of its ports
+/// USB interface of the kind of the Enttec DMX USB Pro or of the Open DMX USB. Like an output of a box, each of its ports
 /// plays a universe of the project; two ports, of the same output or of two, may play the same
 /// universe. The project lists these outputs itself, and nothing goes out on the network unless
 /// it lists one.
 /// </summary>
-/// <param name="Kind"><see cref="ArtNet"/>, <see cref="Sacn"/> or <see cref="Usb"/>.</param>
+/// <param name="Kind"><see cref="ArtNet"/>, <see cref="Sacn"/>, <see cref="Usb"/> or <see cref="OpenDmx"/>.</param>
 /// <param name="Target">
 /// Where the output goes. Art-Net: the node's IPv4 address, or <see cref="Broadcast"/> for every
 /// node of a network (older gear). sACN: <see cref="Multicast"/>, the address of each universe, or
-/// the IPv4 address of one receiver. USB: the interface's serial port, "COM3" on Windows and
+/// the IPv4 address of one receiver. USB and Open DMX: the interface's serial port, "COM3" on Windows and
 /// "/dev/ttyUSB0" or "/dev/cu.usbserial-EN123456" on Linux and macOS.
 /// </param>
 /// <param name="Ports">
@@ -35,6 +35,12 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
 
     /// <summary>The <see cref="Kind"/> of a DMX USB interface that speaks the protocol of the Enttec DMX USB Pro.</summary>
     public const string Usb = "usb";
+
+    /// <summary>
+    /// The <see cref="Kind"/> of a DMX USB interface without a processor, of the kind of the Enttec Open DMX
+    /// USB: the desk makes its DMX line itself (see <see cref="DmxBox.OpenDmx"/>).
+    /// </summary>
+    public const string OpenDmx = "opendmx";
 
     /// <summary>The <see cref="Target"/> of an Art-Net output that goes to every node of a network.</summary>
     public const string Broadcast = "broadcast";
@@ -66,6 +72,9 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
     /// <summary>True for a broadcast or a multicast: those go out on a network of this PC, see <see cref="Network"/>.</summary>
     internal bool Shared => Target is Broadcast or Multicast;
 
+    /// <summary>True for an interface at a serial port of this PC (<see cref="Usb"/> or <see cref="OpenDmx"/>): its target is the port.</summary>
+    internal bool AtSerialPort => Kind is Usb or OpenDmx;
+
     /// <summary>
     /// What tells two outputs apart: the kind, where it goes, and for a broadcast or a multicast
     /// the network. A project cannot list the same twice.
@@ -74,7 +83,8 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
 
     /// <summary>
     /// The output as a message names it, with a capital: "The Art-Net node at 192.168.1.50",
-    /// "The Art-Net broadcast on 192.168.1.0/24", "sACN by multicast", "The USB interface at COM3".
+    /// "The Art-Net broadcast on 192.168.1.0/24", "sACN by multicast", "The USB interface at COM3",
+    /// "The Open DMX USB at COM4".
     /// </summary>
     internal string Said
     {
@@ -87,6 +97,7 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
                 (ArtNet, _) => $"The Art-Net node at {Target}",
                 (Sacn, Multicast) => $"sACN by multicast{on}",
                 (Sacn, _) => $"sACN to {Target}",
+                (OpenDmx, _) => $"The Open DMX USB at {Target}",
                 _ => $"The USB interface at {Target}",
             };
         }
@@ -97,9 +108,9 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
     /// <exception cref="DeskException">Something about it is out of range. The message says what.</exception>
     internal OutputPlan Checked(string where)
     {
-        string kind = Kind is ArtNet or Sacn or Usb
+        string kind = Kind is ArtNet or Sacn or Usb or OpenDmx
             ? Kind
-            : throw new DeskException($"{where}: \"{Kind}\" is no kind of output; it is artnet, sacn or usb.");
+            : throw new DeskException($"{where}: \"{Kind}\" is no kind of output; it is artnet, sacn, usb or opendmx.");
         string target = kind switch
         {
             ArtNet => AddressOr(Target, Broadcast)
@@ -111,10 +122,11 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
         };
 
         OutputPort[] ports = Ports ?? [];
-        int most = kind == Usb ? 1 : MaxPorts;
+        bool serial = kind is Usb or OpenDmx;
+        int most = serial ? 1 : MaxPorts;
         if (ports.Length < 1 || ports.Length > most)
         {
-            throw new DeskException(kind == Usb
+            throw new DeskException(serial
                 ? $"{where}: a USB interface has one port, not {ports.Length}."
                 : $"{where} must have 1 to {MaxPorts} ports, not {ports.Length}.");
         }
@@ -133,7 +145,7 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
                 _ => 0,
             };
             kept[index] = new OutputPort(port.Universe, address);
-            if (kind != Usb && kept[..index].Any(other => other.Address == address))
+            if (!serial && kept[..index].Any(other => other.Address == address))
                 throw new DeskException($"{where}: two ports go to {AddressText(kind, address)}.");
         }
 

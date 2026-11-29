@@ -65,6 +65,10 @@ internal sealed partial class Desk
             kept[index] = output.Checked(name(index + 1));
             if (kept[..index].FirstOrDefault(other => other.Identity == kept[index].Identity) is not null)
                 throw new DeskException($"{kept[index].Said} is in the list twice.");
+
+            // One interface at a port: a DMX USB Pro and an Open DMX USB there would take the port in turns.
+            if (kept[index].AtSerialPort && kept[..index].Any(other => other.AtSerialPort && other.Target == kept[index].Target))
+                throw new DeskException($"{kept[index].Target} is in the list twice: an interface there is a DMX USB Pro or an Open DMX USB, not both.");
         }
 
         return kept;

@@ -33,10 +33,12 @@ internal sealed class OutputNetwork : BackgroundService
     private readonly OutputSettings _settings;
     private readonly Func<string, bool> _isBox;
     private readonly Func<string, IDmxPort> _usbAt;
+    private readonly Func<string, IOpenDmxPort> _openDmxAt;
     private readonly Func<string[]> _usbNames;
     private readonly Simulators? _simulators;
     private readonly ILogger _logger;
     private readonly ILogger<UsbLink> _usbLogger;
+    private readonly ILogger<OpenDmxLink> _openDmxLogger;
     private readonly NetworkOutputs _network;
 
     private readonly Lock _lock = new();
@@ -59,10 +61,11 @@ internal sealed class OutputNetwork : BackgroundService
     /// <param name="isBox">True for the address of a dmxbox, see <see cref="BoxNetwork.IsBoxAddress"/>.</param>
     /// <param name="loggers">For the lines about the outputs.</param>
     /// <param name="usbAt">Makes the serial port of a name; null for real ones. The tests make pretend ones.</param>
+    /// <param name="openDmxAt">The same for an Open DMX USB.</param>
     /// <param name="usbNames">The serial ports of this PC; null for the real list.</param>
     /// <param name="simulators">
     /// The simulated devices that run on this PC: their Art-Net nodes answer Find nodes, and their
-    /// USB interfaces are ports of the list ("SIM1"). Null for none.
+    /// USB interfaces, Open DMX ones too, are ports of the list ("SIM1"). Null for none.
     /// </param>
     public OutputNetwork(
         Desk desk,
@@ -73,7 +76,8 @@ internal sealed class OutputNetwork : BackgroundService
         ILoggerFactory loggers,
         Func<string, IDmxPort>? usbAt = null,
         Func<string[]>? usbNames = null,
-        Simulators? simulators = null)
+        Simulators? simulators = null,
+        Func<string, IOpenDmxPort>? openDmxAt = null)
     {
         _desk = desk;
         _clients = clients;
@@ -82,9 +86,12 @@ internal sealed class OutputNetwork : BackgroundService
         _isBox = isBox;
         _simulators = simulators;
         _usbAt = usbAt ?? (name => PipeDmxPort.IsSimulated(name) ? new PipeDmxPort(name) : new SerialDmxPort(name));
-        _usbNames = usbNames ?? (() => [.. SerialDmxPort.Names(), .. simulators?.AddressesOf(SimulatedDevice.Usb) ?? []]);
+        _openDmxAt = openDmxAt ?? (name => PipeDmxPort.IsSimulated(name) ? new PipeOpenDmxPort(name) : new SerialOpenDmxPort(name));
+        _usbNames = usbNames ?? (() =>
+            [.. SerialDmxPort.Names(), .. simulators?.AddressesOf(SimulatedDevice.Usb) ?? [], .. simulators?.AddressesOf(SimulatedDevice.OpenDmx) ?? []]);
         _logger = loggers.CreateLogger<OutputNetwork>();
         _usbLogger = loggers.CreateLogger<UsbLink>();
+        _openDmxLogger = loggers.CreateLogger<OpenDmxLink>();
         _network = new NetworkOutputs(desk, pc, settings, ArtNetSocketNow, isBox, Report, _logger);
     }
 
@@ -112,7 +119,7 @@ internal sealed class OutputNetwork : BackgroundService
 
                 PlayUsb(plans);
                 _network.Play(plans);
-                if (_networkThread is null && plans.Any(plan => plan.Kind != OutputPlan.Usb))
+                if (_networkThread is null && plans.Any(plan => !plan.AtSerialPort))
                     _networkThread = Start("Outputs", stop => RunNetwork(stop));
             }
 
@@ -261,12 +268,12 @@ internal sealed class OutputNetwork : BackgroundService
         return _artNet ??= new ArtNetSocket(_settings.Bind, _settings.ArtNetReplyPort, _logger);
     }
 
-    // Call with the lock held. A link for every USB interface of the list; one that plays another
-    // universe now is told so.
+    // Call with the lock held. A link for every USB interface of the list, a DMX USB Pro or an Open DMX
+    // USB; one that plays another universe now is told so.
     private void PlayUsb(OutputPlan[] plans)
     {
         Dictionary<string, OutputPlan> wanted = plans
-            .Where(plan => plan.Kind == OutputPlan.Usb)
+            .Where(plan => plan.AtSerialPort)
             .ToDictionary(plan => plan.Identity, StringComparer.Ordinal);
         _finishing.RemoveAll(task => task.IsCompleted);
         foreach (string identity in _usb.Keys.Where(identity => !wanted.ContainsKey(identity)).ToList())
@@ -282,12 +289,14 @@ internal sealed class OutputNetwork : BackgroundService
             int universe = plan.Ports[0].Universe;
             if (_usb.TryGetValue(identity, out Running? running))
             {
-                ((UsbLink)running.Owner!).Universe = universe;
+                ((ISerialOutputLink)running.Owner!).Universe = universe;
                 continue;
             }
 
-            var link = new UsbLink(
-                _desk, plan.Target, universe, _usbAt, _usbNames, (state, detail) => Report(identity, state, detail), _usbLogger);
+            Action<string, string> report = (state, detail) => Report(identity, state, detail);
+            ISerialOutputLink link = plan.Kind == OutputPlan.OpenDmx
+                ? new OpenDmxLink(_desk, plan.Target, universe, _openDmxAt, _usbNames, report, _openDmxLogger)
+                : new UsbLink(_desk, plan.Target, universe, _usbAt, _usbNames, report, _usbLogger);
             _usb[identity] = Start($"USB {plan.Target}", link.Run, link);
         }
     }

@@ -443,6 +443,24 @@ public sealed class MidiControlTests : IDisposable
     }
 
     [Fact]
+    public void AMidiJsonWithTheSoundInputsOfBeforeKeepsTheRest()
+    {
+        // Sound inputs were MIDI devices before Sound to light came into the console.
+        File.WriteAllText(SetupFile, """
+            { "format": "lumenet-midi", "version": 1,
+              "devices": [ "APC mini mk2", "Sound IN: Microphone (Realtek(R) Audio)" ],
+              "mappings": [
+                { "device": "Sound IN: Microphone (Realtek(R) Audio)", "channel": 1, "message": "tempo", "number": 0, "target": "fader.rate", "pickup": false },
+                { "device": "Sound IN: Microphone (Realtek(R) Audio)", "channel": 1, "message": "beat", "number": 4, "target": "memory.3" },
+                { "device": "APC mini mk2", "channel": 1, "message": "note", "number": 1, "target": "memory.5" } ] }
+            """);
+        using MidiControl again = Make();
+        Assert.Equal(["APC mini mk2"], again.Setup.Devices);
+        Assert.Equal("memory.5", Assert.Single(again.Setup.Mappings).Target);
+        Assert.False(File.Exists(SetupFile + ".bad"));
+    }
+
+    [Fact]
     public void AMidiJsonThatCannotBeReadIsPutAside()
     {
         File.WriteAllText(SetupFile, "{ not json");

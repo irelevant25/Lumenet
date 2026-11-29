@@ -113,6 +113,9 @@
               @case ('clock') {
                 <lm-console-clock [control]="control" [editing]="editing()" />
               }
+              @case ('music') {
+                <lm-console-music [control]="control" [editing]="editing()" />
+              }
               @case ('label') {
                 <span
                   [class]="'label size-' + control.size"
@@ -153,6 +156,7 @@
         [control]="control"
         [page]="page()!"
         [groups]="groups()"
+        [soundToLights]="soundToLights()"
         (changed)="change($event)"
         (copied)="copy(control)"
         (removed)="remove(control)"

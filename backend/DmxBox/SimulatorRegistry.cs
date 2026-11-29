@@ -8,7 +8,7 @@ namespace DmxBox;
 /// the simulator tells the Lumenet desk about it: a device that is plugged in is there for the
 /// desk, one that is pulled out is not, and one whose simulator ends is gone.
 /// </summary>
-/// <param name="Kind"><see cref="Dmxbox"/>, <see cref="ArtNet"/>, <see cref="Sacn"/>, <see cref="Usb"/> or <see cref="Midi"/>.</param>
+/// <param name="Kind"><see cref="Dmxbox"/>, <see cref="ArtNet"/>, <see cref="Sacn"/>, <see cref="Usb"/>, <see cref="OpenDmx"/>, <see cref="Midi"/> or <see cref="Music"/>.</param>
 /// <param name="Address">
 /// Where the device is reached: "127.0.0.1:52011" for a dmxbox (its DX port), "127.0.0.2" for an
 /// Art-Net node or an sACN receiver, "SIM1" for a DMX USB interface, "MIDI1" for a MIDI controller
@@ -31,6 +31,12 @@ public sealed record SimulatedDevice(string Kind, string Address, string Name, i
     public const string Usb = "usb";
 
     /// <summary>
+    /// The <see cref="Kind"/> of a DMX USB interface without a processor, of the kind of the Enttec Open
+    /// DMX USB: its address is a port like "SIM2", played through a pipe (see <see cref="DmxBox.OpenDmx"/>).
+    /// </summary>
+    public const string OpenDmx = "opendmx";
+
+    /// <summary>
     /// The <see cref="Kind"/> of a MIDI controller: a device with an input and an output under its
     /// <see cref="Name"/>, played through the named pipe of its address.
     /// </summary>
@@ -42,6 +48,20 @@ public sealed record SimulatedDevice(string Kind, string Address, string Name, i
     /// </summary>
     /// <param name="address">Its address, "MIDI1".</param>
     public static string MidiPipeName(string address) => $"lumenet-midi-{address.ToUpperInvariant()}";
+
+    /// <summary>
+    /// The <see cref="Kind"/> of a sound input that plays music (sim.cmd music): a sound input of the desk
+    /// under its <see cref="Name"/>, its sound in the named pipe of its address ("MUSIC1", see
+    /// <see cref="MusicPipeName"/>), as no sound device can be made without a driver.
+    /// </summary>
+    public const string Music = "music";
+
+    /// <summary>The samples a second of a simulated sound input: one channel of 32-bit floats, low byte first.</summary>
+    public const int MusicRate = 48000;
+
+    /// <summary>The named pipe of a simulated sound input, "lumenet-music-MUSIC1": its samples, as they are heard.</summary>
+    /// <param name="address">Its address, "MUSIC1".</param>
+    public static string MusicPipeName(string address) => $"lumenet-music-{address.ToUpperInvariant()}";
 
     /// <summary>True while the device is plugged in; a pulled-out device keeps its address for its simulator.</summary>
     public bool PluggedIn { get; init; }

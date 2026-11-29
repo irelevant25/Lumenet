@@ -84,6 +84,9 @@ internal interface IMidiPagesOut
 
     /// <summary>A page on the PC is now the one that presses the keys, or no more.</summary>
     void Role(string connection, MidiRole role);
+
+    /// <summary>A beat flashes a button of the beat of the console (true), and the flash is over (false): the page does it.</summary>
+    void Beat(string connection, int control, bool down);
 }
 
 /// <summary>
@@ -638,6 +641,32 @@ internal sealed class MidiControl : BackgroundService
         }
     }
 
+    /// <summary>
+    /// A beat of a Sound to light flashes a lit button of the beat of the console: the page that presses
+    /// the keys flashes what it drives, as it presses the keys of the controllers.
+    /// </summary>
+    /// <param name="control">The number of the button.</param>
+    /// <returns>That page, which gets the end of the flash too (<see cref="EndBeat"/>); null when there is no page on the PC.</returns>
+    public string? FlashBeat(int control)
+    {
+        lock (_lock)
+        {
+            if (ControlPage is not { } page)
+                return null;
+
+            _pages.Beat(page, control, true);
+            return page;
+        }
+    }
+
+    /// <summary>The flash of a beat is over: the page that got it lets what the button drives go again.</summary>
+    /// <param name="page">The page that flashed it, as <see cref="FlashBeat"/> said.</param>
+    /// <param name="control">The number of the button.</param>
+    public void EndBeat(string page, int control)
+    {
+        _pages.Beat(page, control, false);
+    }
+
     // Presses a key on the page that presses them; false when there is none on the PC.
     private bool PressKey(string key, bool down)
     {
@@ -791,6 +820,12 @@ internal sealed class HubMidiPages : IMidiPagesOut
     public void Role(string connection, MidiRole role)
     {
         Queue(connection, () => _hub.Clients.Client(connection).MidiRole(role));
+    }
+
+    /// <inheritdoc />
+    public void Beat(string connection, int control, bool down)
+    {
+        Queue(connection, () => _hub.Clients.Client(connection).ConsoleBeat(control, down));
     }
 
     // Each queue sends one message after the other; one that fails is written down and the next goes.

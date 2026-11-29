@@ -2,6 +2,7 @@ import { effect, Service, untracked } from '@angular/core';
 import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
 import { NO_LISTEN, NO_MIXER, tracksPlaylist } from '../sounds/sounds';
+import { NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
 import { allFalse, withItem, zeros } from './store/desk-store-helpers';
 import { DeskStoreConsole } from './store/desk-store-console';
 
@@ -59,6 +60,9 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('StageChanged', (plan) => this.takeStage(plan));
     connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
+    connection.on('ConsoleBeatsChanged', (lit) => this.takeConsoleBeats(lit ?? []));
+    // Only the page that presses the keys gets these: a lit button of the beat flashes on a beat.
+    connection.on('ConsoleBeat', (control, down) => this.beatConsole(control, down));
     connection.on('SoloChanged', (solo) => this.solo.set(solo));
     connection.on('NotesChanged', (notes) => this.notes.set(notes ?? ''));
     connection.on('SequenceSpeedChanged', (memory, speed) =>
@@ -79,6 +83,9 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('SoundOutputChanged', (output) => this.soundOutputNews.set(output));
     connection.on('MixerChanged', (mixer) => this.mixer.set(mixer ?? NO_MIXER));
     connection.on('SoundListenChanged', (listen) => this.listen.set(listen ?? NO_LISTEN));
+    connection.on('SoundToLightChanged', (light) =>
+      this.soundToLight.set(light ?? NO_SOUND_TO_LIGHT),
+    );
     // the tracks of the playlist chosen in Settings (or every track), once the mixer answers
     effect(() => {
       const mixer = this.mixer();
@@ -114,6 +121,7 @@ export class DeskStore extends DeskStoreConsole {
       this.outputs.set(welcome.outputs ?? []);
       this.mixer.set(welcome.mixer ?? NO_MIXER);
       this.listen.set(welcome.listen ?? NO_LISTEN);
+      this.soundToLight.set(welcome.soundToLight ?? NO_SOUND_TO_LIGHT);
       this.project.set(welcome.project);
       this.loaded.set(true);
       void this.fetchLan();
@@ -121,6 +129,7 @@ export class DeskStore extends DeskStoreConsole {
       void this.fetchAutosave();
       void this.tellRecovered();
       void this.fetchConsoleClocks();
+      void this.fetchConsoleBeats();
     } catch {
       // The connection dropped again before the answer arrived. The next connect asks again.
     }
@@ -166,6 +175,9 @@ export class DeskStore extends DeskStoreConsole {
     void this.fetchSequencesAndStack();
     void this.fetchStage();
     void this.fetchConsole();
+    // A project opened, new or taken back has its clocks and buttons of the beat as the desk program says.
+    void this.fetchConsoleClocks();
+    void this.fetchConsoleBeats();
     void this.fetchNotes();
     void this.fetchEffects();
     void this.fetchSounds();

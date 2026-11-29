@@ -270,6 +270,19 @@ describe('the desk page: universes and outputs', () => {
     await add('usb');
     expect((connection.last('SetOutputs')?.[0] as { target: string }[])[1].target).toBe('COM3');
 
+    // An Open DMX USB at a port no interface has: COM3 is the Pro's once the desk program says so.
+    const pro = {
+      plan: { kind: 'usb', target: 'COM3', ports: [{ universe: 1, address: 0 }], network: '', priority: 100 },
+      state: 'connected',
+      detail: '',
+    } as OutputView;
+    connection.emit('OutputsChanged', [outputs[0], pro]);
+    await fixture.whenStable();
+    await add('opendmx');
+    expect((connection.last('SetOutputs')?.[0] as { kind: string; target: string }[])[2]).toEqual(
+      expect.objectContaining({ kind: 'opendmx', target: 'COM7' }),
+    );
+
     // The top left counts the outputs that play, and a node that does not answer turns it amber.
     connection.emit('OutputsChanged', [
       outputs[0],

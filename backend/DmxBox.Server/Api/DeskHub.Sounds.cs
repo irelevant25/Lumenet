@@ -150,6 +150,41 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Sound to light: the sound inputs that the console's Sound to light controls name, each with whether it
+    /// plays the desk now and what it hears (the bars of the controls).
+    /// </summary>
+    public SoundToLightView GetSoundToLight()
+    {
+        return _light.View;
+    }
+
+    /// <summary>
+    /// Every input of sound to light on or off: the key Sound to light, from any page. Off, the inputs are
+    /// still heard and their bars move, but their beats and their tempo play nothing. Every page hears of it.
+    /// </summary>
+    /// <param name="on">True for on.</param>
+    public SoundToLightView SetSoundToLight(bool on)
+    {
+        _light.SetAllOn(on);
+        return _light.View;
+    }
+
+    /// <summary>One input of sound to light on or off: a press on its Sound to light, from any page. Every page hears of it.</summary>
+    /// <param name="input">The input (or output) as the console names it (empty for the PC's default recording device).</param>
+    /// <param name="on">True for on.</param>
+    public SoundToLightView SetSoundInput(string input, bool on)
+    {
+        _light.SetOn(input, on);
+        return _light.View;
+    }
+
+    /// <summary>The sound inputs of the PC and then its outputs, for the settings of a Sound to light: their names, and which are the defaults.</summary>
+    public SoundInputChoice[] GetSoundInputs()
+    {
+        return _light.Choices();
+    }
+
+    /// <summary>
     /// LISTEN ON on or off: the key LISTEN of the sound section, from any page (the device to listen on is
     /// chosen on the PC, in Settings). Every page hears of it.
     /// </summary>

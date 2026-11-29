@@ -563,14 +563,14 @@ export const MAX_BOXES = 64;
 
 /**
  * An output of the project besides its boxes, as the desk program keeps it (OutputPlan there): an
- * Art-Net node, sACN (E1.31), or a DMX USB interface of the kind of the Enttec DMX USB Pro. Each
- * of its ports plays a universe of the project.
+ * Art-Net node, sACN (E1.31), or a DMX USB interface of the kind of the Enttec DMX USB Pro or of the
+ * Open DMX USB. Each of its ports plays a universe of the project.
  */
 export interface OutputPlan {
   kind: OutputKind;
   /**
    * Art-Net: the node's address, or "broadcast". sACN: "multicast", or a receiver's address.
-   * USB: the serial port, "COM3" or "/dev/ttyUSB0".
+   * USB and Open DMX: the serial port, "COM3" or "/dev/ttyUSB0".
    */
   target: string;
   ports: OutputPort[];
@@ -580,7 +580,12 @@ export interface OutputPlan {
   priority: number;
 }
 
-export type OutputKind = 'artnet' | 'sacn' | 'usb';
+export type OutputKind = 'artnet' | 'sacn' | 'usb' | 'opendmx';
+
+/** True for an interface at a serial port of the PC, a DMX USB Pro or an Open DMX USB: one port, no address. */
+export function atSerialPort(kind: OutputKind | 'dmxbox' | string): boolean {
+  return kind === 'usb' || kind === 'opendmx';
+}
 
 /** A port of an output: the universe of the project it plays (0: none), and where it goes. */
 export interface OutputPort {

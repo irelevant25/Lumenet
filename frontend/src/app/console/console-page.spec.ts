@@ -6,6 +6,8 @@ import { EMPTY_STAGE, StagePlan } from '../desk/desk-types';
 import { Keyboard } from '../desk/keyboard';
 import { DeskMidi } from '../midi/desk-midi';
 import { deskPageHelpers, FakeConnection, MIDI, startDeskPage } from '../testing/desk-page.testing';
+import type { SoundInputView } from '../sounds/sound-to-light';
+import { CLOCK_HOLD_MS } from './console-clock/console-clock';
 import { ConsoleControl, ConsolePlan, newControl, target } from './console';
 
 describe('the desk page: the Console view', () => {
@@ -184,7 +186,7 @@ describe('the desk page: the Console view', () => {
   });
 
   it('a slider moves its memory as the memory fader does, and a clock shows the time the desk program says', async () => {
-    connection.consoleClocks = [{ id: 2, seconds: 161 }];
+    connection.consoleClocks = [{ id: 2, seconds: 161, paused: false }];
     await consoleWith(
       control('slider', 1, 1, 1, 1, 4, { targets: [target('memory', 5)] }),
       control('clock', 2, 2, 1, 4, 2, { show: 'since', group: 'Looks', size: 'large' }),
@@ -201,8 +203,255 @@ describe('the desk page: the Console view', () => {
     expect(textOf('lm-console-clock .digits')).toBe('00:02:41');
   });
 
+  it('Sound to light shows what its input hears, lights on each beat, and a press switches its input off', async () => {
+    await consoleWith(control('music', 1, 1, 1, 4, 2));
+    await show('/console');
+    expect(textOf('lm-console-music .none')).toContain('Waiting for the desk program');
+    expect(textOf('lm-console-music .title')).toContain('Sound to light');
+    expect(textOf('lm-console-music .input')).toBe("The PC's default input");
+
+    const heard: SoundInputView = {
+      input: '',
+      name: 'Microphone (Realtek(R) Audio)',
+      on: true,
+      state: 'listening',
+      problem: null,
+      level: 0.5,
+      bass: 0.9,
+      mid: 0.4,
+      treble: 0.2,
+      bands: [],
+      beats: 3,
+      bpm: 128,
+    };
+    connection.emit('SoundToLightChanged', { inputs: [heard] });
+    await fixture.whenStable();
+    expect(textOf('lm-console-music .bpm')).toBe('128 BPM');
+    expect(textOf('lm-console-music .input')).toBe('Microphone (Realtek(R) Audio)');
+    const bars = [...page.querySelectorAll<HTMLElement>('lm-console-music .bar')];
+    expect(bars.map((bar) => bar.style.getPropertyValue('--value'))).toEqual(['0.9', '0.4', '0.2']);
+    expect(page.querySelector('lm-console-music .lamp.lit')).toBeNull();
+
+    // the next beat lights the lamp a moment
+    connection.emit('SoundToLightChanged', { inputs: [{ ...heard, beats: 4 }] });
+    await fixture.whenStable();
+    expect(page.querySelector('lm-console-music .lamp.lit')).not.toBeNull();
+
+    // pressed, it switches its input off
+    const music = page.querySelector<HTMLElement>('lm-console-music')!;
+    expect(music.getAttribute('aria-pressed')).toBe('true');
+    music.click();
+    await fixture.whenStable();
+    expect(connection.last('SetSoundInput')).toEqual(['', false]);
+    expect(music.getAttribute('aria-pressed')).toBe('false');
+    expect(textOf('lm-console-music .state')).toBe('Off');
+
+    // an input that is not there says why
+    connection.emit('SoundToLightChanged', {
+      inputs: [
+        { ...heard, name: '', state: 'missing', problem: 'This PC has no sound input now.' },
+      ],
+    });
+    await fixture.whenStable();
+    expect(textOf('lm-console-music .none')).toBe('This PC has no sound input now.');
+  });
+
+  it('the settings of a Sound to light name its input or output among those of the PC, and whether its tempo counts', async () => {
+    await consoleWith(control('music', 1, 1, 1, 4, 2));
+    await show('/console');
+    await press(button('Edit the console'));
+    await choose(0);
+
+    const input = page.querySelector<HTMLSelectElement>('lm-control-panel #control-1-input')!;
+    await until(() => input.options.length === 6);
+    expect([...input.querySelectorAll('optgroup')].map((group) => group.label)).toEqual([
+      'Inputs',
+      'Outputs (what the PC plays on them)',
+    ]);
+    expect([...input.options].map((option) => option.textContent?.trim())).toEqual([
+      "The PC's default (Microphone (Realtek(R) Audio))",
+      'Line In (USB Audio)',
+      'Microphone (Realtek(R) Audio)',
+      "The PC's default (Speakers (Realtek(R) Audio))",
+      'Speakers (Realtek(R) Audio)',
+      'USB Audio CODEC',
+    ]);
+    input.value = 'Line In (USB Audio)';
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[0].input).toBe('Line In (USB Audio)');
+
+    // an output: what the PC plays on it
+    input.value = 'output:USB Audio CODEC';
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[0].input).toBe('output:USB Audio CODEC');
+    expect(input.selectedOptions[0].textContent?.trim()).toBe('USB Audio CODEC');
+
+    // one that is not on this PC is kept, and says so
+    connection.soundInputs = connection.soundInputs.filter(
+      (choice) => !choice.name.startsWith('USB'),
+    );
+    await press(button('Edit the console'));
+    await press(button('Edit the console'));
+    await choose(0);
+    const again = page.querySelector<HTMLSelectElement>('lm-control-panel #control-1-input')!;
+    await until(() => again.options.length === 6);
+    expect(again.selectedOptions[0].textContent?.trim()).toBe(
+      'Output: USB Audio CODEC (not on this PC)',
+    );
+
+    const tempo = [...page.querySelectorAll<HTMLLabelElement>('lm-control-panel label.tick')].find(
+      (label) => label.textContent?.includes('Its tempo sets the rate'),
+    )!;
+    expect(tempo.querySelector('input')!.checked).toBe(true);
+    tempo.querySelector('input')!.click();
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[0].tempo).toBe(false);
+  });
+
+  it('a Sound to light shows 16 bars of the sound from low to high, as its settings choose', async () => {
+    await consoleWith(control('music', 1, 1, 1, 6, 3, { bars: 16 }));
+    await show('/console');
+    const bands = Array.from({ length: 32 }, (_, band) => (band < 4 ? 0.8 : band / 64));
+    connection.emit('SoundToLightChanged', {
+      inputs: [
+        {
+          input: '',
+          name: 'Microphone (Realtek(R) Audio)',
+          on: true,
+          state: 'listening',
+          problem: null,
+          level: 0.5,
+          bass: 0.9,
+          mid: 0.4,
+          treble: 0.2,
+          bands,
+          beats: 0,
+          bpm: null,
+        },
+      ],
+    });
+    await fixture.whenStable();
+    const bars = [...page.querySelectorAll<HTMLElement>('lm-console-music .bar')];
+    expect(bars.length).toBe(16);
+    expect(bars.map((bar) => Number(bar.style.getPropertyValue('--value'))).slice(0, 3)).toEqual([
+      0.8,
+      0.8,
+      5 / 64,
+    ]); // each the louder of its two bands
+    expect(page.querySelector('lm-console-music .bar .name')).toBeNull();
+
+    // the settings: 3, 8, 16 or 32
+    await press(button('Edit the console'));
+    await choose(0);
+    const choices = [
+      ...page.querySelectorAll<HTMLButtonElement>('lm-control-panel [role="group"] button'),
+    ];
+    expect(choices.map((choice) => choice.textContent?.trim())).toEqual(['3', '8', '16', '32']);
+    expect(choices[2].getAttribute('aria-pressed')).toBe('true');
+    await press(choices[3]);
+    expect(store.consolePlan().pages[0].controls[0].bars).toBe(32);
+  });
+
+  it('a Sound to light of an output says so, and a press switches that output off', async () => {
+    await consoleWith(control('music', 1, 1, 1, 4, 2, { input: 'output:' }));
+    await show('/console');
+    expect(textOf('lm-console-music .input')).toBe("The PC's default output");
+
+    connection.emit('SoundToLightChanged', {
+      inputs: [
+        {
+          input: 'output:',
+          name: 'Speakers (Realtek(R) Audio)',
+          on: true,
+          state: 'listening',
+          problem: null,
+          level: 0,
+          bass: 0,
+          mid: 0,
+          treble: 0,
+          bands: [],
+          beats: 0,
+          bpm: null,
+        },
+      ],
+    });
+    await fixture.whenStable();
+    expect(textOf('lm-console-music .input')).toBe('Output: Speakers (Realtek(R) Audio)');
+
+    page.querySelector<HTMLElement>('lm-console-music')!.click();
+    await fixture.whenStable();
+    expect(connection.last('SetSoundInput')).toEqual(['output:', false]);
+  });
+
+  it('a button of the beat lights on a press, flashes its memory on the beats the desk program sends, and goes out on the next press', async () => {
+    await consoleWith(
+      control('music', 1, 1, 1, 4, 2),
+      control('button', 2, 5, 1, 1, 1, {
+        label: 'Strobe',
+        mode: 'beat',
+        every: 2,
+        targets: [target('memory', 12)],
+      }),
+    );
+    await show('/console');
+    expect(key(2).classList).toContain('level-1');
+
+    await press(key(2));
+    expect(connection.last('SetConsoleBeat')).toEqual([2, true]);
+    expect(key(2).classList).toContain('level-3');
+
+    // a beat: memory 12 at full for the moment of the flash, then as it was
+    connection.emit('ConsoleBeat', 2, true);
+    await fixture.whenStable();
+    expect(store.memoryLevels()[11]).toBe(255);
+    connection.emit('ConsoleBeat', 2, false);
+    await fixture.whenStable();
+    expect(store.memoryLevels()[11]).toBe(0);
+
+    await press(key(2));
+    expect(connection.last('SetConsoleBeat')).toEqual([2, false]);
+    expect(key(2).classList).toContain('level-1');
+
+    // lit on another page: every page shows it lit
+    connection.emit('ConsoleBeatsChanged', [2]);
+    await fixture.whenStable();
+    expect(key(2).classList).toContain('level-3');
+  });
+
+  it('the settings of a button make it one of the beat: how often it flashes, and the Sound to light it follows', async () => {
+    await consoleWith(
+      control('music', 1, 1, 1, 4, 2, { label: 'Band' }),
+      control('music', 2, 5, 1, 4, 2, { label: 'DJ', input: 'Line In (USB Audio)' }),
+      control('button', 3, 10, 1, 1, 1, { targets: [target('memory', 12)] }),
+    );
+    await show('/console');
+    await press(button('Edit the console'));
+    await choose(2);
+    await press(button('Beat'));
+    expect(store.consolePlan().pages[0].controls[2].mode).toBe('beat');
+
+    const every = page.querySelector<HTMLSelectElement>('lm-control-panel #control-3-every')!;
+    every.value = '4';
+    every.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[2].every).toBe(4);
+
+    const music = page.querySelector<HTMLSelectElement>('lm-control-panel #control-3-music')!;
+    expect([...music.options].map((option) => option.textContent?.trim())).toEqual([
+      'The first Sound to light',
+      'Band (Opener)',
+      'DJ (Opener)',
+    ]);
+    music.value = '2';
+    music.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[2].music).toBe(2);
+  });
+
   it('a clock shows hours, minutes and seconds at first, and its settings leave some out, never all', async () => {
-    connection.consoleClocks = [{ id: 1, seconds: 3725 }];
+    connection.consoleClocks = [{ id: 1, seconds: 3725, paused: false }];
     await consoleWith(control('clock', 1, 1, 1, 4, 2, { show: 'since' }));
     connection.emit('ConsoleClocksChanged', connection.consoleClocks);
     await show('/console');
@@ -216,6 +465,77 @@ describe('the desk page: the Console view', () => {
     await press(button('Minutes'));
     await press(button('Seconds')); // the last one stays
     expect(store.consolePlan().pages[0].controls[0].units).toBe('s');
+  });
+
+  it('a click on a clock pauses it and lets it go on, and holding it a second puts it back at its start', async () => {
+    await consoleWith(
+      control('clock', 1, 1, 1, 4, 2, { label: 'Doors open', show: 'countdown', seconds: 1200 }),
+    );
+    await show('/console');
+    const clock = page.querySelector<HTMLElement>('lm-console-clock')!;
+    const presses = () =>
+      connection.methods().filter((method) => method === 'PressConsoleClock').length;
+    expect(textOf('lm-console-clock .digits')).toBe('00:20:00');
+
+    // pressed and let go: it starts at 20:00, not a second more
+    await hold(clock, true);
+    await hold(clock, false);
+    expect(connection.last('PressConsoleClock')).toEqual([1]);
+    expect(clock.classList).toContain('running');
+    expect(textOf('lm-console-clock .digits')).toBe('00:20:00');
+
+    // the next click pauses it
+    await hold(clock, true);
+    await hold(clock, false);
+    expect(presses()).toBe(2);
+    expect(clock.classList).toContain('paused');
+    expect(textOf('lm-console-clock .what')).toContain('paused');
+
+    // held for a second: back at its start, where it stays; the release after it presses nothing
+    await hold(clock, true);
+    expect(page.querySelector('lm-console-clock .ring')).not.toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, CLOCK_HOLD_MS + 50));
+    await fixture.whenStable();
+    expect(connection.last('ResetConsoleClock')).toEqual([1]);
+    await hold(clock, false);
+    expect(presses()).toBe(2);
+    expect(page.querySelector('lm-console-clock .ring')).toBeNull();
+    expect(clock.classList).not.toContain('running');
+    expect(clock.classList).not.toContain('paused');
+    expect(textOf('lm-console-clock .digits')).toBe('00:20:00');
+  });
+
+  it('a clock whose click is switched off takes no click, one whose hold is off no hold, and its settings say so', async () => {
+    connection.consoleClocks = [{ id: 2, seconds: 30, paused: false }];
+    await consoleWith(
+      control('clock', 1, 1, 1, 4, 2, { show: 'since', click: false }),
+      control('clock', 2, 6, 1, 4, 2, { show: 'since', hold: false }),
+      control('clock', 3, 11, 1, 4, 2, { show: 'countdown', click: false, hold: false }),
+    );
+    connection.emit('ConsoleClocksChanged', connection.consoleClocks);
+    await show('/console');
+    const [first, second, third] = [...page.querySelectorAll<HTMLElement>('lm-console-clock')];
+
+    await hold(first, true);
+    await hold(first, false);
+    expect(connection.last('PressConsoleClock')).toBeUndefined();
+    await hold(second, true);
+    expect(page.querySelector('lm-console-clock .ring')).toBeNull();
+    await hold(second, false);
+    expect(connection.last('PressConsoleClock')).toEqual([2]);
+    expect(third.getAttribute('role')).toBeNull(); // neither: nothing to press
+
+    await press(button('Edit the console'));
+    await choose(0);
+    const ticks = [...page.querySelectorAll<HTMLLabelElement>('lm-control-panel label.tick')];
+    expect(ticks.map((tick) => tick.textContent?.trim())).toEqual([
+      'A click starts it, pauses it and lets it go on',
+      'Held for a second, it goes back to its start',
+    ]);
+    expect(ticks.map((tick) => tick.querySelector('input')!.checked)).toEqual([false, true]);
+    ticks[0].querySelector('input')!.click();
+    await fixture.whenStable();
+    expect(store.consolePlan().pages[0].controls[0].click).toBe(true);
   });
 
   it('while laid out, a control moves with the arrow keys, never over another, and its settings change it', async () => {

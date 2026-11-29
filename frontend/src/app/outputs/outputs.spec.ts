@@ -3,6 +3,7 @@ import {
   alreadyListed,
   boxName,
   newPlan,
+  outputName,
   outputsSummary,
   planOfNode,
   playsText,
@@ -83,6 +84,7 @@ describe('outputs', () => {
     expect(taken('dmxbox', '10.1.9.1')).toBe(''); // a new box, which answers but is not in the list
     expect(taken('artnet')).toBe(''); // nothing typed yet
     expect(taken('usb')).toBe('');
+    expect(taken('opendmx')).toBe(''); // only free ports are offered
     // a broadcast on a network of its own leaves room for another
     expect(
       alreadyListed('multicast', '', [], [view({ ...sacn, network: '192.168.1.0/24' }, 'sending')]),
@@ -137,6 +139,9 @@ describe('outputs', () => {
     ]);
     expect(newPlan('usb', 'COM3', [pico], [], 1).ports).toEqual([{ universe: 1, address: 0 }]); // all play: U1 again
     expect(newPlan('usb', 'COM3', [], [], 3).ports).toEqual([{ universe: 1, address: 0 }]); // one port
+    expect(newPlan('opendmx', 'COM4', [], [], 3).ports).toEqual([{ universe: 1, address: 0 }]); // one port too
+    expect(outputName(newPlan('opendmx', 'COM4', [], [], 1))).toBe('Open DMX COM4');
+    expect(outputName(newPlan('usb', 'COM3', [], [], 1))).toBe('USB COM3');
   });
 
   it('a found node gets a port for each of its own', () => {

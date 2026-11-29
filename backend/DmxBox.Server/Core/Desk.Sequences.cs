@@ -211,6 +211,25 @@ internal sealed partial class Desk
     }
 
     /// <summary>
+    /// Sets the tempo of the rate while RATE is lit, as the music of a Sound to light does; while it is
+    /// dark nothing changes, as with the taps of TEMPO. The tempo is kept within 30 to 300 BPM.
+    /// </summary>
+    /// <param name="bpm">The tempo heard, in beats per minute.</param>
+    /// <returns>The tempo the rate has now; null when RATE is dark or had this tempo already.</returns>
+    public double? SetRateTempo(double bpm)
+    {
+        double kept = double.IsFinite(bpm) ? Math.Clamp(bpm, MinBpm, MaxBpm) : DefaultBpm;
+        lock (_lock)
+        {
+            if (!_rateOn || _bpm == kept)
+                return null;
+
+            SetRate(true, kept);
+            return kept;
+        }
+    }
+
+    /// <summary>
     /// Puts one more step at the end of the sequence a memory holds. An empty memory gets a new
     /// sequence with this one step, played in a loop. This is what recording a sequence key by
     /// key does. If the memory's fader is up, the sequence starts from its first step.

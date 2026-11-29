@@ -23,6 +23,8 @@ internal static class Program
           artnet              an Art-Net node
           sacn                an sACN receiver
           enttec              an Enttec DMX USB Pro
+          opendmx             an Open DMX USB (no processor: the desk makes the DMX line)
+          music               music with a beat on a sound input, for sound to light
           apc-mini-mk2        an Akai APC mini mk2 (MIDI)
           nanokontrol2        a Korg nanoKONTROL2 (MIDI)
           x-touch-mini        a Behringer X-Touch Mini (MIDI, Standard mode, layer A)
@@ -50,11 +52,14 @@ internal static class Program
                   --address 127.0.0.2 --port 5568
           enttec: --serial 12345678   its serial number
                   --name SIM1         its port
+          opendmx: --name SIM2        its port
+          music:  --bpm 120           its tempo, 60 to 200 (+ and - change it while it runs)
           MIDI:   --port 8090         the port of its page on this PC (any free one unless given)
                   --no-browser        the browser does not open its page (O opens it)
 
         Keys while it runs: U pulls it out and plugs it in again, Q ends it (Ctrl+C too); a MIDI
-        controller has O, which opens its page, and a box with --console C, which opens the console's.
+        controller has O, which opens its page, a box with --console C, which opens the console's, and
+        music + and - for its tempo and S for silence.
         """;
 
     private static int Main(string[] args)
@@ -122,6 +127,8 @@ internal static class Program
                 Console.Out),
             "enttec" or "enttec-pro" or "usb" => new EnttecProSimulator(
                 folder, options.Text("--name")?.ToUpperInvariant(), options.Text("--serial") ?? "12345678", show, Console.Out),
+            "opendmx" or "open-dmx" => new OpenDmxSimulator(folder, options.Text("--name")?.ToUpperInvariant(), show, Console.Out),
+            "music" => new MusicSimulator(folder, options.Number("--bpm", 120, 60, 200), Console.Out),
             _ => throw new UsageException($"\"{device}\" is no device the simulator knows."),
         };
     }

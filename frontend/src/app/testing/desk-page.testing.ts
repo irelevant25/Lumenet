@@ -41,6 +41,7 @@ import type {
   ConsoleClock,
   ConsolePlan,
   RdmBoxView,
+  SoundInputChoice,
   RdmLightChangeSent,
   RdmLightView,
   UpdateInfo,
@@ -144,8 +145,17 @@ export class FakeConnection {
   stagePicture: string | null = null;
   /** The console, as the backend answers "GetConsole": no pages at first. */
   consolePlan: ConsolePlan = { pages: [], groups: [] };
-  /** The clocks of the console that run, as the backend answers "GetConsoleClocks". */
+  /** The clocks of the console that were started, as the backend answers "GetConsoleClocks". */
   consoleClocks: ConsoleClock[] = [];
+  /** The buttons of the beat that are lit, as the backend answers "GetConsoleBeats". */
+  consoleBeats: number[] = [];
+  /** The sound inputs and then the outputs of the PC, as the backend answers "GetSoundInputs". */
+  soundInputs: SoundInputChoice[] = [
+    { name: 'Line In (USB Audio)', default: false, output: false },
+    { name: 'Microphone (Realtek(R) Audio)', default: true, output: false },
+    { name: 'Speakers (Realtek(R) Audio)', default: true, output: true },
+    { name: 'USB Audio CODEC', default: false, output: true },
+  ];
   /** The Art-Net nodes that answer the search of the Outputs window ("FindArtNetNodes"). */
   foundNodes: FoundNode[] = [];
   /** The serial ports and the networks of the PC, as the backend answers "GetSerialPorts" and "GetNetworks". */
@@ -261,6 +271,8 @@ export class FakeConnection {
       return undefined;
     }
     if (method === 'GetConsoleClocks') return this.consoleClocks;
+    if (method === 'GetConsoleBeats') return this.consoleBeats;
+    if (method === 'GetSoundInputs') return this.soundInputs;
     if (method === 'SetStagePicture') {
       this.stagePicture = args[0] as string | null;
       return undefined;
@@ -402,6 +414,9 @@ export const QUESTIONS = [
   'GetStagePicture',
   'GetConsole',
   'GetConsoleClocks',
+  'GetConsoleBeats',
+  // the sound inputs of the PC, asked for when the settings of a Sound to light open
+  'GetSoundInputs',
   'GetSerialPorts',
   'GetNetworks',
   'GetEffects',

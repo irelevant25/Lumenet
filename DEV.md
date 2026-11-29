@@ -502,6 +502,8 @@ sim.cmd dmxbox --console       # with a console on its DMX IN: 24 faders and 8 b
 sim.cmd artnet --ports 2       # an Art-Net node with two ports (--at 0:0:0, --name "Sim node")
 sim.cmd sacn --universes 1-4   # an sACN receiver (--multicast takes the desk's multicast too)
 sim.cmd enttec                 # an Enttec DMX USB Pro (--serial 12345678)
+sim.cmd opendmx                # an Open DMX USB: the desk makes the line, the simulator checks each frame
+sim.cmd music --bpm 128        # a sound input (and output) with a kick drum on every beat (+ and - the tempo, S silence)
 sim.cmd apc-mini-mk2           # an Akai APC mini mk2; also nanokontrol2, x-touch-mini, x-touch-compact
 ```
 
@@ -515,12 +517,13 @@ sim.cmd apc-mini-mk2           # an Akai APC mini mk2; also nanokontrol2, x-touc
   small file each, `DmxBox.SimulatorRegistry`), and says there when its device is plugged in or pulled out.
   The desk reads that folder (`Simulators`, beside its LAN password, so a test desk with its own
   `--Lan:PasswordFile` has its own; `sim.cmd ... --folder` points a simulator there). A simulated box is
-  looked for like a box on a USB cable; a simulated node answers the search of the Outputs panel; a simulated USB interface is a
-  serial port "SIM1" in the list. A simulator that was killed is passed over once its process is gone.
+  looked for like a box on a USB cable; a simulated node answers the search of the Outputs panel; a simulated USB interface, a
+  Pro or an Open DMX, is a serial port "SIM1" in the list. A simulator that was killed is passed over once its process is gone.
 * **Where they are:** every box at 127.0.0.1 on three free ports (its DX port is its address, "127.0.0.1:52011"; Art-Net; DMX IN);
   the node and the receiver at an address of their own, 127.0.0.2, 127.0.0.3 and on, at the usual ports
   6454 and 5568; the USB interface behind a named pipe, `lumenet-sim-SIM1` (no serial port can be made
-  without a driver; `PipeDmxPort` plays it in the desk). None of them is on the network, and Windows does not
+  without a driver; `PipeDmxPort` plays it in the desk, `PipeOpenDmxPort` an Open DMX, whose breaks go into
+  the pipe as messages of their own, see `OpenDmx` in the library). None of them is on the network, and Windows does not
   ask about its firewall, except for the receiver with `--multicast`, which listens on every address.
 * **MIDI controllers:** a MIDI device "APC mini mk2 (simulator)" (a second one of the same kind "APC mini
   mk2 2 (simulator)") behind a named pipe, `lumenet-midi-MIDI1` (no MIDI port can be made on Windows without
@@ -638,6 +641,9 @@ state as soon as a box answers.
     second, label 3 (parameters) every 2 s; answered within 5 s means connected. The list of ports (each
     second) and a failing write tell that it was pulled out; it opens again when it is back. The baud rate
     is a dummy value to these interfaces (115200 here).
+  * `OpenDmxLink`, a thread for each Open DMX USB (see section 6): a whole frame every 30 ms, with or
+    without a change, as nothing on the interface repeats it; "sending" while the port is open, as it
+    cannot answer.
   * **dmxbox and Art-Net:** `SetOutputs` refuses Art-Net to the address of a box (192.168.7.1, 10.1.n.1 and
     every box the desk looks for, `BoxNetwork.IsBoxAddress`), and a node that answers as "dmxbox..." gets no
     frames (state "conflict"), so one box never gets DX and Art-Net at once.
@@ -707,23 +713,87 @@ The Console view's pages of controls are a part of the project, like the stage p
 them (`VirtualConsole/ConsolePlan.cs`, `Core/Desk.Console.cs`) and checks them whole (the grid of 16 by 10
 squares, no control over another, numbers unique in the console, what each kind may drive), and the page
 sends them whole (`SetConsole`, one step of the history for changes in quick succession, as while a control is
-dragged). In a project file they are "console" (version 12); a light or a group is named by its place in the
+dragged). In a project file they are "console" (version 12; 13 with a Sound to light, kind "music", a button of
+the mode "beat", or a clock without its "click" or "hold"); a light or a group is named by its place in the
 plan's lists, as in the steps. The groups of buttons are a list of the plan (`Groups`: those made in the
 Groups window, then every group a control names), so that a group can be made before a button is in it. What the controls do is the page's (`desk/store/desk-store-console.ts`): a
 button switches the desk's own memory fader, channel, group, effect or sound as their keys do, so its lamp is
 the desk's state and needs no state of its own; a group of buttons switches the others off; a flash and a solo
-hold while the button is held, a solo through `HoldSolo` as SOLO UP does. The clocks are the one thing that
-runs: when each was started is the desk program's (`StartConsoleClock`, `StartConsoleClocks` for a group,
-`ConsoleClocksChanged` with how long ago), so every device counts the same. A button is the key console.12 and
+hold while the button is held, a solo through `HoldSolo` as SOLO UP does. The clocks and the buttons of the
+beat are what runs: when each clock was started and where it paused is the desk program's (`PressConsoleClock`
+starts, pauses and lets it go on, `ResetConsoleClock` puts it back, `StartConsoleClocks` for a group,
+`ConsoleClocksChanged` with how long each has run and whether it is paused; the page asks for the reset after
+a hold of `CLOCK_HOLD_MS`, one second), and so is which buttons of the beat are lit (`SetConsoleBeat`, which
+puts out the others of its group, `ConsoleBeatsChanged`). A project opened or new has none started and none
+lit; a page fetches both again after every `DeskChanged`. A button is the key console.12 and
 a key of a matrix console.12.2.3 for `actionWithId` (desk-actions.ts), so shortcuts, MIDI and OSC press them
 through the page like any key, and `momentary` makes a shortcut or a MIDI key hold a button that flashes. A
 fader of the console is fader.console.12.3 for MIDI and OSC (`ControlTarget`, `FaderKind.Console`): the desk
 program looks it up in the console (`IMidiDesk.ConsoleFader`) and moves a fader of the desk itself, with
 pickup and motors as for its own; one of a group of lights, a light or a pad only the page can move, so
 `MidiPageFaders` sends it to the page that presses the keys (`MidiFader`), which says where those faders
-stand (`ReportMidiFaders`, as the lamps). The
+stand (`ReportMidiFaders`, as the lamps). Sound to light, below, flashes the buttons of the beat through the
+same page (`MidiControl.FlashBeat`, `ConsoleBeat`). The
 view (`console/`) fits the grid into the height the window has under it, measured, so that a tablet in the
 mobile layout does not scroll; on a phone the squares keep 46 pixels and the grid scrolls sideways.
+
+### Sound to light
+
+`Sounds/SoundToLight.cs` is a hosted service. Four times a second it looks at the console: every input that a
+Sound to light control names (`ConsoleControl.Input`, empty for the PC's default recording device; an output,
+what the PC plays on it, as `output:` and its name, `output:` alone for the default output, see
+`SoundSource`) is heard once, one no longer named is closed, and one that is not there or failed is tried
+again every two seconds. `ISoundCapture` hears them: `WasapiSoundCapture` (NAudio's `WasapiRecorderBuilder`,
+shared mode, an output in loopback, any sample format mixed down to one channel; `DefaultInput` is Windows'
+default capture device, `DefaultOutput` its default render device for multimedia, where the desk's sounds go
+unless Settings name another) and `SimulatedSoundCapture` (sim.cmd music, 32-bit floats at 48 kHz in a pipe
+`lumenet-music-MUSIC1`, an input and an output of the same name, heard by one desk one way at a time; its
+first is the default of a desk that has no other). Windows gives an output's sound only while something plays
+on it: `SilenceBetween` fills a gap longer than 50 ms with silence (looked at every 20 ms, a second at most
+at once), so that the bars fall and the flashes end. A desk with `Sound:Output=none` hears only the simulated
+ones, never a microphone.
+
+* **Beats and tempo:** `BeatTracker` works on frames of 2048 samples, one every 512 (about 11 ms at 48 kHz).
+  The bars are the lows (40 to 160 Hz), middles (to 2500) and highs (to 12000) against the loudest band of
+  the last seconds; the spectrum (`Spectrum`) is 32 bands from 40 Hz to 16 kHz, a 32nd of the octaves
+  between each but one bin at the least (so the lowest 11 are a bin each, 23 Hz at 48 kHz), each against the
+  loudest of them in the last seconds (45 dB below it at 0), to two decimals. A frame's hit is the dB its 26 bands of a third of an octave (30 Hz to 12 kHz) gained
+  over the frame two before, added up, from 60 dB below their loudest. Four times a second the hits of the
+  last 8 s, less their mean over 0.2 s around and none below 0, are correlated with themselves; the beat is
+  the period of 0.25 to 1 s whose multiples up to 2.5 s add up to the most correlation, weighted by a
+  Gaussian in octaves around 0.5 s (one octave wide), found to 0.01 %, once the hits are strong enough
+  (`LeastStrength`, their RMS 5 dB; a steady tone has 1) and the mean correlation at its multiples is 0.08
+  or more (`Sure`; hiss has less). It is taken into 79.5 to 160.5 BPM, or kept a little beyond (75.5 to
+  169.6) while within 3 % of the tempo there is, and the tempo changes when 3 in a row agree within 1 BPM
+  (in the octave of the newest), by 2 BPM or by 1 once 4 agree. With a tempo the beats come on its grid:
+  placed first on the beat's own period among the hits of the last 4 s (each beat back counting 0.8 of the
+  one after), then every look half the way to the nearest place on the finer of the beat and the period
+  found (a beat of 87 for music at 174 keeps to its kicks), each given one frame after its time unless the
+  newest 512 samples are below -55 dBFS. The grid is dropped after 4 s without a tempo within 3 % or a
+  second of silence; before it, and without it, a beat is a rise of the lows below 200 Hz, in dB over the
+  louder of the two frames before (from 50 dB below their loudest), at a peak above the mean and 1.5 times
+  the spread of the rises of the second before, 6 dB at the least, 0.2 s after the beat before, louder than
+  -55 dBFS. The tracker of before (only the rises of the lows, the tempo from the intervals between them)
+  found 53 beats in a mastered 158 BPM song of almost 4 minutes and gave 105 BPM after 100 s.
+* **Flashes:** while an input is on, each beat flashes the lit buttons of the beat (`Desk.GetConsoleBeats`)
+  that follow a Sound to light of it (`ConsolePlan.SoundToLightOf`: the one `Music` names, else the first of
+  the console) and whose beat it is (`Every` 1, 2 or 4). `MidiControl.FlashBeat` sends `ConsoleBeat(id, true)`
+  to the page that presses the keys, which flashes what the button drives as a flash button does
+  (`beatConsole`; a key of the desk is pressed), and a quarter of a beat later in the input's own time (80 to
+  200 ms; 120 ms before the tempo is known) `ConsoleBeat(id, false)` goes to the same page. Without a page on
+  the PC nothing flashes.
+* **Rate:** the tempo, at each change and on every 4th beat (so that a RATE lit later takes it), goes to
+  `Desk.SetRateTempo`, which sets the rate only while RATE is lit, as TEMPO does. It is the tempo of the first
+  Sound to light of the console whose `Tempo` counts and whose input is on and has a tempo.
+* **On and off** are per input (`SetSoundInput`, a press on its control) and for every input
+  (`SetSoundToLight`, the key `sound.light`); every input is on when the desk starts. `SoundToLightView`, for
+  each input its name, on or off, its state (`listening`, `missing`, `failed`) with the problem, the bars,
+  the 32 bands (`Bands`, none while it is not heard), the beats and the BPM, goes to every page (`SoundToLightChanged`) up to 15 times a second and at once on
+  each beat; `GetSoundInputs` lists the inputs and then the outputs of the PC for the settings of a control
+(`SoundInputChoice.Output`). The page shows it with
+  `ConsoleMusic` and `SoundMeter`: 3 bars (`ConsoleControl.Bars`, "bars" in the file only when not 3) are
+  the lows, the middles and the highs; 8, 16 or 32 are the bands, each bar the loudest of its share of them
+  (`spectrumBars`).
 
 ### Effects
 
@@ -1075,8 +1145,9 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
 * **midi.json** beside the LAN password: `{ "format": "lumenet-midi", "version": 1, "devices": [...],
   "mappings": [...] }`, a mapping `{ "device", "channel", "message": "note|cc|cc14|pitchbend|program|dmx",
   "number", "target", "mode", "pickup", "feedback", "lights" }`. A file that cannot be read is kept as
-  `midi.json.bad`, and the desk starts without one. Export puts the devices and mappings into its file as
-  `midi`.
+  `midi.json.bad`, and the desk starts without one. A file of the builds that had the sound inputs among the
+  devices (never released) is read without them: devices "Sound IN: ..." and mappings "beat" and "tempo".
+  Export puts the devices and mappings into its file as `midi`.
 * **The hub:** `GetMidi`, `SetMidiDevice`, `SetMidiMappings`, `LearnMidi`, `UseMidiPreset`, `GetMidiSetup`,
   `SetMidiSetup` and `WatchMidi` only from the PC, `ClaimMidi`, `ReportMidiLamps`, `ReportMidiFaders` and
   `ReportMidiPages`; to the pages `MidiChanged`, `MidiMessages`, `MidiKey`, `MidiFader` and `MidiRole`.
@@ -1171,7 +1242,21 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (965 tests: a page that stops reading holding up no other page, and let go; the console (its checks, its list of groups, a clock's units, the desk that keeps
+`dotnet test backend/DmxBox.sln` (1026 tests: the Open DMX USB (each frame a break, a mark and the start code with
+the levels, sent every round also when nothing changes, a port that is not there, pulled out or held by another
+program, a port listed twice, a project of version 13) and sound to light (the beats and the tempo of a kick
+drum, of quiet music and of music that changes its tempo, none in silence or in a steady tone, no tempo in hiss,
+fast music at half its tempo, a beat where the drums leave one out, a tone in its band of the spectrum; a Sound
+to light of 3, 8, 16 or 32 bars, "bars" in its file when not 3; made-up records, a band pressed together as
+mastering does (`MadeUpSong`: rock, four on the floor, half time at 90 to 160 BPM), their tempo within 6 s and
+kept, their beats 0 to 30 ms after the song's own; the inputs the console names, each heard once, closed when no longer named, tried again, and one
+that cannot be heard with the reason; the rate on the tempo only while RATE is lit, from the first Sound to
+light whose tempo counts; the lit buttons of the beat flashed on their beats for a quarter of a beat on the
+page that presses the keys, and nothing without one; an input switched off; outputs heard as the PC plays
+them, apart from an input of the same name, and a PC without one; the silence between the sounds of an
+output; a midi.json with the sound inputs of before), with the Open DMX and the music of sim.cmd (as an input
+and as an output); clocks that pause, go on and go back, with their click
+or hold switched off, and buttons of the beat lit one of a group at a time; example 12; a page that stops reading holding up no other page, and let go; the console (its checks, its list of groups, a clock's units, the desk that keeps
 it, its clocks with the clock set by hand, a project file of version 12 with lights and groups by their places,
 the hub and undo, the consoles of examples 6 and 11, example 11 played from its console alone, and its shortcuts file; its faders
 for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
@@ -1212,7 +1297,12 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (353 tests of the page; the Console view (a first page laid out, a group of
+`npm test -- --watch=false` (364 tests of the page; Sound to light on the console (what its input hears, the
+lamp on each beat, a press that switches its input off, an input that is not there, an output, 16 bars of the
+bands) and its settings (the inputs and the outputs of the PC, one that is not there, the bars, the tempo),
+the bands as 8, 16 or 32 bars, and the lamp of its key; a button of the beat lit and flashed by the desk
+program, and its settings; a clock clicked, paused and held back to its start, and clocks without their click
+or hold; the Console view (a first page laid out, a group of
 buttons with its clock, a flash held by a finger, a MIDI key and a shortcut, a matrix, a slider and a clock,
 moving and setting up a control while laid out, a matrix of moving heads with a color wheel and its key
 pressed again, a light switched off with its shutter closed, a key of the desk chosen, Del of a page that asks,
@@ -1321,7 +1411,7 @@ gets nothing; one after it gets the kept ACK, as any retransmit does.
 
 What the desk sends to DMX hardware other than the dmxbox (see "Outputs besides the boxes" in section 4).
 The packets are made in the `DmxBox` library (`ArtNetSender`, `ArtNetDiscovery`, `SacnSender`,
-`EnttecPro`), and `OutputProtocolTests` checks them byte by byte.
+`EnttecPro`, `OpenDmx`), and `OutputProtocolTests` checks them byte by byte.
 
 ### Art-Net 4 (UDP 6454)
 
@@ -1403,9 +1493,21 @@ The interface puts the last frame on its cable again and again. Every question b
 the next frame, so the desk asks for the serial number once, right after the port opens and before the
 first frame, and for the parameters every 2 seconds, to know that the interface is there.
 
+### Open DMX USB (a serial port, no processor)
+
+A USB serial chip (FTDI FT232R in the Enttec Open DMX USB, CH340 or CP2102 in cheaper cables) with an
+RS-485 driver: the PC makes the DMX line. The desk opens the port at 250,000 baud, 8 data bits, no parity,
+2 stop bits, RTS and DTR off, and every 30 ms (33 frames a second) sends a frame: the break (the port's
+break state on for at least 150 µs; the USB calls make it about a millisecond), the mark after it (the
+break off), then 513 bytes, start code 0 and the 512 levels. A frame takes 22.6 ms on the line and a serial
+port takes the bytes before they have gone out, so the 30 ms leave room for the bytes to leave before the
+next break. Nothing comes back: an open port is "sending". On Windows an FTDI interface shows a COM port
+only with FTDI's serial driver ("Load VCP"); FTDI's other driver (D2XX) is not used, so the same code
+runs on Linux and macOS.
+
 ### Checking by hand
 
-`sim.cmd artnet`, `sim.cmd sacn` and `sim.cmd enttec` (see [Simulated devices](#simulated-devices-simcmd))
+`sim.cmd artnet`, `sim.cmd sacn`, `sim.cmd enttec` and `sim.cmd opendmx` (see [Simulated devices](#simulated-devices-simcmd))
 show what the desk sends without any hardware. Free tools that do it as other programs see it:
 
 * **sACNView** (Windows, macOS, Linux) lists the sACN sources of a universe with their name, CID, priority
@@ -1463,6 +1565,36 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Open DMX USB and sound to light (2026-11-29):** the owner's first two picks from the comparison with QLC+;
+  the same day, at the owner's word, sound to light moved from the MIDI devices into the console (each Sound to
+  light names its input, buttons of the beat flash on its beats), and a clock of the console pauses with a
+  click and goes back with a hold. The backend's 1012 tests and the page's 360 pass, with lint and the build of
+  the page. On a test copy of the desk (port 5081) an output Open DMX USB at the port of `sim.cmd opendmx` said
+  sending, and the simulator took 34 frames a second, each after its break, with channel 1 at 11, 22 and 33 as
+  the desk set it. With example 12 and `sim.cmd music --bpm 128` (the test copy's default input): with RATE lit
+  the rate went from 100 to 128 BPM; lit buttons of the beat flashed 17 times in 8 s (every beat) and 4 times
+  (every 4th), each 103 to 126 ms long; White every 2nd lit put out White every beat; with the input off nothing
+  flashed and the rate stayed; after + twice (136 BPM) the rate followed. In a browser at 1600 by 900 the Sound
+  to light and the clock fill their squares exactly (before, they stood 18 and 2 pixels over at the right and
+  the bottom); example 6's countdown showed 00:20:00 after a click (00:20:01 before), stood at 00:19:58 after a
+  second click, and was back at 00:20:00 after a hold of a second. No Open DMX USB cable (the owner has none
+  yet) and no microphone were tried: the test copy hears only the simulated input. Later that day, at the
+  owner's word, a Sound to light can listen to an output of the PC as well (1015 and 362 tests): on the test
+  copy, example 12 with its Sound to light controls on the simulated music as an output heard 128 BPM, the
+  rate went to 128 and a button every beat flashed 17 times in 8 s; its settings showed Inputs and Outputs
+  and its face "Output: Music (simulator)". A test copy with the PC's own devices (`--Sound:Output=` after the
+  usual none) listed the PC's outputs and heard the default output in loopback with nothing playing: level 0,
+  and the view still came 14 times a second (the silence between). Music on a real output was not tried.
+  Then the owner played a mastered rock song of 158 BPM on an output and saw no tempo; given the file (kept
+  out of the repository), the tracker of then found 53 beats in its 3 min 56 s and 105 BPM after 100 s. The
+  new one (hits in 26 bands, the tempo by autocorrelation, beats on its grid; 1022 tests) found 158 BPM after
+  4.6 s and kept it to the end, with 598 beats on the tempo that lie 10 ms (RMS) from a straight line of
+  158.00 BPM. Windows gave the default output's sound every 5 ms (10 at most) while digital silence played
+  on it, so the silence between is never put into music. Then, at the owner's word, a Sound to light shows 3,
+  8, 16 or 32 bars (1026 and 364 tests): on the test copy with `sim.cmd music`, example 12's page Heads
+  showed its 16 bars and Bars with 16 lit, and the page Music set to 32 showed the kick in the lowest bars
+  and the simulator's hiss in the highest; over 3 seconds every band moved (up to 0.91 in the lows, 0.31 in
+  the highs).
 * **Five boxes, all with 3-pin XLRs (2026-11-29):** at the owner's word boxes 1 to 3 became boxes 0 to 2 (box 0,
   the Pico, for development and for showing the desk), box 4 stayed, and a new box 3 is box 4 without DMX IN and
   MIDI. Every DMX socket is a 3-pin XLR: on the routed boards of boxes 2 and 4, J4 and J8 became 1 × 3 headers

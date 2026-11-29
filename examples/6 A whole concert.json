@@ -1,6 +1,6 @@
 {
   "format": "lumenet-project",
-  "version": 12,
+  "version": 13,
   "universes": 1,
   "notes": "<div><font size=\"5\"><b>A whole concert</b></font></div><div>A band on a stage of sixteen squares: two moving heads, four RGBW pars at the front, four RGB pars at the back, an LED bar, two blinders, a hazer and the house light. It uses all of it together: lights with their colors, groups, memories with looks and sequences, and a stack that mixes memories, groups, lights and a channel.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li>Groups: Heads, Front, Back, Washes (front and back) and Blinders.</li><li>Memories 1 to 8: the looks of the songs: intro, verse, chorus, bridge, two positions of the heads, the blinders and haze.</li><li>Memories 9 to 13: sequences: a color chase of the back (light steps), the heads swinging, a rainbow of the LED bar, a strobe of the blinders that runs once, a random sparkle.</li><li>The stack: the set, from walk-in to the house light. Cues 4.5 and 9.0 go on by themselves.</li><li>The independents: the blinders, haze, the house light, and the sequences at hand.</li><li>The console: a page Live with the looks of the songs (one at a time), colors for the groups, flashes, the tempo, a clock of the song and a pad for the heads; and a page House for before the show.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Press <b>Stack</b> and <b>GO</b> through the set. Watch <b>Stage</b> and <b>Fixtures</b> at the same time on another device: <b>LAN</b> lets a phone in.</li><li>During a song, add the back chase (memory 9) or the sparkle (13) with their independent keys; <b>Rate</b> plays every sequence at the tempo of the song, and <b>Tempo</b> is tapped in time with the band.</li><li><b>Solo up</b> with a key held: only that, at full. <b>Solo down</b>: everything but that.</li><li><b>Fixtures</b> plays any light or group by hand on top: a front par in another color, the heads to a new position.</li><li>Change the set while the stack is off: the <b>Stack</b> view takes memories, channels, lights and groups as cues.</li><li>Play a song by hand on the <b>Console</b> view: a look, a color for the front, the blinders while you hold them. Its clock counts from the last look.</li></ol>",
   "memories": [
@@ -1850,6 +1850,24 @@
                 "key": "master.blackout"
               }
             ]
+          },
+          {
+            "id": 40,
+            "kind": "label",
+            "x": 10,
+            "y": 1,
+            "width": 7,
+            "height": 1,
+            "label": "Walk-in music",
+            "size": "medium"
+          },
+          {
+            "id": 41,
+            "kind": "music",
+            "x": 10,
+            "y": 2,
+            "width": 6,
+            "height": 4
           }
         ]
       }

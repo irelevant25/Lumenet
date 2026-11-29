@@ -35,6 +35,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     private readonly Backups _backups;
     private readonly AppUpdate _update;
     private readonly RdmService _rdm;
+    private readonly SoundToLight _light;
 
     /// <summary>SignalR makes a hub for every call and fills in the parts of the server.</summary>
     /// <param name="desk">The desk.</param>
@@ -51,6 +52,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <param name="backups">The backups of the PC: their folder and setup.</param>
     /// <param name="update">The updates of Lumenet.</param>
     /// <param name="rdm">The lights with RDM on the lines of the boxes.</param>
+    /// <param name="light">Sound to light: on or off, and what the sound inputs hear.</param>
     public DeskHub(
         Desk desk,
         ProjectStore projects,
@@ -65,7 +67,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         SoundEngine sound,
         Backups backups,
         AppUpdate update,
-        RdmService rdm)
+        RdmService rdm,
+        SoundToLight light)
     {
         _desk = desk;
         _projects = projects;
@@ -81,6 +84,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         _backups = backups;
         _update = update;
         _rdm = rdm;
+        _light = light;
     }
 
     // True when the UI that calls runs on this PC, not on another device in the network.
@@ -140,6 +144,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         {
             Mixer = _sound.MixerNow(),
             Listen = _sound.ListenNow(),
+            SoundToLight = _light.View,
         };
     }
 

@@ -15,6 +15,7 @@ import { ActivatedRoute } from '@angular/router';
 import { withBox, withOutput as withBoxOutput, withoutBox } from '../boxes';
 import { DeskStore } from '../../desk/desk-store';
 import {
+  atSerialPort,
   BoxPlan,
   BoxView,
   FoundNode,
@@ -88,9 +89,15 @@ const ADD_KINDS: readonly { kind: AddKind; label: string; address: string; hint:
   },
   {
     kind: 'usb',
-    label: 'USB DMX interface',
+    label: 'DMX USB Pro',
     address: '',
-    hint: 'An Enttec DMX USB Pro, or an interface that speaks its protocol, at a serial port of this PC. An Open DMX USB does not work here yet.',
+    hint: 'An Enttec DMX USB Pro, or an interface that speaks its protocol, at a serial port of this PC.',
+  },
+  {
+    kind: 'opendmx',
+    label: 'Open DMX USB',
+    address: '',
+    hint: 'An Open DMX USB, or a cheaper DMX cable without a processor (FTDI, CH340, CP2102), at a serial port of this PC: the desk makes its DMX, 33 frames a second.',
   },
   {
     kind: 'dmxbox',
@@ -106,6 +113,7 @@ const KIND_LABELS: Readonly<Record<OutputKind | 'dmxbox', string>> = {
   artnet: 'Art-Net',
   sacn: 'sACN',
   usb: 'USB DMX',
+  opendmx: 'Open DMX',
 };
 
 /** A line of the table: an output of a dmxbox, or a port of another output. */
@@ -170,6 +178,8 @@ export class OutputsPanel {
   protected readonly addAddress = signal('');
   protected readonly addCount = signal(1);
   protected readonly addPort = signal('');
+  /** True when "Add an output" adds an interface at a serial port: it asks for the port. */
+  protected readonly addsSerial = computed(() => atSerialPort(this.addKind()));
   protected readonly addChoice = computed(
     () => ADD_KINDS.find((choice) => choice.kind === this.addKind()) ?? ADD_KINDS[0],
   );
@@ -193,7 +203,9 @@ export class OutputsPanel {
   protected readonly freePorts = computed(() =>
     this.serialPorts().filter(
       (port) =>
-        !this.store.outputs().some((item) => item.plan.kind === 'usb' && item.plan.target === port),
+        !this.store
+          .outputs()
+          .some((item) => atSerialPort(item.plan.kind) && item.plan.target === port),
     ),
   );
 
@@ -499,7 +511,7 @@ export class OutputsPanel {
       sent = this.send(withOutput(this.store.outputs(), plan('broadcast', 'artnet')));
     else if (kind === 'multicast')
       sent = this.send(withOutput(this.store.outputs(), plan('multicast', 'sacn')));
-    else if (kind === 'usb') {
+    else if (kind === 'usb' || kind === 'opendmx') {
       const free = this.freePorts();
       const port = free.includes(this.addPort()) ? this.addPort() : free[0];
       if (!port) {
@@ -512,7 +524,7 @@ export class OutputsPanel {
         withOutput(
           this.store.outputs(),
           newPlanWithPorts(
-            'usb',
+            kind,
             port,
             this.store.boxes(),
             this.store.outputs(),
@@ -587,6 +599,8 @@ export class OutputsPanel {
         return plan.target === 'multicast'
           ? { name: 'Multicast', about: 'source Lumenet' }
           : { name: plan.target, about: 'sACN, source Lumenet' };
+      case 'opendmx':
+        return { name: plan.target, about: 'Open DMX USB' };
       default:
         return { name: plan.target, about: 'DMX USB Pro' };
     }

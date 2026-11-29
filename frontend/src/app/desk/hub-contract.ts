@@ -25,6 +25,7 @@ export interface DeskHubMethods {
   GetBackup(): BackupView;
   GetBoxes(): BoxView[];
   GetConsole(): ConsolePlan;
+  GetConsoleBeats(): number[];
   GetConsoleClocks(): ConsoleClock[];
   GetEffects(): Effect[];
   GetHistory(): HistoryState;
@@ -44,7 +45,9 @@ export interface DeskHubMethods {
   GetRecovered(): string | null;
   GetSequences(): Record<number, Sequence>;
   GetSerialPorts(): string[];
+  GetSoundInputs(): SoundInputChoice[];
   GetSoundOutput(): SoundOutputView;
+  GetSoundToLight(): SoundToLightView;
   GetSounds(): Sound[];
   GetStack(): StackState;
   GetStage(): StagePlan;
@@ -62,12 +65,14 @@ export interface DeskHubMethods {
   MoveStackStep(id: number, afterId: number | null): void;
   NewLanPassword(): void;
   NewProject(): ProjectInfo;
+  PressConsoleClock(id: number): void;
   PreviewEffect(effect: EffectSent): EffectPreview;
   Redo(): string;
   RenumberStackStep(id: number, cue: string): void;
   ReportMidiFaders(faders: readonly MidiFaderPosition[]): void;
   ReportMidiLamps(lamps: readonly MidiLamp[]): void;
   ReportMidiPages(pages: MidiPages): void;
+  ResetConsoleClock(id: number): void;
   SaveMemory(memory: number): void;
   SaveProject(name: string | null): ProjectInfo;
   SearchRdm(box: string): void;
@@ -79,6 +84,7 @@ export interface DeskHubMethods {
   SetChannel(channel: number, value: number): void;
   SetChannelNote(channel: number, text: string): void;
   SetConsole(plan: ConsolePlanSent): void;
+  SetConsoleBeat(id: number, on: boolean): void;
   SetEffect(effect: EffectSent): Effect;
   SetEffectControl(number: number, control: string, value: number): EffectPlayback;
   SetEffectIndependent(index: number, effect: number): void;
@@ -105,9 +111,11 @@ export interface DeskHubMethods {
   SetSound(sound: SoundSent): Sound;
   SetSoundControl(number: number, control: string, value: number): SoundPlayback;
   SetSoundIndependent(index: number, sound: number): void;
+  SetSoundInput(input: string, on: boolean): SoundToLightView;
   SetSoundListen(listen: boolean): ListenView;
   SetSoundMute(mute: boolean): void;
   SetSoundOutput(setup: SoundSetupSent): SoundOutputView;
+  SetSoundToLight(on: boolean): SoundToLightView;
   SetSoundVolume(decibels: number): void;
   SetStackLearning(on: boolean): void;
   SetStackLive(on: boolean): void;
@@ -121,7 +129,6 @@ export interface DeskHubMethods {
   StackPause(): void;
   StackPlay(): void;
   StackPrevious(): void;
-  StartConsoleClock(id: number): void;
   StartConsoleClocks(group: string): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
@@ -143,6 +150,8 @@ export interface DeskClientEvents {
   BoxesChanged(boxes: BoxView[]): void;
   ChannelChanged(channel: number, value: number): void;
   ChannelNoteChanged(channel: number, text: string): void;
+  ConsoleBeat(control: number, down: boolean): void;
+  ConsoleBeatsChanged(lit: number[]): void;
   ConsoleChanged(plan: ConsolePlan): void;
   ConsoleClocksChanged(clocks: ConsoleClock[]): void;
   DeskChanged(desk: DeskState): void;
@@ -174,6 +183,7 @@ export interface DeskClientEvents {
   SoundMasterChanged(decibels: number, mute: boolean): void;
   SoundOutputChanged(output: SoundOutputView): void;
   SoundPlaybackChanged(playback: SoundPlayback): void;
+  SoundToLightChanged(light: SoundToLightView): void;
   SoundsChanged(sounds: Sound[]): void;
   StackChanged(stack: StackState): void;
   StageChanged(plan: StagePlan): void;
@@ -219,42 +229,57 @@ export interface BoxView {
 export interface ConsoleClock {
   readonly id: number;
   readonly seconds: number;
+  readonly paused: boolean;
 }
 
 export interface ConsoleControl {
   readonly id: number;
-  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label';
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music';
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly label: string;
   readonly color: string;
-  readonly mode: 'toggle' | 'flash' | 'solo';
+  readonly mode: 'toggle' | 'flash' | 'solo' | 'beat';
+  readonly every: number;
+  readonly music: number;
+  readonly input: string;
+  readonly tempo: boolean;
+  readonly bars: number;
   readonly group: string;
   readonly targets: ConsoleTarget[];
   readonly colors: ConsoleSwatch[];
   readonly show: 'time' | 'since' | 'countdown';
   readonly seconds: number;
+  readonly click: boolean;
+  readonly hold: boolean;
   readonly size: 'small' | 'medium' | 'large';
   readonly units: string;
 }
 
 export interface ConsoleControlSent {
   readonly id: number;
-  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label';
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music';
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly label?: string;
   readonly color?: string;
-  readonly mode?: 'toggle' | 'flash' | 'solo';
+  readonly mode?: 'toggle' | 'flash' | 'solo' | 'beat';
+  readonly every?: number;
+  readonly music?: number;
+  readonly input?: string;
+  readonly tempo?: boolean;
+  readonly bars?: number;
   readonly group?: string;
   readonly targets?: readonly ConsoleTargetSent[];
   readonly colors?: readonly ConsoleSwatch[];
   readonly show?: 'time' | 'since' | 'countdown';
   readonly seconds?: number;
+  readonly click?: boolean;
+  readonly hold?: boolean;
   readonly size?: 'small' | 'medium' | 'large';
   readonly units?: string;
 }
@@ -481,6 +506,7 @@ export interface HelloAnswer {
   readonly outputs: OutputView[];
   readonly mixer: MixerView;
   readonly listen: ListenView;
+  readonly soundToLight: SoundToLightView;
 }
 
 export interface HistoryState {
@@ -663,7 +689,7 @@ export interface OscView {
 }
 
 export interface OutputPlan {
-  readonly kind: 'artnet' | 'sacn' | 'usb';
+  readonly kind: 'artnet' | 'sacn' | 'usb' | 'opendmx';
   readonly target: string;
   readonly ports: OutputPort[];
   readonly network: string;
@@ -671,7 +697,7 @@ export interface OutputPlan {
 }
 
 export interface OutputPlanSent {
-  readonly kind: 'artnet' | 'sacn' | 'usb';
+  readonly kind: 'artnet' | 'sacn' | 'usb' | 'opendmx';
   readonly target: string;
   readonly ports: readonly OutputPort[];
   readonly network?: string;
@@ -806,6 +832,27 @@ export interface SoundDevice {
   readonly channels: number;
 }
 
+export interface SoundInputChoice {
+  readonly name: string;
+  readonly default: boolean;
+  readonly output: boolean;
+}
+
+export interface SoundInputView {
+  readonly input: string;
+  readonly name: string;
+  readonly on: boolean;
+  readonly state: 'listening' | 'missing' | 'failed';
+  readonly problem: string | null;
+  readonly level: number;
+  readonly bass: number;
+  readonly mid: number;
+  readonly treble: number;
+  readonly bands: number[];
+  readonly beats: number;
+  readonly bpm: number | null;
+}
+
 export interface SoundOutputView {
   readonly devices: SoundDevice[];
   readonly device: string;
@@ -872,6 +919,10 @@ export interface SoundSetupSent {
 export interface SoundTime {
   readonly sound: number;
   readonly seconds: number;
+}
+
+export interface SoundToLightView {
+  readonly inputs: SoundInputView[];
 }
 
 export interface StackCrossfade {

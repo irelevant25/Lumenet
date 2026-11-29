@@ -96,16 +96,22 @@ namespace DmxBox.Server.Projects;
 /// steps, a key of the desk by its "key"), and what its kind has besides ("label", "color", "mode",
 /// "group", "colors", "show", "seconds", "size"). An older program would drop the console unsaid when
 /// it saves, so a project with one says version 12.
+/// Version 13 has outputs of the kind "opendmx" (an Open DMX USB at a serial port, see
+/// <see cref="OutputPlan.OpenDmx"/>), console controls of the kind "music" (Sound to light, see
+/// <see cref="ConsoleControl.MusicKind"/>, with its "input" and "tempo"), buttons of the mode "beat" (with
+/// "every" and "music") and clocks whose "click" or "hold" is false. An older program cannot read them, so a
+/// project with one says version 13, and one without stays as it was.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a console (see
-    // the remarks). Version 11 has muted cues; version 10 cues at moments of sounds; version 9 sounds;
-    // version 8 sequences that add, release or play effects; version 7 effects; version 6 a stack with
-    // steps that add or release; version 5 the universes and the boxes.
-    private const int CurrentVersion = 12;
+    // The newest version this program reads, and the one it writes for a project with an Open DMX USB, a
+    // console's Sound to light, a button of the beat or a clock without its click or hold (see the remarks). Version 12 has a console; version 11 muted cues; version 10 cues at moments of sounds;
+    // version 9 sounds; version 8 sequences that add, release or play effects; version 7 effects; version 6
+    // a stack with steps that add or release; version 5 the universes and the boxes.
+    private const int CurrentVersion = 13;
+    private const int VersionWithConsole = 12;
     private const int VersionWithMuted = 11;
     private const int VersionWithMoments = 10;
     private const int VersionWithSounds = 9;
@@ -148,7 +154,10 @@ internal static partial class ProjectFormat
         bool moments = project.Stack.Any(step => step.Step.At is not null);
         bool muted = project.Stack.Any(step => step.Step.Muted);
         bool console = project.Console is { Pages.Length: > 0 };
-        int version = console ? CurrentVersion
+        bool openDmx = project.Outputs.Any(output => output.Kind == OutputPlan.OpenDmx);
+        bool soundToLight = project.Console?.HasVersion13Parts == true;
+        int version = openDmx || soundToLight ? CurrentVersion
+            : console ? VersionWithConsole
             : muted ? VersionWithMuted
             : moments ? VersionWithMoments
             : sounds || soundSteps || soundKeys ? VersionWithSounds

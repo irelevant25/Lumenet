@@ -1,4 +1,22 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DeskStore } from '../../desk/desk-store';
+import {
+  BAR_COUNTS,
+  OUTPUT_MARK,
+  nameOf,
+  namesOutput,
+  sourceText,
+} from '../../sounds/sound-to-light';
+import type { SoundInputChoice } from '../../sounds/sound-to-light';
 import { STANDARD_KEY_COLORS } from '../../desk/key-colors';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { ControlKeys } from '../control-keys/control-keys';
@@ -23,7 +41,9 @@ import type { ConsoleControl, ConsolePage, ConsoleTarget } from '../console';
  * The settings of the control chosen while the console is laid out, in the panel at the right of the
  * Console view: its label and color (none for a matrix, whose keys have the colors of their columns),
  * what it drives, and what its kind has besides (how a button acts and its group, the rows and colors
- * of a matrix, what a clock shows), and the MIDI controls and shortcuts of its keys and faders. Every
+ * of a matrix, what a clock shows and whether a click and a hold work it, the sound input or output of a
+ * Sound to light and whether its tempo counts, the beats a button of the beat flashes on), and the MIDI controls
+ * and shortcuts of its keys and faders. Every
  * change goes out at once, as what changed (`changed`): the view puts it into the control as the
  * console has it then. The + beside a group asks the view for a new one (`groupAsked`).
  */
@@ -43,6 +63,8 @@ export class ControlPanel {
   readonly page = input.required<ConsolePage>();
   /** The names of the groups of buttons in the console, to choose from. */
   readonly groups = input<readonly string[]>([]);
+  /** The Sound to light controls of the console, for a button of the beat to follow. */
+  readonly soundToLights = input<readonly { id: number; name: string }[]>([]);
   readonly changed = output<Partial<ConsoleControl>>();
   readonly copied = output<void>();
   readonly removed = output<void>();
@@ -56,6 +78,39 @@ export class ControlPanel {
   protected readonly colors = STANDARD_KEY_COLORS;
   protected readonly maxLabel = MAX_LABEL;
   protected readonly maxFaders = MAX_FADERS;
+
+  private readonly store = inject(DeskStore);
+
+  /** The beats a button of the beat can flash on. */
+  protected readonly beatsEvery = [
+    { every: 1, name: 'Every beat' },
+    { every: 2, name: 'Every 2nd beat' },
+    { every: 4, name: 'Every 4th beat' },
+  ] as const;
+
+  /** The sound inputs and outputs of the PC, for a Sound to light: asked for when one is chosen. */
+  protected readonly inputChoices = signal<readonly SoundInputChoice[]>([]);
+  protected readonly inputs = computed(() =>
+    this.inputChoices().filter((choice) => !choice.output),
+  );
+  protected readonly outputs = computed(() =>
+    this.inputChoices().filter((choice) => choice.output),
+  );
+  protected readonly outputMark = OUTPUT_MARK;
+  protected readonly barCounts = BAR_COUNTS;
+  protected readonly defaultInputText = computed(() => defaultText(this.inputs()));
+  protected readonly defaultOutputText = computed(() => defaultText(this.outputs()));
+  /** The input or output the settings name, in words, while it is not among those of the PC now; null while it is. */
+  protected readonly missingInput = computed(() => {
+    const named = this.control().input;
+    const name = nameOf(named);
+    const there = namesOutput(named) ? this.outputs() : this.inputs();
+    return name === '' || there.some((choice) => choice.name === name) ? null : sourceText(named);
+  });
+  /** A button of the beat names a Sound to light that the console has. */
+  protected readonly followsOne = computed(() =>
+    this.soundToLights().some((music) => music.id === this.control().music),
+  );
 
   protected readonly kindName = computed(() => KIND_NAMES[this.control().kind]);
   protected readonly id = computed(() => `control-${this.control().id}`);
@@ -72,8 +127,36 @@ export class ControlPanel {
       this.matrixFits(this.control().targets.length, this.control().colors.length + 1),
   );
 
+  constructor() {
+    // A Sound to light chosen: the inputs of the PC, once for it.
+    const music = computed(() => (this.control().kind === 'music' ? this.control().id : null));
+    effect(() => {
+      if (music() !== null) untracked(() => void this.loadInputs());
+    });
+  }
+
   protected set(change: Partial<ConsoleControl>): void {
     this.changed.emit(change);
+  }
+
+  protected onTick(field: 'click' | 'hold' | 'tempo', event: Event): void {
+    this.set({ [field]: (event.target as HTMLInputElement).checked });
+  }
+
+  protected onEvery(event: Event): void {
+    this.set({ every: Number((event.target as HTMLSelectElement).value) });
+  }
+
+  protected onMusic(event: Event): void {
+    this.set({ music: Number((event.target as HTMLSelectElement).value) });
+  }
+
+  protected onInput(event: Event): void {
+    this.set({ input: (event.target as HTMLSelectElement).value });
+  }
+
+  private async loadInputs(): Promise<void> {
+    this.inputChoices.set(await this.store.soundInputs());
   }
 
   protected onText(field: 'label', event: Event): void {
@@ -180,4 +263,10 @@ export class ControlPanel {
       fits(this.page(), matrixPlace(control, rows, colors), control.id)
     );
   }
+}
+
+/** The first choice of a list of the PC's inputs or outputs: its default, by name once the PC said it. */
+function defaultText(choices: readonly SoundInputChoice[]): string {
+  const chosen = choices.find((choice) => choice.default);
+  return chosen ? `The PC's default (${chosen.name})` : "The PC's default";
 }

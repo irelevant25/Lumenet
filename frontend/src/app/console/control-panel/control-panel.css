@@ -160,3 +160,18 @@ input[type='color'] {
   font-size: 12px;
   line-height: 1.35;
 }
+
+/* a setting that is on or off: its box, and what it does */
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--legend);
+  font-size: 13px;
+}
+
+.tick input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--system);
+}

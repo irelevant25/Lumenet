@@ -307,7 +307,7 @@
       (input)="onAddAddress($event)"
     />
   }
-  @if (addKind() === 'usb') {
+  @if (addsSerial()) {
     <select
       aria-label="Serial port"
       [disabled]="locked() || freePorts().length === 0"

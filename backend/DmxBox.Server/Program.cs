@@ -132,6 +132,21 @@ internal static class Program
         string folder = Setting(settings, "Sound:Folder", Path.Combine(beside, "sounds"));
         bool devices = !string.Equals(settings["Sound:Output"], "none", StringComparison.OrdinalIgnoreCase);
         services.AddSingleton(new SoundStore(folder));
+
+        // Sound to light: the sound inputs that the console's Sound to light controls name. A desk without
+        // devices hears only the simulated ones (sim.cmd music), never a microphone of the PC. The host
+        // starts it and stops it; it looks at the console by itself.
+        services.AddSingleton<ISoundCapture>(provider =>
+        {
+            var simulated = new SimulatedSoundCapture(provider.GetRequiredService<Simulators>());
+            return devices ? new CombinedSoundCapture(new WasapiSoundCapture(), simulated) : simulated;
+        });
+        services.AddSingleton(provider => new SoundToLight(
+            provider.GetRequiredService<ISoundCapture>(),
+            provider.GetRequiredService<Desk>(),
+            new HubSoundToLightOut(provider.GetRequiredService<IHubContext<DeskHub, IDeskClient>>(), provider.GetRequiredService<MidiControl>()),
+            provider.GetRequiredService<ILoggerFactory>().CreateLogger<SoundToLight>()));
+        services.AddHostedService(provider => provider.GetRequiredService<SoundToLight>());
         services.AddSingleton(provider =>
         {
             var engine = new SoundEngine(

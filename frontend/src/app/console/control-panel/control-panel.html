@@ -18,7 +18,13 @@
   [id]="id() + '-label'"
   [maxLength]="maxLabel"
   [value]="control().label"
-  [placeholder]="control().kind === 'label' ? '' : 'What it drives'"
+  [placeholder]="
+    control().kind === 'label'
+      ? ''
+      : control().kind === 'music'
+        ? 'Sound to light'
+        : 'What it drives'
+  "
   (input)="onText('label', $event)"
 />
 
@@ -68,40 +74,88 @@
       [withLevel]="true"
       (changed)="setTarget(0, $event)"
     />
-    @if (!presses()) {
+    @if (control().targets[0]?.kind !== 'page') {
       <span class="label">When pressed</span>
       <div class="choices">
+        @if (!presses()) {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="control().mode === 'toggle' ? 3 : 1"
+            title="On with one press, off with the next"
+            (click)="set({ mode: 'toggle' })"
+          >
+            Toggle
+          </button>
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="control().mode === 'flash' ? 3 : 1"
+            title="On while it is held"
+            (click)="set({ mode: 'flash' })"
+          >
+            Flash
+          </button>
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="control().mode === 'solo' ? 3 : 1"
+            title="On while it is held, every other light dark (a memory or a channel)"
+            (click)="set({ mode: 'solo' })"
+          >
+            Solo
+          </button>
+        } @else {
+          <button
+            lmLamp
+            type="button"
+            tone="system"
+            [level]="control().mode !== 'beat' ? 3 : 1"
+            title="Presses the key"
+            (click)="set({ mode: 'toggle' })"
+          >
+            Press
+          </button>
+        }
         <button
           lmLamp
           type="button"
           tone="system"
-          [level]="control().mode === 'toggle' ? 3 : 1"
-          title="On with one press, off with the next"
-          (click)="set({ mode: 'toggle' })"
+          [level]="control().mode === 'beat' ? 3 : 1"
+          title="Lit by a press, it flashes on the beats of a Sound to light until it is pressed again"
+          (click)="set({ mode: 'beat' })"
         >
-          Toggle
-        </button>
-        <button
-          lmLamp
-          type="button"
-          tone="system"
-          [level]="control().mode === 'flash' ? 3 : 1"
-          title="On while it is held"
-          (click)="set({ mode: 'flash' })"
-        >
-          Flash
-        </button>
-        <button
-          lmLamp
-          type="button"
-          tone="system"
-          [level]="control().mode === 'solo' ? 3 : 1"
-          title="On while it is held, every other light dark (a memory or a channel)"
-          (click)="set({ mode: 'solo' })"
-        >
-          Solo
+          Beat
         </button>
       </div>
+    }
+    @if (control().mode === 'beat' && control().targets[0]?.kind !== 'page') {
+      <label [for]="id() + '-every'">Flashes on</label>
+      <select [id]="id() + '-every'" (change)="onEvery($event)">
+        @for (every of beatsEvery; track every.every) {
+          <option [value]="every.every" [selected]="control().every === every.every">
+            {{ every.name }}
+          </option>
+        }
+      </select>
+      <label [for]="id() + '-music'">The beats of</label>
+      <select [id]="id() + '-music'" (change)="onMusic($event)">
+        <option value="0" [selected]="!followsOne()">The first Sound to light</option>
+        @for (music of soundToLights(); track music.id) {
+          <option [value]="music.id" [selected]="music.id === control().music">
+            {{ music.name }}
+          </option>
+        }
+      </select>
+      <p class="hint">
+        A press lights it. While it is lit, what it drives flashes on the beats of the music (a key
+        of the desk is pressed on them). Another press puts it out.
+      </p>
+    }
+    @if (!presses() || control().mode === 'beat') {
       <label [for]="id() + '-group'">Group</label>
       <div class="with-add">
         <select [id]="id() + '-group'" (change)="onGroup($event)">
@@ -309,7 +363,7 @@
       <label [for]="id() + '-group'">Started by the group</label>
       <div class="with-add">
         <select [id]="id() + '-group'" (change)="onGroup($event)">
-          <option value="" [selected]="control().group === ''">None: a click on it starts it</option>
+          <option value="" [selected]="control().group === ''">None</option>
           @for (group of groups(); track group) {
             <option [value]="group" [selected]="group === control().group">{{ group }}</option>
           }
@@ -338,6 +392,70 @@
         (change)="onMinutes($event)"
       />
     }
+    @if (control().show !== 'time') {
+      <label class="tick">
+        <input type="checkbox" [checked]="control().click" (change)="onTick('click', $event)" />
+        A click starts it, pauses it and lets it go on
+      </label>
+      <label class="tick">
+        <input type="checkbox" [checked]="control().hold" (change)="onTick('hold', $event)" />
+        Held for a second, it goes back to its start
+      </label>
+    }
+  }
+  @case ('music') {
+    <label [for]="id() + '-input'">Listens to</label>
+    <select [id]="id() + '-input'" (change)="onInput($event)">
+      <optgroup label="Inputs">
+        <option value="" [selected]="control().input === ''">{{ defaultInputText() }}</option>
+        @for (choice of inputs(); track choice.name) {
+          <option [value]="choice.name" [selected]="choice.name === control().input">
+            {{ choice.name }}
+          </option>
+        }
+      </optgroup>
+      <optgroup label="Outputs (what the PC plays on them)">
+        <option [value]="outputMark" [selected]="control().input === outputMark">
+          {{ defaultOutputText() }}
+        </option>
+        @for (choice of outputs(); track choice.name) {
+          <option
+            [value]="outputMark + choice.name"
+            [selected]="outputMark + choice.name === control().input"
+          >
+            {{ choice.name }}
+          </option>
+        }
+      </optgroup>
+      @if (missingInput(); as missing) {
+        <option [value]="control().input" selected>{{ missing }} (not on this PC)</option>
+      }
+    </select>
+    <span class="label" [id]="id() + '-bars'">Bars</span>
+    <div class="choices" role="group" [attr.aria-labelledby]="id() + '-bars'">
+      @for (count of barCounts; track count) {
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          [level]="control().bars === count ? 3 : 1"
+          [attr.aria-pressed]="control().bars === count"
+          (click)="set({ bars: count })"
+        >
+          {{ count }}
+        </button>
+      }
+    </div>
+    <label class="tick">
+      <input type="checkbox" [checked]="control().tempo" (change)="onTick('tempo', $event)" />
+      Its tempo sets the rate while RATE is lit
+    </label>
+    <p class="hint">
+      The desk listens while the console has this control, and keeps nothing it hears. An output
+      gives what the PC plays on it, the desk's own sounds too. 3 bars are the lows, the middles and
+      the highs; more show the sound from low to high. A press on the control switches it off and
+      on.
+    </p>
   }
 }
 
@@ -374,7 +492,8 @@
   </div>
 }
 
-@if (control().kind !== 'clock' && control().kind !== 'label') {
+<!-- Sound to light has the desk's own key, in Settings: Keyboard and MIDI -->
+@if (control().kind !== 'clock' && control().kind !== 'label' && control().kind !== 'music') {
   <lm-control-keys [control]="control()" />
 }
 

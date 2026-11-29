@@ -13,6 +13,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { ConsoleButton } from '../console-button/console-button';
 import { ConsoleClock } from '../console-clock/console-clock';
+import { ConsoleMusic } from '../console-music/console-music';
 import { ConsoleKnob } from '../console-knob/console-knob';
 import { ConsoleMatrix } from '../console-matrix/console-matrix';
 import { ConsolePad } from '../console-pad/console-pad';
@@ -76,6 +77,7 @@ interface Drag {
     ConfirmDialog,
     ConsoleButton,
     ConsoleClock,
+    ConsoleMusic,
     ConsoleKnob,
     ConsoleMatrix,
     ConsolePad,
@@ -111,6 +113,17 @@ export class ConsoleView {
   );
   /** The names of the groups of buttons and clocks, for their settings. */
   protected readonly groups = computed<readonly string[]>(() => groupsOf(this.plan()));
+  /** The Sound to light controls of the console, for a button of the beat to follow: by label and page. */
+  protected readonly soundToLights = computed(() =>
+    this.plan().pages.flatMap((page, index) =>
+      page.controls
+        .filter((control) => control.kind === 'music')
+        .map((control) => ({
+          id: control.id,
+          name: `${control.label || 'Sound to light'} (${page.name || `page ${index + 1}`})`,
+        })),
+    ),
+  );
   protected readonly canEdit = computed(() => this.store.consoleKnown() && !this.store.live());
   /** The squares of the grid, each in its place: the controls lie over them. */
   protected readonly squares = Array.from({ length: COLUMNS * ROWS }, (_, index) => ({

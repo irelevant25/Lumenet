@@ -56,7 +56,7 @@ public sealed class ExampleProjectTests : IDisposable
     public void TheExamplesGoFromOneThingToAllOfIt()
     {
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console"],
+            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light"],
             _store.List().Examples);
     }
 
@@ -241,8 +241,9 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Empty(_desk.GetStack().Steps);
         Assert.Equal(["Busk", "Moods", "Heads", "Motions", "Songs", "House"], pages.Select(page => page.Name));
 
-        // Every kind of control, every way a button plays, every clock, and faders of the effects and the tempo.
-        Assert.Equal(Sorted(ConsoleControl.Kinds), Sorted(controls.Select(control => control.Kind)));
+        // Every kind of control but Sound to light (its pages are full; examples 6 and 12 have one), every way a
+        // button plays but on the beat (example 12), every clock, and faders of the effects and the tempo.
+        Assert.Equal(Sorted(ConsoleControl.Kinds.Where(kind => kind != ConsoleControl.MusicKind)), Sorted(controls.Select(control => control.Kind)));
         Assert.Equal(
             Sorted([ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo]),
             Sorted(controls.Where(control => control.Kind == ConsoleControl.ButtonKind).Select(control => control.Mode)));
@@ -283,6 +284,33 @@ public sealed class ExampleProjectTests : IDisposable
         // Doors open starts the countdown to the show.
         ConsoleControl doors = Assert.Single(controls, control => control.Label == "Doors open");
         Assert.Contains(controls, control => control.Show == ConsoleControl.Countdown && control.Group == doors.Group);
+    }
+
+    [Fact]
+    public void TheSoundToLightExampleIsPlayedByTheMusicThePcHears()
+    {
+        _store.OpenExample("12 Sound to light");
+        ConsolePlan console = _desk.ConsolePlan;
+        Assert.Equal(["Music", "Heads"], console.Pages.Select(page => page.Name));
+        Assert.Empty(_desk.GetStack().Steps);
+
+        // Two Sound to light of the PC's default input, on any PC: the tempo of the first sets the rate.
+        ConsoleControl[] music = [.. console.SoundToLights];
+        Assert.Equal(["", ""], music.Select(control => control.Input));
+        Assert.Equal([true, false], music.Select(control => control.Tempo));
+
+        // Buttons of the beat on every beat, every 2nd and every 4th, the white ones one at a time, those of
+        // the heads following the second Sound to light, the others the first.
+        ConsoleControl[] beats = [.. console.Controls.Where(control => control.Mode == ConsoleControl.Beat)];
+        Assert.Equal([1, 2, 4], beats.Select(beat => beat.Every).Distinct().Order());
+        Assert.Equal(3, beats.Count(beat => beat.Group == "White"));
+        Assert.All(beats, beat => Assert.Same(beat.Group == "Head beats" ? music[1] : music[0], console.SoundToLightOf(beat)));
+
+        // RATE, TEMPO and the key Sound to light, and every effect of the project, which runs with the tempo.
+        ConsoleTarget[] targets = [.. console.Controls.SelectMany(control => control.Targets)];
+        Assert.Equal(["master.rate", "master.tempo", "sound.light"], targets.Where(target => target.Kind == ConsoleTarget.KeyKind).Select(target => target.Key).Order(StringComparer.Ordinal));
+        int[] effects = [.. _desk.GetProject().Content.Effects.OfType<Effect>().Select(effect => effect.Number)];
+        Assert.Equal(effects, targets.Where(target => target.Kind == ConsoleTarget.EffectKind).Select(target => target.Number).Distinct().Order());
     }
 
     [Fact]

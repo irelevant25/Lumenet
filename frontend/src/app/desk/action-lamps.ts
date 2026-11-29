@@ -13,6 +13,7 @@ import {
 } from './function-mode';
 import { LampLevel, channelLamp, channelPageLamp, memoryLamp, memoryPageLamp } from './lamps';
 import { MAX_SOUNDS, listenLamp, soundLamp } from '../sounds/sounds';
+import { lightLamp } from '../sounds/sound-to-light';
 import { universeStart } from './universes';
 import { findControl, parseConsoleKey } from '../console/console';
 
@@ -83,6 +84,7 @@ export function actionLamp(id: string, store: DeskStore, path: string): ActionLa
       // MUTE blinks while it is on, as Blackout does
       if (second === 'mute') return { level: 1, blink: store.soundMute() };
       if (second === 'listen') return { level: listenLamp(store.listen()), blink: false };
+      if (second === 'light') return { level: lightLamp(store.soundToLight()), blink: false };
       const sound = store.soundsByNumber().get(number);
       const playback = store.soundPlaybacks().get(number);
       return {

@@ -56,7 +56,7 @@ internal static partial class ProjectFormat
             Network = output.Network.Length > 0 ? output.Network : null,
             Priority = output.Priority != OutputPlan.DefaultPriority ? output.Priority : null,
             Ports = output.Ports
-                .Select(port => new ProjectFilePort { Universe = port.Universe, Address = output.Kind == OutputPlan.Usb ? null : port.Address })
+                .Select(port => new ProjectFilePort { Universe = port.Universe, Address = output.AtSerialPort ? null : port.Address })
                 .ToList<ProjectFilePort?>(),
         };
     }

@@ -298,7 +298,7 @@ internal sealed class MidiSetupFile
             if (shape is null || shape.Format != Format)
                 throw new DeskException("It is no MIDI setup of Lumenet.");
 
-            return MidiSetupCheck.Checked(new MidiSetup(shape.Devices ?? [], shape.Mappings ?? []));
+            return MidiSetupCheck.Checked(WithoutSoundInputs(new MidiSetup(shape.Devices ?? [], shape.Mappings ?? [])));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or DeskException or ArgumentException)
         {
@@ -326,6 +326,18 @@ internal sealed class MidiSetupFile
     public static string ToText(MidiSetup setup)
     {
         return JsonSerializer.Serialize(new FileShape(Format, Version, setup.Devices, setup.Mappings), Options);
+    }
+
+    // Builds of the desk before Sound to light came into the console (never released) had the sound inputs
+    // of the PC among the MIDI devices, "Sound IN: Microphone (...)", with mappings of their "beat" and
+    // "tempo". A file of theirs is read without those, so that the rest of it stays in use.
+    private static MidiSetup WithoutSoundInputs(MidiSetup setup)
+    {
+        const string soundInput = "Sound IN: ";
+        return new MidiSetup(
+            [.. setup.Devices.Where(device => device is null || !device.StartsWith(soundInput, StringComparison.Ordinal))],
+            [.. setup.Mappings.Where(mapping => mapping is null
+                || (mapping.Message is not ("beat" or "tempo") && !(mapping.Device ?? "").StartsWith(soundInput, StringComparison.Ordinal)))]);
     }
 
     private void TryMoveAside()

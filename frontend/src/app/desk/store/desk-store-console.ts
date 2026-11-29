@@ -35,6 +35,16 @@ import { channelLabel } from '../universes';
 const FAINT: ActionLamp = { level: 1, blink: false };
 
 /**
+ * A clock of the console that was started: the moment in this page's time (performance.now()) at
+ * which it stood at 0 while it runs, and how many seconds it had run when it was paused (null while
+ * it runs).
+ */
+export interface ClockRun {
+  readonly start: number;
+  readonly paused: number | null;
+}
+
+/**
  * A layer of DeskStore: the console (the Console view). Its plan belongs to the project and goes to
  * the desk program whole, as the stage plan does. What its controls do happens here, through the
  * desk's own faders and keys, so that a console key and the desk's key are the same thing: memory 3
@@ -46,8 +56,10 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   readonly consolePlan = signal<ConsolePlan>(EMPTY_CONSOLE);
   /** False while the desk program has not said (or is one from before the console). */
   readonly consoleKnown = signal(false);
-  /** When each clock of the console that runs was started, in this page's time (performance.now()). */
-  readonly consoleClockStarts = signal<ReadonlyMap<number, number>>(new Map());
+  /** The clocks of the console that were started, by their numbers: see ClockRun. */
+  readonly consoleClocks = signal<ReadonlyMap<number, ClockRun>>(new Map());
+  /** The buttons of the beat that are lit, by their numbers: they flash on the beats of their Sound to light. */
+  readonly consoleBeats = signal<ReadonlySet<number>>(new Set());
   /** The page of the console this device shows, from 0. It belongs to the device, not the project. */
   readonly consolePage = signal(0);
   /** The page shown, within the pages there are. */
@@ -57,6 +69,8 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
 
   // What a button held down (flash or solo) gives back when it is let go, by its number.
   private readonly consoleHeld = new Map<number, () => void>();
+  // What a button of the beat flashed on a beat gives back when the flash is over, by its number.
+  private readonly beatHeld = new Map<number, () => void>();
 
   /**
    * Takes the console as the owner laid it out: shown at once, and sent whole. The desk program
@@ -76,10 +90,57 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     this.consolePage.set(Math.max(0, index));
   }
 
-  /** Starts a clock again from 0, as a click on it does: on every page. */
-  startConsoleClock(id: number): void {
-    this.consoleClockStarts.update((starts) => new Map(starts).set(id, performance.now()));
-    this.run('StartConsoleClock', id);
+  /**
+   * A click on a clock: one at its start starts, one that runs pauses where it is, one that is paused
+   * goes on from there. Shown at once, and on every page.
+   */
+  pressConsoleClock(id: number): void {
+    const now = performance.now();
+    this.consoleClocks.update((clocks) => {
+      const run = clocks.get(id);
+      const next: ClockRun = !run
+        ? { start: now, paused: null }
+        : run.paused !== null
+          ? { start: now - run.paused * 1000, paused: null }
+          : { start: run.start, paused: Math.max(0, now - run.start) / 1000 };
+      return new Map(clocks).set(id, next);
+    });
+    this.run('PressConsoleClock', id);
+  }
+
+  /** A clock held down for a second: back at its start, where it stays. On every page. */
+  resetConsoleClock(id: number): void {
+    this.consoleClocks.update((clocks) => {
+      const next = new Map(clocks);
+      next.delete(id);
+      return next;
+    });
+    this.run('ResetConsoleClock', id);
+  }
+
+  /**
+   * The desk program flashes a lit button of the beat on a beat (true), and the flash is over (false):
+   * what it drives is on for that moment, as a flash button holds it; a key of the desk is pressed. Only
+   * the page that presses the keys hears of it.
+   */
+  beatConsole(id: number, down: boolean): void {
+    const restore = this.beatHeld.get(id);
+    this.beatHeld.delete(id);
+    restore?.();
+    if (!down) return;
+    const found = this.consolePlan()
+      .pages.flatMap((page) => page.controls)
+      .find((control) => control.id === id);
+    const target = found?.mode === 'beat' ? found.targets[0] : undefined;
+    if (!target || target.kind === 'page') return;
+    if (target.kind === 'key') {
+      actionWithId(target.key)?.run?.({
+        store: this as unknown as DeskStore,
+        navigate: () => undefined,
+      });
+      return;
+    }
+    this.beatHeld.set(id, this.flashOn(target));
   }
 
   protected async fetchConsole(): Promise<void> {
@@ -101,12 +162,30 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     }
   }
 
-  /** The clocks that run, as the desk program says them: how long ago each started. */
+  /** The clocks that were started, as the desk program says them: how long each has run, and paused or not. */
   protected takeConsoleClocks(clocks: readonly ConsoleClock[]): void {
     const now = performance.now();
-    this.consoleClockStarts.set(
-      new Map(clocks.map((clock) => [clock.id, now - clock.seconds * 1000])),
+    this.consoleClocks.set(
+      new Map(
+        clocks.map((clock) => [
+          clock.id,
+          { start: now - clock.seconds * 1000, paused: clock.paused ? clock.seconds : null },
+        ]),
+      ),
     );
+  }
+
+  protected async fetchConsoleBeats(): Promise<void> {
+    try {
+      this.takeConsoleBeats((await this.connection.invoke('GetConsoleBeats')) ?? []);
+    } catch {
+      // A desk program from before the buttons of the beat: none lit.
+    }
+  }
+
+  /** The buttons of the beat that are lit, as the desk program says them. */
+  protected takeConsoleBeats(lit: readonly number[]): void {
+    this.consoleBeats.set(new Set(lit));
   }
 
   /**
@@ -159,6 +238,9 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
 
   /** How a button of the console is lit: as the key of what it drives is on the desk. */
   consoleLamp(control: ConsoleControl): ActionLamp {
+    // A button of the beat is lit while it flashes on the beats, whatever it drives.
+    if (control.mode === 'beat')
+      return { level: this.consoleBeats().has(control.id) ? 3 : 1, blink: false };
     const target = control.targets[0];
     if (!target) return FAINT;
     if (target.kind === 'key') return actionLamp(target.key, this as unknown as DeskStore, '');
@@ -177,6 +259,10 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   pressConsole(control: ConsoleControl, down: boolean): void {
     const target = control.targets[0];
     if (!target) return;
+    if (control.mode === 'beat') {
+      if (down) this.switchBeat(control, !this.consoleBeats().has(control.id));
+      return;
+    }
     if (target.kind === 'key') {
       if (down)
         actionWithId(target.key)?.run?.({
@@ -227,21 +313,39 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
         (control) => control.kind === 'clock' && control.show !== 'time' && control.group === group,
       );
     if (clocks.length === 0) return;
-    this.consoleClockStarts.update((starts) => {
-      const next = new Map(starts);
-      for (const clock of clocks) next.set(clock.id, now);
+    this.consoleClocks.update((runs) => {
+      const next = new Map(runs);
+      for (const clock of clocks) next.set(clock.id, { start: now, paused: null });
       return next;
     });
     this.run('StartConsoleClocks', group);
   }
 
-  // Every other button of the group that is on goes off, wherever it is in the console.
+  // A button of the beat lit or put out, on every page. Lit, it is the one of its group that is on.
+  private switchBeat(control: ConsoleControl, on: boolean): void {
+    if (on) this.releaseGroup(control);
+    this.consoleBeats.update((lit) => {
+      const next = new Set(lit);
+      if (on) next.add(control.id);
+      else next.delete(control.id);
+      return next;
+    });
+    this.run('SetConsoleBeat', control.id, on);
+    if (on) this.startGroupClocks(control.group);
+  }
+
+  // Every other button of the group that is on goes off, wherever it is in the console: what it
+  // drives, or the flashes on the beat of a button of the beat.
   private releaseGroup(control: ConsoleControl): void {
     if (!control.group) return;
     for (const page of this.consolePlan().pages) {
       for (const other of page.controls) {
         if (other.id === control.id || other.kind !== 'button' || other.group !== control.group)
           continue;
+        if (other.mode === 'beat') {
+          if (this.consoleBeats().has(other.id)) this.switchBeat(other, false);
+          continue;
+        }
         const target = other.targets[0];
         if (target && this.targetOn(target)) this.switchTarget(target, false);
       }

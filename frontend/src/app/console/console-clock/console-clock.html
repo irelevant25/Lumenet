@@ -1,2 +1,11 @@
 <span class="digits">{{ digits() }}</span>
-<span class="what">{{ what() }}</span>
+<span class="what">
+  {{ what() }}
+  @if (paused()) {
+    <span class="state">paused</span>
+  }
+</span>
+@if (holding()) {
+  <!-- fills in the second it is held; full, the clock goes back to its start -->
+  <span class="ring" aria-hidden="true"></span>
+}

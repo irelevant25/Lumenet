@@ -1,0 +1,128 @@
+/* Bars that grow up from the bottom (three: lows, middles, highs; or --bars of them from low to high,
+   --bar-gap apart), the loudness of the whole sound as a line under them, and the beat lamp with the
+   tempo at the right. --meter is the bars' color, the sounds' cyan at first. It fills its box of the
+   console. */
+:host {
+  --meter: var(--sound);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 1fr auto;
+  gap: 6px 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  container-type: size;
+  transition: opacity 120ms;
+}
+
+:host(.off) {
+  opacity: 0.45;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(var(--bars, 3), minmax(0, 1fr));
+  gap: var(--bar-gap, 6px);
+  min-height: 0;
+}
+
+.bar {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--well);
+}
+
+.bar .fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--value) * 100%);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--meter) 55%, transparent),
+    var(--meter)
+  );
+  transition: height 60ms linear;
+}
+
+.bar .name {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  color: var(--legend);
+  font-size: clamp(8px, min(9cqh, 5cqw), 13px);
+  font-stretch: 87.5%;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 0 3px var(--well);
+  text-transform: uppercase;
+}
+
+.level {
+  position: relative;
+  grid-column: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--well);
+}
+
+.level .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--value) * 100%);
+  background: var(--legend-dim);
+  transition: width 60ms linear;
+}
+
+.beat {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+}
+
+.lamp {
+  width: clamp(14px, min(22cqh, 12cqw), 44px);
+  aspect-ratio: 1;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--well);
+}
+
+.lamp.lit {
+  background: var(--white-lamp);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--white-lamp) 70%, transparent);
+}
+
+.bpm {
+  color: var(--legend);
+  font-size: clamp(11px, min(12cqh, 7cqw), 22px);
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.none {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  align-self: center;
+  color: var(--legend-dim);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar .fill,
+  .level .fill,
+  :host {
+    transition: none;
+  }
+}

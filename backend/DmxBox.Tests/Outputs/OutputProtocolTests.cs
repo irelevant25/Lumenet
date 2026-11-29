@@ -312,4 +312,30 @@ public sealed class OutputProtocolTests
     {
         Assert.Null(EnttecPro.SerialNumberOf([0xFF, 0xFF, 0xFF, 0xFF]));
     }
+
+    // ---------------------------------------------------------------- Open DMX USB
+
+    [Fact]
+    public void OpenDmxFrameIsTheStartCodeAnd512LevelsWhateverItGets()
+    {
+        byte[] few = OpenDmx.Frame([1, 2, 3]);
+        byte[] many = OpenDmx.Frame(Enumerable.Repeat((byte)9, 600).ToArray());
+
+        Assert.Equal(513, few.Length);
+        Assert.Equal([0, 1, 2, 3, 0], few[..5]);          // missing levels are 0
+        Assert.Equal(513, many.Length);                    // more than 512 are left out
+        Assert.Equal(0, many[0]);
+        Assert.All(many[1..], level => Assert.Equal(9, level));
+        Assert.Equal(250_000, OpenDmx.BaudRate);
+    }
+
+    [Fact]
+    public void OpenDmxPipeMessageCarriesItsLengthLowByteFirst()
+    {
+        byte[] message = OpenDmx.PipeDataMessage(new byte[513]);
+
+        Assert.Equal([OpenDmx.PipeData, 0x01, 0x02], message[..3]);   // 513 = 0x0201
+        Assert.Equal(516, message.Length);
+        Assert.Throws<ArgumentException>(() => OpenDmx.PipeDataMessage(new byte[OpenDmx.MaxPipeData + 1]));
+    }
 }

@@ -20,7 +20,7 @@ namespace DmxBox.Server.Outputs;
 /// its work is done on that thread, one step after the other.
 /// </para>
 /// </remarks>
-internal sealed class UsbLink : IDisposable
+internal sealed class UsbLink : ISerialOutputLink
 {
     // 40 rounds a second, as for the boxes.
     private static readonly TimeSpan RoundInterval = TimeSpan.FromMilliseconds(25);

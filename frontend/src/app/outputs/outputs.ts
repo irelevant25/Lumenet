@@ -1,5 +1,6 @@
 import { switchNumber } from './boxes';
 import {
+  atSerialPort,
   BoxView,
   DEFAULT_PRIORITY,
   FoundNode,
@@ -11,7 +12,8 @@ import {
 
 /**
  * The outputs as the Outputs panel of Settings and the top bar work with them: the dmxboxes (see
- * boxes.ts) and the outputs besides them, Art-Net nodes, sACN and DMX USB interfaces. The desk
+ * boxes.ts) and the outputs besides them, Art-Net nodes, sACN and DMX USB interfaces (a DMX USB Pro or
+ * an Open DMX USB). The desk
  * program sends the outputs as views (each with its state); the panel sends back the project's
  * whole list as plans.
  */
@@ -89,7 +91,7 @@ export function withPort(plan: OutputPlan, port: number, change: Partial<OutputP
 /**
  * A new output, with a port for each universe of the project that no box or output plays yet, or
  * for U1 when they all play: Art-Net from Port-Address 0:0:0 on (U1 at 0:0:0 when it is free,
- * as most nodes come), sACN universe 1 for U1. A USB interface has one port.
+ * as most nodes come), sACN universe 1 for U1. A USB interface, a Pro or an Open DMX, has one port.
  */
 export function newPlan(
   kind: OutputKind,
@@ -100,7 +102,7 @@ export function newPlan(
 ): OutputPlan {
   const free = freeUniverses(boxes, outputs, universes);
   const playing = free.length > 0 ? free : [1];
-  const ports: OutputPort[] = (kind === 'usb' ? playing.slice(0, 1) : playing).map((universe) => ({
+  const ports: OutputPort[] = (atSerialPort(kind) ? playing.slice(0, 1) : playing).map((universe) => ({
     universe,
     address: kind === 'artnet' ? universe - 1 : kind === 'sacn' ? universe : 0,
   }));
@@ -160,9 +162,19 @@ export function portAddressText(address: number): string {
   return `${net}:${subNet}:${universe}`;
 }
 
-/** What the panel and the top bar call an output: "Art-Net 192.168.1.50", "sACN multicast", "USB COM3". */
+/**
+ * What the panel and the top bar call an output: "Art-Net 192.168.1.50", "sACN multicast", "USB COM3",
+ * "Open DMX COM4".
+ */
 export function outputName(plan: OutputPlan): string {
-  const kind = plan.kind === 'artnet' ? 'Art-Net' : plan.kind === 'sacn' ? 'sACN' : 'USB';
+  const kind =
+    plan.kind === 'artnet'
+      ? 'Art-Net'
+      : plan.kind === 'sacn'
+        ? 'sACN'
+        : plan.kind === 'opendmx'
+          ? 'Open DMX'
+          : 'USB';
   return `${kind} ${plan.target}`;
 }
 
@@ -314,7 +326,14 @@ export function newPlanWithPorts(
 }
 
 /** What "Add an output" can add: the kinds of output, a broadcast and a multicast, and a dmxbox by its address. */
-export type AddKind = 'artnet' | 'broadcast' | 'multicast' | 'sacn' | 'usb' | 'dmxbox';
+export type AddKind =
+  | 'artnet'
+  | 'broadcast'
+  | 'multicast'
+  | 'sacn'
+  | 'usb'
+  | 'opendmx'
+  | 'dmxbox';
 
 /**
  * Why "Add an output" would add nothing new: the project has that output already (the same kind and
@@ -346,6 +365,7 @@ export function alreadyListed(
         : '';
     }
     case 'usb':
+    case 'opendmx':
       return '';
     default:
       return typed &&

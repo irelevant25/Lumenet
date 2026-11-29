@@ -27,18 +27,47 @@ internal partial class DeskHub
         await TellProjectAsync();
     }
 
-    /// <summary>The clocks of the console that run, each with how long ago it started.</summary>
+    /// <summary>The clocks of the console that were started, each with how long it has run and whether it is paused.</summary>
     public ConsoleClock[] GetConsoleClocks()
     {
         return _desk.GetConsoleClocks();
     }
 
-    /// <summary>Starts a clock of the console again from 0, as a click on it does. Every UI hears of it.</summary>
+    /// <summary>
+    /// A click on a clock of the console: it starts, pauses or goes on (see <see cref="Desk.PressConsoleClock"/>).
+    /// Every UI hears of it.
+    /// </summary>
     /// <param name="id">The number of the clock.</param>
-    public async Task StartConsoleClock(int id)
+    public async Task PressConsoleClock(int id)
     {
-        if (_desk.StartConsoleClock(id))
+        if (_desk.PressConsoleClock(id))
             await Clients.All.ConsoleClocksChanged(_desk.GetConsoleClocks());
+    }
+
+    /// <summary>A clock of the console held down for a second: it goes back to its start and stays there. Every UI hears of it.</summary>
+    /// <param name="id">The number of the clock.</param>
+    public async Task ResetConsoleClock(int id)
+    {
+        if (_desk.ResetConsoleClock(id))
+            await Clients.All.ConsoleClocksChanged(_desk.GetConsoleClocks());
+    }
+
+    /// <summary>The buttons of the beat that are lit, by their numbers.</summary>
+    public int[] GetConsoleBeats()
+    {
+        return _desk.GetConsoleBeats();
+    }
+
+    /// <summary>
+    /// Lights a button of the beat or puts it out (see <see cref="Desk.SetConsoleBeat"/>). Every UI hears
+    /// of it.
+    /// </summary>
+    /// <param name="id">The number of the button.</param>
+    /// <param name="on">True to light it.</param>
+    public async Task SetConsoleBeat(int id, bool on)
+    {
+        if (_desk.SetConsoleBeat(id, on))
+            await Clients.All.ConsoleBeatsChanged(_desk.GetConsoleBeats());
     }
 
     /// <summary>

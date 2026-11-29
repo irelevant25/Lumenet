@@ -12,8 +12,8 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
   has (0.1 and the number of commits, as Lumenet.exe does); without git it shows 0.1.0.
 
 The desk also works without a box: it shows "Outputs connected: 0" and sends the whole state as soon as a box
-answers. Besides the dmxbox it plays on Art-Net nodes, as sACN and on DMX USB interfaces of the kind of the
-Enttec DMX USB Pro, see [Universes and outputs](#universes-and-outputs). To try them without the hardware,
+answers. Besides the dmxbox it plays on Art-Net nodes, as sACN and on DMX USB interfaces, an Enttec DMX USB
+Pro or an Open DMX USB, see [Universes and outputs](#universes-and-outputs). To try them without the hardware,
 `sim.cmd` (from the sources) starts a simulated box, Art-Net node, sACN receiver or USB interface, and the
 desk finds it as if it were plugged in: see [DEV.md](DEV.md#simulated-devices-simcmd).
 
@@ -395,8 +395,8 @@ the top, one line each.
   a project of its name, without a file: the example itself stays as it is, and Save asks for a name. Each
   has notes on what it shows and how to use it, in the Notes view (Settings shows it with a tick), and none
   brings settings or shortcuts. The first four show one thing each, the next two all of it together, then
-  come the effects, the sounds, a show of light and sound cues, cues that come on the music, and a concert
-  played on the console:
+  come the effects, the sounds, a show of light and sound cues, cues that come on the music, a concert
+  played on the console, and one played by the music:
   * **1 Looks and cues:** eight lamps of a small theatre, six looks in memories and a stack of nine cues,
     one of which goes on by itself.
   * **2 Chases and sequences:** a row of six lamps, two washes and a blinder: a chase, a bounce, a random sparkle at
@@ -446,6 +446,12 @@ the top, one line each.
     examples/shortcuts/11 A concert on the console.json: Import it with Keyboard ticked (1 to 8 the looks,
     Z X C V the flashes and the solo, Shift with the top and middle rows of letters the positions and colors
     of the heads). Shortcuts belong to a device, so they are not in the example; the usual ones stay.
+  * **12 Sound to light:** a club night played by the music, on the rig of example 11. The page Music has a
+    Sound to light of the PC's default input, RATE, TEMPO and the key Sound to light, eight buttons of the
+    beat (white on every beat, every 2nd or every 4th, one at a time; the blinders every 4th, the strobe and
+    the pars every beat, the bars every 2nd, the heads every 4th), eight looks and the eight effects, which
+    run with the tempo of the music. The page Heads has a second Sound to light of the same input with 16
+    bars, whose tempo does not count, with buttons of the beat that follow it, the pad, positions and colors.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
@@ -539,7 +545,7 @@ to 512, as on the cable.
 ### The outputs
 
 Every universe goes out on one or more outputs: a dmxbox, an **Art-Net** node, **sACN** (E1.31) or a **DMX
-USB interface** of the kind of the Enttec DMX USB Pro. Every output plays a universe of the project, and two
+USB interface**, an Enttec DMX USB Pro or an Open DMX USB. Every output plays a universe of the project, and two
 may play the same one, as a splitter would. Master, Black out, Solo and the limits of the lights give the
 same levels on every kind of output, and so does a box: its own master stays at full.
 
@@ -623,14 +629,25 @@ dmxbox 4 are a MIDI device of the PC.
 **USB interfaces.** An Enttec DMX USB Pro, or an interface that speaks its protocol (DMXking ultraDMX Micro
 and others), at a serial port of this PC: each plays one universe, or Off, which keeps its cable dark.
 
-* **Add an output** with **USB DMX interface** lists the serial ports of the PC that no interface has; the
+* **Add an output** with **DMX USB Pro** lists the serial ports of the PC that no interface has; the
   list follows what is plugged in while Settings is open. A simulated interface of `sim.cmd` is at SIM1
   (SIM2 and on).
 * **Connected** shows its serial number and firmware. An interface pulled out shows **Not answering**, and
   plays again on its own once it is plugged back in. A port that another program holds, or a device that does
   not answer as a DMX USB Pro does, says so.
-* The interface repeats the last frame on its cable by itself, also when the desk program ends. An Open DMX
-  USB, and other interfaces without a processor of their own, do not work here yet.
+* The interface repeats the last frame on its cable by itself, also when the desk program ends.
+
+**Open DMX USB.** An Enttec Open DMX USB, or a cheaper DMX cable without a processor of its own (an FTDI,
+CH340 or CP2102 chip with an RS-485 driver), at a serial port of this PC: each plays one universe, or Off.
+
+* **Add an output** with **Open DMX USB** lists the same free serial ports. The desk makes the whole DMX
+  line itself, 33 frames a second, also when nothing changes. When the desk program ends the line stops,
+  and the lights do what they do without DMX: most hold their last look, some go dark.
+* It cannot answer, so it says **Sending** while its port is open; only the lights show that DMX comes out.
+  Pulled out, it shows **Not answering**, and plays again once it is back.
+* An interface with an FTDI chip that shows no COM port needs Windows' serial driver: in the Device Manager,
+  its USB Serial Converter, Properties, Advanced, tick **Load VCP**, then plug it in again. A simulated one of
+  `sim.cmd opendmx` is at a port SIM1 (SIM2 and on) as well.
 
 ### RDM
 
@@ -1222,8 +1239,8 @@ The Console view is for playing a show live, as at a concert: pages of controls 
 a grid of 16 by 10 squares, which drive what the desk has already. A button of memory 3 is the key of memory 3:
 it lights with the one on Main, and the same holds for a channel, a group, an effect or a sound. The console
 belongs to the project and is saved with it; a project with a console says version 12 in its file, which an
-older Lumenet does not open. Example 11 is a concert played from the console alone, on four pages; example 6
-has a console as well. Above the page stand **Clear** (the Clear of Main: every channel, memory and effect
+older Lumenet does not open. Example 11 is a concert played from the console alone, on six pages, and example
+12 is played by the music (see [Sound to light](#sound-to-light)); example 6 has a console as well. Above the page stand **Clear** (the Clear of Main: every channel, memory and effect
 fader to zero), **Groups** and **Edit**.
 
 ![The page Busk of example 11: colors and faders for the groups, eight looks, effects, flashes, a solo, the tempo and clocks](docs/screenshots/console.png)
@@ -1232,10 +1249,12 @@ fader to zero), **Groups** and **Edit**.
 
 * **Button:** a memory, a channel (at a level of its own), a group of lights, a light, an effect or a sound;
   or a key of the desk (GO, Back, Pause, Next, Stack, Black out, Clear, Solo up, Solo down, Rate, Tempo, Mute,
-  Listen); or another page of the console. **Toggle** switches it on and off, **Flash** holds it on while the
+  Listen, Sound to light); or another page of the console. **Toggle** switches it on and off, **Flash** holds it on while the
   button is held, **Solo** does that and lets every other light go dark, as Solo up does (a memory or a
-  channel; anything else flashes). Without a label of its own it shows what it drives: the note of the memory,
-  the name of the group.
+  channel; anything else flashes). **Beat** lights the button at a press: while it is lit, what it drives
+  flashes on the beats of a Sound to light, and a key of the desk is pressed on them; the next press puts it
+  out (see [Sound to light](#sound-to-light)). Without a label of its own it shows what it drives: the note of
+  the memory, the name of the group.
 * **Group** of a button, chosen in its settings from the groups of the console, or made by **+** beside the
   list: of the buttons of one group only one is on. One switched on switches the others off, like the station
   keys of a radio: one look at a time, one position of the heads at a time. A group can reach over several
@@ -1253,13 +1272,64 @@ fader to zero), **Groups** and **Edit**.
   rate to 120 BPM, an effect to its own values.
 * **XY pad:** points the moving heads of a group (or one head): pan across, tilt up and down.
 * **Clock:** the time of day; the time since a key of its group was switched on (a clock of the song); or a
-  countdown of its length from then. A click on it starts it again. Every device shows the same time. It
-  shows hours, minutes and seconds ("00:03:41"), or those of them its **Units** keep: without hours, the
+  countdown of its length from then. A click starts it, the next pauses it where it stands, the next lets it
+  go on. Held down for a second, it goes back to its start (0, or the whole countdown) and stays there; a ring
+  at its top right fills meanwhile. A key of its group starts it from its start, also while it is paused. Its
+  settings can switch the click or the hold off, so that a click by mistake does nothing in the show; a clock
+  with neither takes only the keys of its group. Every device shows the same time. It shows hours, minutes and seconds ("00:03:41"), or those of them its **Units** keep: without hours, the
   minutes count all of it ("63:41"); one at least stays. Its lettering is small, medium or large.
 * **Label:** a word over a part of the page.
+* **Sound to light:** a sound input of the PC, or what the PC plays on one of its outputs, which the desk
+  hears, and what it hears (see [Sound to light](#sound-to-light)): bars of the lows, the middles and the
+  highs, or more bars (**Bars** in its settings: 8, 16 or 32) of the sound from low to high, the loudness
+  under them, a lamp that flashes on each beat, the tempo, and the name of the input (an output as "Output:"
+  and its name). Pressed, it switches its input off and on. Example 6 has one on its page House, for the walk-in music; example 12 has two.
+
+A project with a Sound to light, a button of the beat, or a clock without its click or its hold says version
+13 in its file.
 
 Every control but a matrix has a color: its own (the color of what it drives, as on the desk), or one of
 yours. The keys of a matrix have the colors of their columns.
+
+### Sound to light
+
+Music plays the desk: music on a sound input of the PC (a microphone near the speakers, or a line in or USB
+sound card fed from the mixer), or music the PC plays itself on one of its outputs (the desk's own sounds, or
+any other player on the PC), with no cable and no noise of the room. A **Sound to light** control of the
+console names what it listens to in its settings (**Listens to**): at first the PC's default recording
+device (Windows, Sound, Recording), so a project works on any PC, or any other input; under **Outputs**, the
+PC's default output or any other output. While the console has the control, the desk hears it: it finds the
+tempo in the hits of the music (the drums, notes that start) and gives the beats on it. Nothing is recorded. Windows shows its
+microphone sign in the taskbar while an input is heard. Several Sound to light controls can hear one input
+or several. An output gives only what the PC plays: the tracks a Soundcraft Ui mixer plays on its own player
+never pass through the PC, so for them it takes an input.
+
+* **Tempo:** while RATE is lit, the tempo of the music sets the rate, as TEMPO does, so the sequences and
+  effects run with the music. TEMPO still taps it by hand; the music takes it back on its next 4th beat.
+  The tempo comes about 5 seconds after the music starts, from the last 8 seconds of it. Fast music counts
+  at half its tempo (87 for 174), slow music at twice (120 for 60); music right at 80 or 160 as its beat
+  comes out best, and music near 160 stays on the side it started on. The tempo changes when the music
+  changes by 2 BPM or more, and settles on the music's own once it is the same a second long. Of several
+  Sound to light controls, the first of the console whose tempo counts (**Its tempo sets the rate**, in its
+  settings) and whose input is on and has a tempo sets it.
+* **Beats:** a button in the mode **Beat** follows the beats of the first Sound to light of the console, or
+  of the one its settings name, on every beat, every 2nd or every 4th. Pressed, it lights; while it is lit,
+  what it drives flashes for a quarter of a beat on each of its beats (a memory, a group, a light, a
+  channel, an effect or a sound; a key of the desk is pressed). Pressed again, it goes out. A group of such
+  buttons lights one of them at a time. The flashes are made by the page of the desk on the PC used last, as
+  the keys of a MIDI controller are: without one, nothing flashes, and the tempo still counts.
+* **On and off:** a press on a Sound to light switches its input off and on; the key **Sound to light** (on
+  the console, in the shortcuts, on a controller) switches every input. Off, the bars still move, but the
+  beats and the tempo play nothing. Every input is on when the desk starts.
+* With a tempo the beats come steadily on it, where the drums are, also where they leave a beat out, so
+  that every 2nd and every 4th stay in step. Before the tempo, and when nothing lines up for 4 seconds (a
+  part without drums), a beat is a kick: a rise of 6 dB in the lows at least. Music without a steady beat
+  gives no tempo, and a quiet room no beats: the sound has to be louder than -55 dBFS. After a second of
+  silence the beat is looked for anew.
+
+Example 12 is played this way. From the sources, `sim.cmd music --bpm 128` is a sound input with a kick
+drum on every beat, "Music (simulator)", to choose in the settings of a Sound to light as an input or as an
+output: + and - change its tempo, S gives silence.
 
 ### Laying it out
 
@@ -1289,7 +1359,7 @@ on a controller (only on the PC, as the controllers belong to it), **Shortcut** 
 ✕ takes one away; Esc stops the waiting. The Keyboard and MIDI tabs of Settings list them too (Console keys,
 Console faders), and Listen picks them on the console. A controller's lights follow the buttons, and its
 motorized faders the faders of the console. A shortcut or a MIDI key of a button that flashes holds it while
-it is held.
+it is held; one of a button of the beat lights it and puts it out.
 
 ## Screens, phones and tablets
 

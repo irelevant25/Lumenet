@@ -195,7 +195,7 @@ public sealed class ConsolePlanTests
             "The color of the button at 1, 1 on page 1 of the console is no color like #3ddc84: \"red\".",
             Refusal(Button(1, 1, 1) with { Color = "red" }));
         Assert.Equal(
-            "A button switches on and off, flashes or solos; the button at 1, 1 on page 1 of the console is to \"blink\".",
+            "A button switches on and off, flashes, solos or flashes on the beat; the button at 1, 1 on page 1 of the console is to \"blink\".",
             Refusal(Button(1, 1, 1) with { Mode = "blink" }));
         Assert.Equal(
             "A clock shows the time, the time since a key, or a countdown; the clock at 1, 1 on page 1 of the console is to show \"date\".",
@@ -260,22 +260,106 @@ public sealed class ConsolePlanTests
         _time.Pass(10);
         Assert.True(_desk.StartConsoleClocks(" Looks "));
         _time.Pass(2.5);
-        Assert.Equal([new ConsoleClock(2, 2.5), new ConsoleClock(3, 2.5)], _desk.GetConsoleClocks());
+        Assert.Equal([new ConsoleClock(2, 2.5, false), new ConsoleClock(3, 2.5, false)], _desk.GetConsoleClocks());
 
-        // A click starts one clock again; the time of day and what is no clock do not start.
-        Assert.True(_desk.StartConsoleClock(5));
-        Assert.False(_desk.StartConsoleClock(4));
-        Assert.False(_desk.StartConsoleClock(1));
+        // A click starts a clock at its start; the time of day and what is no clock do not start.
+        Assert.True(_desk.PressConsoleClock(5));
+        Assert.False(_desk.PressConsoleClock(4));
+        Assert.False(_desk.PressConsoleClock(1));
         Assert.False(_desk.StartConsoleClocks("Nobody"));
         _time.Pass(1);
-        Assert.Equal([new ConsoleClock(2, 3.5), new ConsoleClock(3, 3.5), new ConsoleClock(5, 1)], _desk.GetConsoleClocks());
+        Assert.Equal([new ConsoleClock(2, 3.5, false), new ConsoleClock(3, 3.5, false), new ConsoleClock(5, 1, false)], _desk.GetConsoleClocks());
 
         // A clock that goes, or shows the time of day now, stops; one that stays runs on.
         _desk.SetConsole(Plan(Clock(2, 2, 1, ConsoleControl.Since, "Looks"), Clock(3, 5, 1, ConsoleControl.Time)));
-        Assert.Equal([new ConsoleClock(2, 3.5)], _desk.GetConsoleClocks());
+        Assert.Equal([new ConsoleClock(2, 3.5, false)], _desk.GetConsoleClocks());
 
         _desk.StartNewProject();
         Assert.Empty(_desk.GetConsoleClocks());
+    }
+
+    [Fact]
+    public void AClickPausesAClockAndLetsItGoOnAndHoldingItPutsItBack()
+    {
+        _desk.SetConsole(Plan(
+            Button(1, 1, 1, "Chorus", "Looks"),
+            Clock(2, 2, 1, ConsoleControl.Countdown, "Looks") with { Seconds = 1200 },
+            Clock(3, 5, 1, ConsoleControl.Since)));
+
+        // Started, then paused where it is: the time stands still; a click lets it go on from there.
+        Assert.True(_desk.PressConsoleClock(2));
+        _time.Pass(4);
+        Assert.True(_desk.PressConsoleClock(2));
+        _time.Pass(60);
+        Assert.Equal([new ConsoleClock(2, 4, true)], _desk.GetConsoleClocks());
+        Assert.True(_desk.PressConsoleClock(2));
+        _time.Pass(1);
+        Assert.Equal([new ConsoleClock(2, 5, false)], _desk.GetConsoleClocks());
+
+        // A key of its group starts it from 0 again, also while it is paused.
+        Assert.True(_desk.PressConsoleClock(2));
+        Assert.True(_desk.StartConsoleClocks("Looks"));
+        _time.Pass(2);
+        Assert.Equal([new ConsoleClock(2, 2, false)], _desk.GetConsoleClocks());
+
+        // Held, it goes back to its start and stays there; one never started has nothing to put back.
+        Assert.True(_desk.ResetConsoleClock(2));
+        Assert.False(_desk.ResetConsoleClock(2));
+        Assert.False(_desk.ResetConsoleClock(3));
+        Assert.False(_desk.ResetConsoleClock(1));
+        _time.Pass(5);
+        Assert.Empty(_desk.GetConsoleClocks());
+    }
+
+    [Fact]
+    public void AClockWhoseClickOrHoldIsOffDoesNotTakeIt()
+    {
+        _desk.SetConsole(Plan(
+            Clock(2, 1, 1, ConsoleControl.Countdown, "Looks") with { Click = false },
+            Clock(3, 4, 1, ConsoleControl.Since) with { Hold = false }));
+
+        // Without its click, only a key of its group starts it, and a hold still puts it back.
+        Assert.False(_desk.PressConsoleClock(2));
+        Assert.True(_desk.StartConsoleClocks("Looks"));
+        Assert.True(_desk.ResetConsoleClock(2));
+
+        // Without its hold, a click starts and pauses it, and nothing puts it back.
+        Assert.True(_desk.PressConsoleClock(3));
+        Assert.False(_desk.ResetConsoleClock(3));
+        Assert.True(_desk.PressConsoleClock(3));
+        Assert.Equal([new ConsoleClock(3, 0, true)], _desk.GetConsoleClocks());
+    }
+
+    [Fact]
+    public void ButtonsOfTheBeatAreLitOneOfAGroupAtATime()
+    {
+        static ConsoleControl BeatButton(int id, int x, string group = "") => Button(id, x, 1, group: group) with { Mode = ConsoleControl.Beat };
+        _desk.SetConsole(Plan(
+            BeatButton(1, 1, "Strobes"),
+            BeatButton(2, 2, "Strobes"),
+            BeatButton(3, 3),
+            Button(4, 4, 1, group: "Strobes")));
+        Assert.Empty(_desk.GetConsoleBeats());
+
+        Assert.True(_desk.SetConsoleBeat(1, true));
+        Assert.True(_desk.SetConsoleBeat(3, true));
+        Assert.False(_desk.SetConsoleBeat(3, true));
+        Assert.False(_desk.SetConsoleBeat(4, true));   // no button of the beat
+        Assert.False(_desk.SetConsoleBeat(9, true));
+        Assert.Equal([1, 3], _desk.GetConsoleBeats());
+
+        // Lit, one puts out the other of its group; out is out.
+        Assert.True(_desk.SetConsoleBeat(2, true));
+        Assert.Equal([2, 3], _desk.GetConsoleBeats());
+        Assert.True(_desk.SetConsoleBeat(3, false));
+        Assert.False(_desk.SetConsoleBeat(3, false));
+
+        // One that is gone, or no more of the beat, goes out; a project new or opened has none lit.
+        _desk.SetConsole(Plan(BeatButton(1, 1, "Strobes"), Button(2, 2, 1, group: "Strobes")));
+        Assert.Empty(_desk.GetConsoleBeats());
+        Assert.True(_desk.SetConsoleBeat(1, true));
+        _desk.StartNewProject();
+        Assert.Empty(_desk.GetConsoleBeats());
     }
 
     [Fact]
@@ -350,6 +434,91 @@ public sealed class ConsolePlanTests
             , "console": { "pages": [ { "controls": [ { "id": 3, "kind": "clock", "x": 2, "y": 2, "width": 3 } ] } ] } }
             """).Console!.Pages[0].Controls[0];
         Assert.Equal(new ConsoleControl(3, ConsoleControl.ClockKind, 2, 2, 3, 1).Checked("a clock"), clock, new SameControl());
+    }
+
+    [Fact]
+    public void SoundToLightIsAControlThatDrivesNothingAndItsProjectSaysVersion13()
+    {
+        ConsoleControl music = new ConsoleControl(9, " MUSIC ", 1, 1, 3, 2).Checked("a control");
+        Assert.Equal(ConsoleControl.MusicKind, music.Kind);
+
+        DeskException refusal = Assert.Throws<DeskException>(
+            () => (new ConsoleControl(9, ConsoleControl.MusicKind, 1, 1, 3, 2) { Targets = [new ConsoleTarget("memory", 1)] }).Checked("the sound to light"));
+        Assert.Contains("drives nothing", refusal.Message, StringComparison.Ordinal);
+
+        // An older program cannot read the kind: a project with one says version 13; without, as before.
+        ProjectContent project = _desk.GetProject().Content with { Console = Plan(music).Checked() };
+        Assert.Contains("\"version\": 13", ProjectFormat.WriteText(project), StringComparison.Ordinal);
+        Assert.Equal(ConsoleControl.MusicKind, ProjectFormat.ReadText(ProjectFormat.WriteText(project)).Console!.Pages[0].Controls[0].Kind);
+        Assert.Contains("\"version\": 12", ProjectFormat.WriteText(project with { Console = Plan(Button(1, 1, 1)).Checked() }), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASoundToLightHasItsInputAndItsTempoAndAButtonOfTheBeatFollowsOne()
+    {
+        ConsoleControl music = new ConsoleControl(9, ConsoleControl.MusicKind, 1, 1, 3, 2) { Input = "  Line In (USB Audio)  ", Tempo = false }.Checked("a control");
+        Assert.Equal(("Line In (USB Audio)", false), (music.Input, music.Tempo));
+
+        ConsoleControl beat = Button(10, 5, 1) with { Mode = " BEAT ", Every = 4, Music = 9 };
+        ConsoleControl strobe = Button(11, 6, 1) with { Mode = ConsoleControl.Beat };
+        ConsolePlan plan = Plan(music, beat, strobe).Checked();
+        Assert.Equal(ConsoleControl.Beat, plan.Pages[0].Controls[1].Mode);
+        Assert.Same(plan.Pages[0].Controls[0], plan.SoundToLightOf(plan.Pages[0].Controls[1]));
+        Assert.Same(plan.Pages[0].Controls[0], plan.SoundToLightOf(plan.Pages[0].Controls[2]));   // 0: the first of the console
+        Assert.Null(Plan(strobe).Checked().SoundToLightOf(strobe));
+
+        Assert.Contains("every beat, every 2nd or every 4th", Assert.Throws<DeskException>(() => (beat with { Every = 3 }).Checked("a button")).Message, StringComparison.Ordinal);
+        Assert.Contains("0 or more", Assert.Throws<DeskException>(() => (beat with { Music = -1 }).Checked("a button")).Message, StringComparison.Ordinal);
+        Assert.Contains("cannot show a page", Assert.Throws<DeskException>(() => (beat with { Targets = [new ConsoleTarget(ConsoleTarget.PageKind, 2)] }).Checked("the button")).Message, StringComparison.Ordinal);
+        Assert.Contains("it can have 128", Assert.Throws<DeskException>(() => (music with { Input = new string('x', 129) }).Checked("the sound to light")).Message, StringComparison.Ordinal);
+
+        // An output, what the PC plays on it: its name after the mark, which the 128 characters do not count.
+        string output = SoundSource.OutputMark + new string('x', 128);
+        Assert.Equal(output, (music with { Input = output }).Checked("the sound to light").Input);
+        Assert.Contains("it can have 128", Assert.Throws<DeskException>(() => (music with { Input = output + "x" }).Checked("the sound to light")).Message, StringComparison.Ordinal);
+        Assert.Equal(new SoundSource(true, ""), SoundSource.Of((music with { Input = "output:" }).Checked("the sound to light").Input));
+
+        // In the file: only what is not as at first, and back as it was.
+        ProjectContent project = _desk.GetProject().Content with { Console = plan };
+        string text = ProjectFormat.WriteText(project);
+        Assert.Contains("\"input\": \"Line In (USB Audio)\"", text, StringComparison.Ordinal);
+        Assert.Contains("\"tempo\": false", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"bars\"", text, StringComparison.Ordinal);   // 3, as at first
+        Assert.Contains("\"every\": 4", text, StringComparison.Ordinal);
+        Assert.Contains("\"music\": 9", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"click\"", text, StringComparison.Ordinal);
+        ConsolePlan read = ProjectFormat.ReadText(text).Console!;
+        Assert.Equal(plan.Pages[0].Controls, read.Pages[0].Controls, new SameControl());
+    }
+
+    [Fact]
+    public void ASoundToLightShows3816Or32BarsAndItsFileSaysSoWhenNot3()
+    {
+        ConsoleControl music = new ConsoleControl(9, ConsoleControl.MusicKind, 1, 1, 3, 2) { Bars = 16 }.Checked("a control");
+        Assert.Equal(16, music.Bars);
+        Assert.Contains("3, 8, 16 or 32 bars", Assert.Throws<DeskException>(() => (music with { Bars = 12 }).Checked("the sound to light")).Message, StringComparison.Ordinal);
+
+        ProjectContent project = _desk.GetProject().Content with { Console = Plan(music).Checked() };
+        string text = ProjectFormat.WriteText(project);
+        Assert.Contains("\"bars\": 16", text, StringComparison.Ordinal);
+        Assert.Equal(16, ProjectFormat.ReadText(text).Console!.Pages[0].Controls[0].Bars);
+    }
+
+    [Fact]
+    public void AClockWithoutItsClickOrHoldSaysVersion13()
+    {
+        ConsoleControl clock = Clock(2, 1, 1, ConsoleControl.Countdown) with { Seconds = 600, Click = false, Hold = false };
+        ProjectContent project = _desk.GetProject().Content with { Console = Plan(clock).Checked() };
+        string text = ProjectFormat.WriteText(project);
+        Assert.Contains("\"version\": 13", text, StringComparison.Ordinal);
+        Assert.Contains("\"click\": false", text, StringComparison.Ordinal);
+        Assert.Contains("\"hold\": false", text, StringComparison.Ordinal);
+        ConsoleControl read = ProjectFormat.ReadText(text).Console!.Pages[0].Controls[0];
+        Assert.Equal((false, false), (read.Click, read.Hold));
+
+        // With them, and as the time of day, a clock stays in version 12.
+        Assert.Contains("\"version\": 12", ProjectFormat.WriteText(project with { Console = Plan(clock with { Click = true, Hold = true }).Checked() }), StringComparison.Ordinal);
+        Assert.Contains("\"version\": 12", ProjectFormat.WriteText(project with { Console = Plan(clock with { Show = ConsoleControl.Time }).Checked() }), StringComparison.Ordinal);
     }
 
     // A control as text, what it drives included: records with lists compare their lists by reference.

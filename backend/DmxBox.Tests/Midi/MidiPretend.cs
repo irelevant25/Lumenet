@@ -210,6 +210,14 @@ internal sealed class PretendMidiPages : IMidiPagesOut
             Roles.Add((connection, role));
     }
 
+    public List<(string Connection, int Control, bool Down)> Beats { get; } = [];
+
+    public void Beat(string connection, int control, bool down)
+    {
+        lock (_lock)
+            Beats.Add((connection, control, down));
+    }
+
     void IMidiPagesOut.Lines(IReadOnlyList<string> watchers, MidiMonitorLine[] lines)
     {
         lock (_lock)

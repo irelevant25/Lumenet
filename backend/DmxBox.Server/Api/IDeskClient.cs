@@ -140,9 +140,21 @@ public interface IDeskClient
     /// <param name="plan">The console as the desk keeps it now.</param>
     Task ConsoleChanged(ConsolePlan plan);
 
-    /// <summary>A clock of the console was started, on some UI or by a key of its group.</summary>
-    /// <param name="clocks">The clocks that run now, each with how long ago it started.</param>
+    /// <summary>A clock of the console was started, paused, let go on or put back, on some UI or by a key of its group.</summary>
+    /// <param name="clocks">The clocks that were started, each with how long it has run and whether it is paused.</param>
     Task ConsoleClocksChanged(ConsoleClock[] clocks);
+
+    /// <summary>A button of the beat was lit or put out, on some UI.</summary>
+    /// <param name="lit">The buttons of the beat that are lit now, by their numbers.</param>
+    Task ConsoleBeatsChanged(int[] lit);
+
+    /// <summary>
+    /// A beat of a Sound to light: the page that presses the keys flashes what a lit button of the beat
+    /// drives (true), and lets it go again a moment later (false). Only that page gets it.
+    /// </summary>
+    /// <param name="control">The number of the button.</param>
+    /// <param name="down">True on the beat, false when the flash is over.</param>
+    Task ConsoleBeat(int control, bool down);
 
     /// <summary>A key was held for a solo, or let go, on some UI, see <see cref="SoloState"/>.</summary>
     /// <param name="solo">The keys held for a solo now.</param>
@@ -202,6 +214,13 @@ public interface IDeskClient
     /// <summary>Player mode went on or off, or the mixer was found or lost. Every page gets it.</summary>
     /// <param name="mixer">The mixer now.</param>
     Task MixerChanged(MixerView mixer);
+
+    /// <summary>
+    /// Sound to light went on or off, or a sound input heard something: up to 15 times a second while one is
+    /// open, and at each beat. Every page gets it.
+    /// </summary>
+    /// <param name="light">Sound to light now.</param>
+    Task SoundToLightChanged(SoundToLightView light);
 
     /// <summary>
     /// The MIDI changed: a device came or went, the setup changed, learning started or ended. Only

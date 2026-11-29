@@ -1,6 +1,7 @@
 import { computed, effect, inject, signal } from '@angular/core';
 import { DeskConnection, HubArgs, HubMethod } from '../desk-connection';
 import { DeskSettings } from '../desk-settings';
+import { NO_SOUND_TO_LIGHT, SoundToLightView } from '../../sounds/sound-to-light';
 import { DEFAULT_BPM } from '../tempo';
 import {
   AutosaveOptions,
@@ -171,6 +172,8 @@ export abstract class DeskStoreState {
   protected playlistAsked = 0;
   /** LISTEN ON: what goes out plays on the device to listen on as well. Every page hears of it. */
   readonly listen = signal<ListenView>(NO_LISTEN);
+  /** Sound to light: on or off, and what each open sound input hears. Every page hears of it. */
+  readonly soundToLight = signal<SoundToLightView>(NO_SOUND_TO_LIGHT);
   readonly master = signal(MAX_LEVEL);
   readonly blackout = signal(false);
   /**

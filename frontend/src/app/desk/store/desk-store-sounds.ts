@@ -12,6 +12,7 @@ import {
   SoundPlayback,
   tracksPlaylist,
 } from '../../sounds/sounds';
+import type { SoundInputChoice } from '../../sounds/sound-to-light';
 import { EFFECT_TOUCH_MS, SOUND_SEND_MS, withItem } from './desk-store-helpers';
 import { DeskStoreEffects } from './desk-store-effects';
 
@@ -35,6 +36,45 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
   /** Shows the page of sounds that starts at `first`, on the main view and the Sounds view. */
   showSoundPage(first: number): void {
     this.wantedSound.set(first);
+  }
+
+  /**
+   * Every input of sound to light on or off (the key Sound to light): any of them on, all go off; all
+   * off, all go on. Off, an input is still heard and its bars move, but its beats and its tempo play
+   * nothing.
+   */
+  toggleSoundToLight(): void {
+    const on = !this.soundToLight().inputs.some((input) => input.on);
+    this.soundToLight.update((now) => ({ inputs: now.inputs.map((input) => ({ ...input, on })) }));
+    this.connection
+      .invoke('SetSoundToLight', on)
+      .then((view) => {
+        if (view) this.soundToLight.set(view);
+      })
+      .catch((error: Error) => this.say(error.message));
+  }
+
+  /** The sound inputs of the PC, for the settings of a Sound to light; none when the desk program cannot say. */
+  async soundInputs(): Promise<readonly SoundInputChoice[]> {
+    try {
+      return (await this.connection.invoke('GetSoundInputs')) ?? [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** One input of sound to light on or off: a press on its Sound to light control ("" is the PC's default). */
+  toggleSoundInput(input: string): void {
+    const on = !(this.soundToLight().inputs.find((each) => each.input === input)?.on ?? true);
+    this.soundToLight.update((now) => ({
+      inputs: now.inputs.map((each) => (each.input === input ? { ...each, on } : each)),
+    }));
+    this.connection
+      .invoke('SetSoundInput', input, on)
+      .then((view) => {
+        if (view) this.soundToLight.set(view);
+      })
+      .catch((error: Error) => this.say(error.message));
   }
 
   /**

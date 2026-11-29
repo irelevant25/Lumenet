@@ -27,6 +27,9 @@ internal static partial class ProjectFormat
     {
         var defaults = new ConsoleControl(0, "", 1, 1, 1, 1);
         bool clock = control.Kind == ConsoleControl.ClockKind;
+        bool counting = clock && control.Show != ConsoleControl.Time;
+        bool beat = control is { Kind: ConsoleControl.ButtonKind, Mode: ConsoleControl.Beat };
+        bool music = control.Kind == ConsoleControl.MusicKind;
         bool lettered = clock || control.Kind == ConsoleControl.LabelKind;
         return new ProjectFileControl
         {
@@ -48,6 +51,13 @@ internal static partial class ProjectFormat
             Seconds = clock && control.Show == ConsoleControl.Countdown ? control.Seconds : null,
             Size = lettered ? control.Size : null,
             Units = clock && control.Units != ConsoleControl.AllUnits ? control.Units : null,
+            Click = counting && !control.Click ? false : null,
+            Hold = counting && !control.Hold ? false : null,
+            Every = beat && control.Every != defaults.Every ? control.Every : null,
+            Music = beat && control.Music != defaults.Music ? control.Music : null,
+            Input = music && control.Input.Length > 0 ? control.Input : null,
+            Tempo = music && !control.Tempo ? false : null,
+            Bars = music && control.Bars != defaults.Bars ? control.Bars : null,
         };
     }
 
@@ -106,6 +116,13 @@ internal static partial class ProjectFormat
                         Seconds = control.Seconds ?? defaults.Seconds,
                         Size = control.Size ?? defaults.Size,
                         Units = control.Units ?? defaults.Units,
+                        Click = control.Click ?? defaults.Click,
+                        Hold = control.Hold ?? defaults.Hold,
+                        Every = control.Every ?? defaults.Every,
+                        Music = control.Music ?? defaults.Music,
+                        Input = control.Input ?? defaults.Input,
+                        Tempo = control.Tempo ?? defaults.Tempo,
+                        Bars = control.Bars ?? defaults.Bars,
                     })]))];
             return new ConsolePlan(pages) { Groups = [.. (console.Groups ?? []).Select(group => group ?? "")] }.Checked();
         }
@@ -143,7 +160,7 @@ internal sealed class ProjectFileControl
     /// <summary>Its number, unique in the console.</summary>
     public int? Id { get; set; }
 
-    /// <summary>"button", "matrix", "slider", "knob", "pad", "clock" or "label".</summary>
+    /// <summary>"button", "matrix", "slider", "knob", "pad", "clock", "label" or "music" (Sound to light).</summary>
     public string? Kind { get; set; }
 
     /// <summary>Its leftmost square, from 1.</summary>
@@ -166,7 +183,7 @@ internal sealed class ProjectFileControl
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Color { get; set; }
 
-    /// <summary>A button: "flash" or "solo"; none for "toggle".</summary>
+    /// <summary>A button: "flash", "solo" or "beat"; none for "toggle".</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Mode { get; set; }
 
@@ -197,6 +214,37 @@ internal sealed class ProjectFileControl
     /// <summary>A clock: what it shows of the time, "hm" for hours and minutes; none for hours, minutes and seconds.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Units { get; set; }
+
+    /// <summary>A clock that counts: false when a click does not start and pause it; none for true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Click { get; set; }
+
+    /// <summary>A clock that counts: false when holding it does not put it back; none for true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Hold { get; set; }
+
+    /// <summary>A button of the beat: it flashes every 2nd or 4th beat; none for every beat.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Every { get; set; }
+
+    /// <summary>A button of the beat: the number of the Sound to light it follows; none for the first of the console.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Music { get; set; }
+
+    /// <summary>
+    /// A Sound to light: the sound input it hears, by its name on the PC; none for the PC's default. An
+    /// output, what the PC plays on it, as "output:" and its name; "output:" alone for the PC's default output.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Input { get; set; }
+
+    /// <summary>A Sound to light: false when its tempo does not set the rate's; none for true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Tempo { get; set; }
+
+    /// <summary>A Sound to light: how many bars it shows, 8, 16 or 32; none for 3 (the lows, the middles and the highs).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Bars { get; set; }
 }
 
 /// <summary>What a control drives, as it stands in a project file, see <see cref="ConsoleTarget"/>.</summary>

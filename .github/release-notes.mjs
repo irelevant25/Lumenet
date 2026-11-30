@@ -4,7 +4,8 @@
 //
 //   node .github/release-notes.mjs v0.1.26 > notes.md
 //
-// The first release lists the commits since this workflow came, not the whole history.
+// The first release lists the commits since this workflow came, not the whole history. A commit whose
+// text has the line "Release-Notes: none" (one that changes only a plan, say) is left out.
 
 import { execFileSync } from 'node:child_process';
 
@@ -26,10 +27,12 @@ const commits = git('log', '--format=%s%x1f%b%x1e', ...range)
   .split('\x1e')
   .map((entry) => entry.trim())
   .filter((entry) => entry !== '')
-  .map((entry) => {
-    const [title, text = ''] = entry.split('\x1f');
-    return { title: plain(withoutCiMark(title.trim())), paragraphs: paragraphsOf(text).map(plain) };
-  });
+  .map((entry) => entry.split('\x1f'))
+  .filter(([, text = '']) => !/^Release-Notes:\s*none\s*$/im.test(text))
+  .map(([title, text = '']) => ({
+    title: plain(withoutCiMark(title.trim())),
+    paragraphs: paragraphsOf(text).map(plain),
+  }));
 
 const lines = [];
 for (const commit of commits) {

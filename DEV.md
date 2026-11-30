@@ -1371,8 +1371,9 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
   built with `firmware\sim\build.cmd` (GitHub's Windows machines have Visual Studio's C compiler) and the tests of the
   desk program, then `publish.mjs`, then a release on the [Releases](../../releases) page with `Lumenet.exe` as its
   only file, named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
-  before (`.github/release-notes.mjs`; the first release, those since the workflow came). When a test fails,
-  there is no release. The build there writes the repository into the exe, for its updates (see Updates).
+  before (`.github/release-notes.mjs`; the first release, those since the workflow came). A commit whose text
+  has the line `Release-Notes: none` is left out of them (the commits of `ESHOP-PLAN.md`, the plan of the
+  website and its shop). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
 
 ### Lumenet for Linux
 

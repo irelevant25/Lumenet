@@ -6,6 +6,7 @@ import { heldItem, itemBlinks, itemWaits } from '../../desk/function-mode';
 import { LampLevel } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
+import { MeasuredWidth } from '../../shared/measured-width';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
@@ -18,7 +19,7 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * key of an empty number does, and the row has as many faders as the window has room for.
  */
 @Component({
-  imports: [DragScroll, FaderStrip, LampButton, PressedInSight],
+  imports: [DragScroll, FaderStrip, LampButton, PressedInSight, MeasuredWidth],
   selector: 'lm-effect-section',
   // the same layout as the row of memories
   styleUrl: '../../main/memory-section/memory-section.css',

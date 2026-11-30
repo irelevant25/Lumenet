@@ -12,15 +12,9 @@ internal sealed class DeskClock : BackgroundService
 {
     private static readonly TimeSpan Round = TimeSpan.FromMilliseconds(33);
 
-    // The UIs get the playback state on every third round: about 10 times a second. While an effect
-    // runs, on every round: the Stage view shows the effects from it, and 10 a second would scramble a
-    // fast chase there (a light of it on and off again between two of them).
-    private const int RoundsPerPlayback = 3;
-
     private readonly Desk _desk;
     private readonly IDeskClient _everyUi;
     private readonly ILogger<DeskClock> _log;
-    private int _round;
     private bool _wasMoving;
 
     // When the last round was gone through, on Environment.TickCount64: /api/alive asks whether time passes.
@@ -60,9 +54,11 @@ internal sealed class DeskClock : BackgroundService
                     : _everyUi.ChannelChanged(moved.Number, moved.Level));
         }
 
+        // On every round while something moves, about 30 times a second: the faders that sequences move
+        // go as smoothly on the pages as those the stack moves (on every third round they went in steps of
+        // a tenth of a second), and the Stage view shows a fast chase or effect as it runs.
         bool moving = _desk.Animating;
-        bool itsTurn = ++_round % (_desk.PlaysEffects ? 1 : RoundsPerPlayback) == 0;
-        if ((moving && itsTurn) || (_wasMoving && !moving))
+        if (moving || _wasMoving)
             await _everyUi.PlaybackChanged(_desk.GetPlayback());
 
         _wasMoving = moving;

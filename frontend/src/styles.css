@@ -205,12 +205,14 @@ html.phone {
    strip as wide as the window's, or narrower where a line holds more faders than the window is
    made for (a channel size chosen in Settings, a zoomed page), down to 28 pixels. Only a line that
    does not fit even then scrolls sideways, at that width: until then the faders get narrower
-   instead. 100cqw is the width of the rows, less a pixel, so that rounding never makes them scroll.
-   The sizes that follow from the strip go again from this one. */
+   instead. --rows-w is the width of the rows (lmMeasuredWidth, shared/measured-width.ts), less a pixel,
+   so that rounding never makes them scroll; the containment keeps that width from following the
+   strips. Not a size container (100cqw): see measured-width.ts. The sizes that follow from the strip go again
+   from this one. */
 .rows.big-scrollbar {
-  container-type: inline-size;
+  contain: inline-size layout style;
 
-  --fit-strip: calc((100cqw - 1px - (var(--line) - 1) * var(--strip-gap)) / var(--line));
+  --fit-strip: calc((var(--rows-w, 100vw) - 1px - (var(--line) - 1) * var(--strip-gap)) / var(--line));
   --strip: clamp(28px, var(--fit-strip), var(--window-strip));
   --key-w: min(var(--strip), max(32px, calc(var(--strip) * 0.82)));
   --key-h: calc(var(--key-w) * 0.86);

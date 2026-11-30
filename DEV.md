@@ -743,8 +743,11 @@ state as soon as a box answers.
     units are divided by it (`calc(100dvh / var(--zoom))`), the window classes "medium", "narrow", "mobile" and
     "phone" are worked out from the limits of `desk-types.ts` times the zoom (`DeskStore.followWindowSize`),
     two parts that go by their own width use container queries (the top bar, the live values of an
-    effect), and code that turns rectangles (window pixels) into lengths of the page divides by `pageZoom()`
-    (`desk/zoom.ts`). The pointer and the rectangles agree in every zoom, so faders and drags need nothing.
+    effect), the rows of faders and the console's grid get their width from a watcher of sizes instead
+    (`lmMeasuredWidth`, `shared/measured-width.ts`: `--rows-w`, `--room-w`; as size containers they made the
+    browser work out the style of every strip again, several times on every frame of a fader that moves),
+    and code that turns rectangles (window pixels) into lengths of the page divides by `pageZoom()`
+    (`shared/zoom.ts`). The pointer and the rectangles agree in every zoom, so faders and drags need nothing.
   * **Windows** are `<dialog>`s opened with `showModal`. Each has `lmDialog` (`desk/dialog-dismiss.ts`),
     which asks the component to close it (`dismiss`) on a press that begins and ends outside the window, and
     a ✕ of the class `dialog-close` (styles.css) at its top right; Esc closes it as the browser does.
@@ -899,9 +902,8 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   `AddSequenceEffects` of that moment (a memory held with SOLO DOWN gives nothing). The effect runs while
   either plays it (`EffectRun.Plays`): its key on the pages is lit, and `EffectPlayback.Played` says how much
   the sequences give. The key and the `toggle` of `SetEffectControl` still work the fader alone.
-* **The pages** get the playback of each effect in `Playback.Effects` (about 30 times a second while one
-  runs: `DeskClock` then sends the playback every round instead of every third, `Desk.PlaysEffects`),
-  and in `Playback.EffectLevels` the channels the effects change, at what the effects make of them before
+* **The pages** get the playback of each effect in `Playback.Effects` (on every round of `DeskClock` while
+  something moves, about 30 times a second), and in `Playback.EffectLevels` the channels the effects change, at what the effects make of them before
   solo, the limits, the master and Black out. The page lays these over the faders it shows; the Stage view
   takes them for the lights. `PreviewEffect` gives one cycle in 48 frames (where the heads point, the level
   and color of every light or cell) for the preview of the Effects view, which shows it at no more than 2.5
@@ -988,7 +990,7 @@ its own without a device, so that playing, ending and the positions work the sam
 * **The wave:** `GET /api/sounds/{hash}/wave` reads the whole file once (`SoundWave.cs`, on a thread of
   the pool) and gives the loudest sample and the mean loudness of each of 1000 parts, 0 to 255, as Base64;
   the store keeps it while the desk program runs. The page (`sound-wave`) draws it on a canvas and moves the
-  line on at the sound's speed between the positions the desk program sends about 10 times a second; the
+  line on at the sound's speed between the positions the desk program sends about 30 times a second; the
   pointer over it shows the time of the file there (`hover`), and while the sound is paused (`paused` in
   its playback) the line stands.
 * **Steps of sounds** (`Step.SoundTarget`, "sound"): in the stack they move the sound's fader like an effect
@@ -1264,7 +1266,7 @@ A timecode from outside runs cues of the stack (`backend/DmxBox.Server/Timecode`
   Learn (`LearnMoment` takes the timecode before a sound) work as for a sound. `Desk.SetTimecode(time, rate)`
   takes each time (`Desk.Timecode.cs`); `RunningTimecode` is the last one while it is younger than
   `TimecodeLasts` (1 s), and `Playback.Timecode` ("01:02:03:04 (25)", left out when none) shows it on the
-  pages with the playback, about ten times a second.
+  pages with the playback, about 30 times a second.
 * **`TimecodeInput.cs`** (a hosted service): the source in `timecode.json` beside `midi.json`
   (`TimecodeSetupFile`: off, midi or artnet; off at first). MIDI: `MidiControl` forwards the quarter frames
   (F1) and the full frames (SysEx F0 7F dev 01 01 hr mn sc fr F7) of the devices it uses, before its lock;
@@ -1501,7 +1503,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (385 tests of the page; the window of a show that stopped (Continue, Start clean,
+`npm test -- --watch=false` (386 tests of the page; the width a watcher of sizes tells an element; the window of a show that stopped (Continue, Start clean,
 a problem, Esc), the Start part of Settings, the Go keys and the double click on the wheel, the window of a
 desk program that does not respond with the guard's countdown and keys, and the offline window of a restart; the memories, effects and sounds shown, None, 1, 2 or 4
 rows of each kind of faders and the pages they turn, ↺ of the Main view in Settings, the Timecode part of the MIDI tab with the port the desk tells, Timecode in the cue's
@@ -1790,6 +1792,21 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Smooth faders again (2026-11-30):** the owner found the channel faders less smooth than in 0.1.54. On
+  a test copy in headless Edge (1920 x 1080, example 1, a channel fader dragged by the mouse 180 times,
+  `Performance.getMetrics`): since 0.1.57 every move cost about 50 ms of style, ten passes over every strip
+  (17 frames a second), as the rows of faders were size containers (836cecd, 100cqw); v0.1.54, built from
+  its commit beside it, 0.2 ms. With their width from a watcher of sizes (`lmMeasuredWidth`) it is 0.2 ms
+  again, about 13.5 ms a move in all (v0.1.54: 12), and the strips are as wide as before to the hundredth
+  of a pixel (Main, Effects and Sounds, six window sizes from 2560 x 1440 to a phone, zoom 1 and 1.25). The
+  console's grid had the same, smaller (4.7 ms of style a move): 0.2 ms now, the grid the same size in 12
+  cases. What a move still costs is layout (about 8.5 ms; v0.1.54 6.7): the level's number and the lit slot
+  of the fader that moves make the browser lay the page out from the top on every frame, as before: every
+  strip again (half the strips, half the time), which neither containment nor fixed rows of the grids changed.
+  Then the faders a sequence moves: the playback went out on every third round of the clock, so on Main they
+  went in steps of 85 to 112 ms (example 2, memory 8). On every round now, as while an effect runs: 30 a
+  second, steps of 23 to 49 ms, about 1.2 KB each (one universe). The page spends about 450 ms a second on it
+  while a sequence runs (10 a second: 180), nearly all of it that layout, as for the fades of the stack.
 * **The way back into a show (2026-11-30):** the owner's five: continue the show, no dark moment, the last
   project, Go to cue, a restart by itself with the countdown of a desk that does not respond. The backend's
   1108 tests and the page's 385 pass, with lint and the build of Lumenet.exe. On a test copy (port 5081, with

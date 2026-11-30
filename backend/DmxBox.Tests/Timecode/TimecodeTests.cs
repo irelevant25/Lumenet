@@ -125,7 +125,7 @@ public sealed class TimecodeTests : IDisposable
         TimecodeAt("00:00:10:00");
         Assert.Equal(b, Current);
         Assert.Equal("00:00:10:00 (25)", _desk.GetPlayback().Timecode);
-        Assert.True(_desk.Animating);   // the UIs hear of it about ten times a second
+        Assert.True(_desk.Animating);   // the UIs hear of it on every round of the clock
 
         // Past two times at once: straight to the second.
         TimecodeAt("00:00:31:00");

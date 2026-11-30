@@ -283,10 +283,7 @@ public sealed class PlaybackHubTests
         time.Pass(0.5);
         await clock.StepAsync();
         Assert.Contains("ChannelChanged 7 100", uis.Messages);
-
-        await clock.StepAsync();
-        await clock.StepAsync();                     // every third round carries the playback
-        Assert.Contains("PlaybackChanged fading", uis.Messages);
+        Assert.Contains("PlaybackChanged fading", uis.Messages);   // every round carries it while something moves
 
         uis.Messages.Clear();
         time.Pass(1);

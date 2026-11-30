@@ -55,18 +55,6 @@ internal sealed partial class Desk
     // Counts the starts of effects: the one started last counts most.
     private long _effectStarts;
 
-    /// <summary>True while an effect runs: then the UIs get the playback on every round of the clock.</summary>
-    public bool PlaysEffects
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return EffectsRun();
-            }
-        }
-    }
-
     /// <summary>The bindings of the effect keys of the independents on a new desk: key 1 on effect 1, and so on.</summary>
     public static int[] DefaultEffectIndependents()
     {

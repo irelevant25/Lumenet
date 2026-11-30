@@ -51,7 +51,7 @@ h2 {
 
 .content {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
 }
@@ -134,26 +134,16 @@ h2 {
   opacity: 0.45;
 }
 
-.explain,
-.hint {
-  margin: 0;
-  color: var(--legend-dim);
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.explain {
-  max-width: 72ch;
-}
-
 .hint {
   align-self: start;
   max-width: 60ch;
+  margin: 0;
   padding: 12px 14px;
   border: 1px dashed var(--edge);
   border-radius: 4px;
   color: var(--legend);
   font-size: 14px;
+  line-height: 1.35;
 }
 
 /* The table scrolls when it has more steps than the window has room for. The box is the

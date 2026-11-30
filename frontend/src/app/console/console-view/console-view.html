@@ -60,7 +60,7 @@
 </header>
 
 <div class="body">
-  <div #room class="room" [style.--room-h]="roomHeight() === null ? null : roomHeight() + 'px'">
+  <div #room class="room" lmMeasuredWidth="--room-w" [style.--room-h]="roomHeight() === null ? null : roomHeight() + 'px'">
     @if (page()) {
       <div
         #grid

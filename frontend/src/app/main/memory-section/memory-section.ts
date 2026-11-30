@@ -5,6 +5,7 @@ import { heldMemory, memoryBlinks } from '../../desk/function-mode';
 import { LampLevel, memoryLamp, memoryPageLamp } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
+import { MeasuredWidth } from '../../shared/measured-width';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
@@ -16,7 +17,7 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * record key wants.
  */
 @Component({
-  imports: [DragScroll, FaderStrip, LampButton, PressedInSight],
+  imports: [DragScroll, FaderStrip, LampButton, PressedInSight, MeasuredWidth],
   selector: 'lm-memory-section',
   styleUrl: './memory-section.css',
   templateUrl: './memory-section.html',

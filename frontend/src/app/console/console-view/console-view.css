@@ -70,17 +70,18 @@ h2 {
   grid-template-columns: minmax(0, 1fr) clamp(250px, 24%, 330px);
 }
 
-/* The room measures its width; its height is what the window has under it (--room-h, set by the view). */
+/* The room measures its width (--room-w, lmMeasuredWidth: shared/measured-width.ts, not a size container);
+   its height is what the window has under it (--room-h, set by the view). */
 .room {
   display: grid;
   place-content: start center;
   min-width: 0;
   min-height: 0;
-  container-type: inline-size;
+  contain: inline-size layout style;
 }
 
 .grid {
-  --grid-w: min(100cqw, var(--room-h, 100cqw) * 1.6);
+  --grid-w: min(var(--room-w, 100vw), var(--room-h, var(--room-w, 100vw)) * 1.6);
   --square: calc(var(--grid-w) / 16);
   position: relative;
   display: grid;
@@ -209,5 +210,5 @@ h2 {
 }
 
 :host(.phone) .grid {
-  --grid-w: max(100cqw, 16 * 46px);
+  --grid-w: max(var(--room-w, 100vw), 16 * 46px);
 }

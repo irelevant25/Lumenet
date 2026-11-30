@@ -11,6 +11,7 @@ import {
 import { DeskStore } from '../../desk/desk-store';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
+import { MeasuredWidth } from '../../shared/measured-width';
 import { ConsoleButton } from '../console-button/console-button';
 import { ConsoleClock } from '../console-clock/console-clock';
 import { ConsoleMusic } from '../console-music/console-music';
@@ -85,6 +86,7 @@ interface Drag {
     ControlPanel,
     GroupsDialog,
     LampButton,
+    MeasuredWidth,
     NewGroupDialog,
     PagePanel,
   ],

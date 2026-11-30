@@ -5,6 +5,7 @@ import { channelKeysArmed } from '../../desk/function-mode';
 import { LampLevel, channelLamp, channelPageLamp } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
+import { MeasuredWidth } from '../../shared/measured-width';
 import { channelLabel, channelNumber, universeStart } from '../../desk/universes';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
@@ -18,7 +19,7 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * window. The key under a fader puts it to full, and back to zero.
  */
 @Component({
-  imports: [DragScroll, FaderStrip, LampButton, PressedInSight],
+  imports: [DragScroll, FaderStrip, LampButton, PressedInSight, MeasuredWidth],
   selector: 'lm-channel-section',
   styleUrl: './channel-section.css',
   templateUrl: './channel-section.html',

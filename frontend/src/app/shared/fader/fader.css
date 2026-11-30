@@ -138,12 +138,18 @@
   touch-action: none; /* a finger on the cap moves the fader, not the page */
 }
 
-/* For a finger the cap can be taken a little beside it as well. */
+/* For a finger the cap can be taken a little beside it as well, but standing not past the fader's
+   sides: there it only reached over the next fader, and at the end of a row of faders on a phone it
+   made the row scroll sideways by a pixel. A fader with words beside its marks keeps all of them. */
 @media (pointer: coarse) {
   .cap::before {
     content: '';
     position: absolute;
     inset: -4px -6px;
+  }
+
+  :host(:not(.horizontal):not(.words)) {
+    overflow-x: clip;
   }
 }
 

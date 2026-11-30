@@ -455,6 +455,17 @@ public sealed class LanTests
             Assert.Contains("<title>desk</title>", await http.GetStringAsync("/"));
             Assert.Contains("<title>desk</title>", await http.GetStringAsync("/stack"));   // an address of the UI, no file
             Assert.Equal("console.log('desk')", await http.GetStringAsync("/main-ABC.js"));
+
+            // The page is asked anew every time, so that a browser never keeps an old UI after an update;
+            // the files with a name of their build may be kept.
+            foreach (string page in new[] { "/", "/index.html", "/stack" })
+            {
+                using HttpResponseMessage answer = await http.GetAsync(page);
+                Assert.True(answer.Headers.CacheControl?.NoCache, page);
+            }
+
+            using HttpResponseMessage script = await http.GetAsync("/main-ABC.js");
+            Assert.Null(script.Headers.CacheControl);
         }
         finally
         {

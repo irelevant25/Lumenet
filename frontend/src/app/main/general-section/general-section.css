@@ -81,13 +81,20 @@ lm-fader.off {
   color: #fff;
 }
 
-/* ---- mobile: two lines. Clear, Solo, Rate and Tempo; under them the fader over the width that
-   is left, and the tempo after it. */
+/* ---- mobile: two lines. Clear, Solo, Rate and Tempo; under them the title as the fader's caption,
+   as the master and the sound have theirs, the fader over the width that is left, and the tempo. */
 :host-context(.mobile) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px var(--strip-gap);
+  gap: 4px var(--strip-gap); /* twice between the lines: the empty one below has a gap on each side */
+}
+
+/* an empty line between the keys and the rest, which so begin the second line */
+:host-context(.mobile)::before {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
 }
 
 :host-context(.mobile) > [lmLamp] {
@@ -96,13 +103,15 @@ lm-fader.off {
 }
 
 :host-context(.mobile) h2 {
-  display: none; /* the keys say what this is */
+  order: 2;
+  margin: 0 6px 0 0;
+  font-size: 13px;
 }
 
-/* so wide that it begins the second line, with the tempo beside it */
 :host-context(.mobile) lm-fader {
-  flex: 1 0 calc(100% - 8ch - 10px);
-  order: 1;
+  flex: 1 1 0;
+  order: 3;
+  min-width: 0;
   width: auto;
   height: var(--key-h);
 }
@@ -127,7 +136,7 @@ lm-fader.off {
   flex-direction: row-reverse; /* one line: the number, then BPM */
   justify-content: flex-start;
   gap: 0.3em;
-  order: 2;
+  order: 4;
   min-width: 7ch;
   margin: 0 0 0 6px;
   text-align: right;

@@ -63,7 +63,7 @@
 </div>
 
 <!-- The views of the desk in the order Settings gives them, but those it leaves out. The one that is shown is lit. -->
-<nav class="views" aria-label="Views">
+<nav class="views" aria-label="Views" [class.many]="links().length > 10">
   @for (view of links(); track view.name) {
     <a
       routerLinkActive="shown"

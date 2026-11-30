@@ -5,25 +5,28 @@
    the sound section, and the independents at the right edge, unless Settings shows none of their
    keys. */
 :host {
+  --rows: minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr));
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr));
+  grid-template-rows: var(--rows);
   gap: var(--gap);
   min-width: 0;
   min-height: 0;
 }
 
 /* the row of effect faders under the memories, and the row of sound faders under them: each as high
-   as one row of memories */
+   as one row of memories. They set only the rows, so that the one column of the mobile layout below
+   takes the place of all of them alike. */
 :host(.with-effects),
 :host(.with-sounds) {
-  grid-template-rows:
+  --rows:
     minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr))
     minmax(0, 1fr);
 }
 
 :host(.with-effects.with-sounds) {
-  grid-template-rows:
+  --rows:
     minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr))
     minmax(0, 1fr) minmax(0, 1fr);
 }

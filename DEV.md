@@ -556,7 +556,10 @@ state as soon as a box answers.
   looks for the boxes on the PC's network adapters (`Box:Discover`, at first true), the projects folder
   (`Projects:Folder`), the folder of the examples (`Projects:Examples`, at first `examples` beside the
   program), the built page it hands out (`Ui:Folder`), the file with the LAN password (`Lan:PasswordFile`)
-  and the autosave file (`Autosave:File`; the autosave's own settings go beside it).
+  and the autosave file (`Autosave:File`; the autosave's own settings go beside it). The page's
+  `index.html` goes out with `Cache-Control: no-cache` (asked anew every time, a short answer with its ETag):
+  without it a browser could keep an old one for days after an update and load the old page's files, which
+  have other names; those files may be kept.
 * **The contract of the hub** (`frontend/src/app/desk/hub-contract.ts`) is written by the desk program's
   tests (`DmxBox.Tests/Api/TypeScriptContract.cs`): every method of the hub with its parameters and its
   answer, every message of `IDeskClient`, and every type that goes over the wire, in TypeScript, as the
@@ -1646,6 +1649,29 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The page on phones (2026-11-30):** the owner's list. The rows of faders (`.rows.big-scrollbar` in
+  styles.css: Main's four, the Effects and the Sounds views) are containers and fit their strips to their own
+  width, `clamp(28px, fit, window's strip)` with `--line` the faders actually in a line: before, a channel
+  size of 64 on a phone sized them for 8 in a line, so they shrank with the window while the row of 32
+  scrolled anyway. Main's rows template is a variable, so the mobile layout's one column wins over the
+  template of both extra rows (with effects and sounds on, Master, General and Sound had landed in
+  stretched rows). General's title stands before its fader on a phone; the stack keys stay in one line;
+  the Stage and Fixtures headers give their text its line; Edit of the Notes keeps its size; the Memories and
+  Sequences views have a page of 8 on a phone (`viewMemoriesPerPage`; effects and sounds keep 16,
+  `viewStripsPerPage`); eleven links of the top bar take two rows of six below 515 pixels of bar. Checked on a
+  test copy in Edge and Chrome from 320 to 1920 pixels, at pixel ratios of 1 to 3, the default layout
+  unchanged (the same strip widths), with a channel size of 64 the strips at 28 pixels on a phone and fitting
+  without a scrollbar from 1150 pixels; the backend's 1062 tests and the page's 370 pass. The owner's Chrome
+  (the phone of DevTools, 378 pixels at a pixel ratio of 2) then still showed a scrollbar of one pixel under
+  each row (338 wide, 339 inside) with no element past the edge. The device mode of DevTools emulates touch,
+  so `(pointer: coarse)` holds there, and the finger area of a fader's cap (fader.css: a pseudo-element, about
+  5 pixels beside the cap, which a search of elements does not find) reached past the last fader of a line, a
+  strip of 38.6 pixels for a cap of 30. Standing faders now clip it at their sides (`overflow-x: clip` under
+  `(pointer: coarse)`, not on a fader with words beside its marks): a touch 4 pixels beside the cap still
+  takes it, one past the fader's side no longer. Checked again with touch emulated
+  (`Emulation.setTouchEmulationEnabled`; a phone's size and `mobile` alone leave the pointer fine) on every
+  view with faders from 320 to 1024 pixels: no row scrolls (the Console's room scrolls by design). The strips
+  keep 2 pixels to spare on html.mobile and 1 in the rows, against rounding.
 * **Import of workspaces of QLC+ (2026-11-30):** at the owner's word (no export, of any format). The format
   comes from QLC+'s own source (engine and virtual console, read for this) and from 10 public workspaces, QLC+
   4.0.2 to 5.2.2: QLC+'s own Sample.qxw and nine of users on GitHub (a club with RGB matrices and collections,

@@ -58,8 +58,15 @@ h2 {
 }
 
 .tools {
+  flex: 1 1 auto;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+}
+
+/* Edit keeps the size of every key: the tool keys beside it wrap instead of squeezing it */
+.bar > [lmLamp] {
+  flex: none;
 }
 
 .size {

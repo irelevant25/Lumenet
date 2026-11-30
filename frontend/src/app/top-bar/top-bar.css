@@ -309,6 +309,16 @@ h1 {
   }
 }
 
+/* Eleven links (Notes shown too) need about 510 pixels: a bar between 450 and 515 pixels has them in two
+   rows of six, so that the last one is not pushed out of the line. */
+@container (min-width: 450.01px) and (max-width: 515px) {
+  :host-context(.phone) .views.many {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 6px;
+  }
+}
+
 :host-context(.phone) .file {
   flex: 1;
   text-align: left;

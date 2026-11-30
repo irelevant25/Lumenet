@@ -31,6 +31,7 @@ import {
   StackState,
   StackStep,
   StagePlan,
+  STRIPS_PER_LINE_PHONE,
   STRIPS_PER_ROW_MEDIUM,
   STRIPS_PER_ROW_WIDE,
   TimedStep,
@@ -473,8 +474,15 @@ export abstract class DeskStoreState {
   /** A page of channels on the main view is its rows of channel faders (two at first), a page of memories its rows of memory faders (one). */
   readonly channelsPerPage = computed(() => this.settings.channelRows() * this.stripsPerRow());
   readonly memoriesPerPage = computed(() => this.settings.memoryRows() * this.stripsPerRow());
-  /** A page of memories on the Memories and Sequences views: one row, as the window has it, whatever Settings says for the main view. */
-  readonly viewMemoriesPerPage = computed(() => this.windowStripsPerRow());
+  /**
+   * A page of memories on the Memories and Sequences views: one row, as the window has it, whatever
+   * Settings says for the main view; on a phone one line of 8, over the 8 columns of their tables.
+   */
+  readonly viewMemoriesPerPage = computed(() =>
+    this.phone() ? STRIPS_PER_LINE_PHONE : this.windowStripsPerRow(),
+  );
+  /** A page of effects on the Effects view, and of sounds on the Sounds view: one row, as the window has it (on a phone two lines of 8). */
+  readonly viewStripsPerPage = computed(() => this.windowStripsPerRow());
 
   /** A channel and a memory that must be on the pages shown. The pages follow the window size. */
   protected readonly wantedChannel = signal(1);
@@ -495,7 +503,7 @@ export abstract class DeskStoreState {
   protected readonly wantedEffect = signal(1);
   readonly firstEffect = computed(() => pageStart(this.wantedEffect(), this.stripsPerRow()));
   readonly viewFirstEffect = computed(() =>
-    pageStart(this.wantedEffect(), this.viewMemoriesPerPage()),
+    pageStart(this.wantedEffect(), this.viewStripsPerPage()),
   );
   /** The effect the editor of the Effects view works on. */
   readonly chosenEffect = signal(1);
@@ -503,7 +511,7 @@ export abstract class DeskStoreState {
   protected readonly wantedSound = signal(1);
   readonly firstSound = computed(() => pageStart(this.wantedSound(), this.stripsPerRow()));
   readonly viewFirstSound = computed(() =>
-    pageStart(this.wantedSound(), this.viewMemoriesPerPage()),
+    pageStart(this.wantedSound(), this.viewStripsPerPage()),
   );
   /** The sound the Sounds view works on. */
   readonly chosenSound = signal(1);

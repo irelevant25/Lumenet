@@ -104,10 +104,13 @@
   --line: var(--strips); /* faders side by side: fewer than a row only on a phone, where a row breaks in two */
   /* The faders side by side that the width of a strip is made for. The same as --line, but for
      a channel size chosen in Settings: then --line is the faders of that size in a row (the
-     page sets it on <html>), the strips keep the width they have here, and a row that is too
-     wide for the window scrolls sideways. */
+     main view sets it), the keys around keep the width they have here, and the rows of faders
+     make their strips narrower to hold the line (see .rows.big-scrollbar below). */
   --fit-line: var(--strips);
   --strip: clamp(28px, calc((100vw / var(--zoom) - 425px) / 34.46), 60px);
+  /* The strip of this window (of a medium one too, see html.medium), for the rows of faders, which
+     make theirs narrower when a line holds more faders than the window is made for (see below). */
+  --window-strip: var(--strip);
   /* The strip of a medium window (16 faders in a row, see html.medium): up to 60px, narrower only
      on a window under about 1470 pixels. Strips and keys that need not fit 32 faders in a row keep
      it on a wider window too ("roomy keys" below). */
@@ -173,11 +176,12 @@ html:not(.mobile) :is(lm-memories-view, lm-sequences-view) > .body > .content > 
 /* mobile: a small screen, or a window too narrow or too low for the whole desk. The sections
    stand under each other and the page scrolls. Nothing stands beside the faders any more, so a
    strip is the width of the desk (100cqw: the width without the scrollbar) less the paddings
-   and the gaps, divided by the faders in a line. */
+   and the gaps, and 2 pixels to spare, divided by the faders in a line: a line that filled its
+   box to the pixel could round to one pixel more than it, and get a scrollbar for it. */
 html.mobile {
   --strip: clamp(
     28px,
-    calc((100cqw - 2 * var(--gap) - 20px - (var(--fit-line) - 1) * var(--strip-gap)) / var(--fit-line)),
+    calc((100cqw - 2 * var(--gap) - 20px - 2px - (var(--fit-line) - 1) * var(--strip-gap)) / var(--fit-line)),
     60px
   );
   --key-w: min(var(--strip), 48px); /* as wide as a strip: a finger needs the room */
@@ -194,6 +198,32 @@ html.mobile body {
 html.phone {
   --line: 8;
   --fit-line: 8;
+}
+
+/* ---- the rows of faders: of the main view (the channels, the memories, the effects and the
+   sounds) and of the Effects and the Sounds views. Their faders fit the width of the rows: each
+   strip as wide as the window's, or narrower where a line holds more faders than the window is
+   made for (a channel size chosen in Settings, a zoomed page), down to 28 pixels. Only a line that
+   does not fit even then scrolls sideways, at that width: until then the faders get narrower
+   instead. 100cqw is the width of the rows, less a pixel, so that rounding never makes them scroll.
+   The sizes that follow from the strip go again from this one. */
+.rows.big-scrollbar {
+  container-type: inline-size;
+
+  --fit-strip: calc((100cqw - 1px - (var(--line) - 1) * var(--strip-gap)) / var(--line));
+  --strip: clamp(28px, var(--fit-strip), var(--window-strip));
+  --key-w: min(var(--strip), max(32px, calc(var(--strip) * 0.82)));
+  --key-h: calc(var(--key-w) * 0.86);
+  --key-number: max(11px, var(--key-w) * 0.36);
+  --key-word: max(10px, var(--key-w) * 0.3);
+  --key-range: clamp(12px, var(--key-w) * 0.36, 15px);
+  --readout: max(11px, var(--key-w) * 0.31);
+}
+
+/* mobile: up to 60 pixels, the keys as wide as the strip (a finger needs the room) */
+html.mobile .rows.big-scrollbar {
+  --strip: clamp(28px, var(--fit-strip), 60px);
+  --key-w: min(var(--strip), 48px);
 }
 
 html,

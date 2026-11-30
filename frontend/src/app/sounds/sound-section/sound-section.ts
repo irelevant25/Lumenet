@@ -32,7 +32,7 @@ export class SoundSection {
   readonly choosing = input(false);
 
   private readonly perPage = computed(() =>
-    this.choosing() ? this.store.viewMemoriesPerPage() : this.store.stripsPerRow(),
+    this.choosing() ? this.store.viewStripsPerPage() : this.store.stripsPerRow(),
   );
   /** The first sound of the page that is shown. */
   protected readonly first = computed(() =>

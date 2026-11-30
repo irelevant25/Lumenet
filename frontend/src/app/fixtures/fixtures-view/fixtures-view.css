@@ -16,6 +16,16 @@
   grid-template: none / minmax(0, 1fr);
 }
 
+/* the title and the text in the first line, New group under them when the line has no room for all */
+:host-context(.mobile) header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+:host-context(.mobile) .summary {
+  flex: 1 1 15em;
+}
+
 header {
   display: flex;
   grid-column: 1 / -1;

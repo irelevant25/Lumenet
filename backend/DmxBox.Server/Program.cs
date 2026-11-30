@@ -656,7 +656,18 @@ internal static class Program
         if (!files.GetFileInfo("index.html").Exists)
             return;
 
-        var options = new StaticFileOptions { FileProvider = files };
+        // The UI's one page is asked anew every time (no-cache: with its ETag that costs a short answer):
+        // a browser that kept an old one after an update would load the old UI, whose files have other
+        // names. Those files may be kept, as a new build gives them new names.
+        var options = new StaticFileOptions
+        {
+            FileProvider = files,
+            OnPrepareResponse = context =>
+            {
+                if (context.File.Name.Equals("index.html", StringComparison.OrdinalIgnoreCase))
+                    context.Context.Response.Headers.CacheControl = "no-cache";
+            },
+        };
         app.UseStaticFiles(options);
 
         // The UI has addresses of its own that are no files. They all get the UI's one page.

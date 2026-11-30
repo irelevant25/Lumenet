@@ -256,7 +256,8 @@ the top, one line each.
 * **The Memories view** shows what is stored. The memory keys along the top choose a memory, each with the
   two lines of its note under it, and the table under them shows the level that memory holds for each of
   the 512 channels of a universe (the channel's number small in the corner of its cell), with each channel's
-  note under its level, in rows of 32 (16 in a narrower window); in a project of several universes, U keys
+  note under its level, in rows of 32 (16 in a narrower window, 8 on a phone, with 8 memory keys on a
+  page); in a project of several universes, U keys
   beside the title choose the universe (half lit where the memory gives a channel a level). All cells have
   the same size: when channels have notes, every cell keeps room for two lines of one. The page keys at the
   right choose which memories the keys show. This view and the Sequences view go by the window only: what
@@ -1451,8 +1452,10 @@ at a time. A narrower window shows 16 in a row (32 channels and 16 memories) and
 Settings can fix another number, and the rows, for Main. The page keys stand in one column at the right, as big
 as every key; when they are too many for the height, the column scrolls: with the wheel, a finger, or the
 mouse held down on it and pulled (a press that does not move presses its key). The rows of faders fit the
-window and never scroll sideways (on a low window, where the independents take two columns, the faders get
-a little narrower), unless a channel size chosen in Settings makes them wider than it. What has no 32 faders
+window: where a line holds more faders than the window is made for (a channel size chosen in Settings, a
+zoomed page, a low window where the independents take two columns), its faders get narrower, down to 28
+pixels. Only a line that does not fit even then scrolls sideways, with a big scrollbar, and its faders stay
+at those 28 pixels: they never get narrower while there is a scrollbar anyway. What has no 32 faders
 to fit in a row keeps the size of a narrower window on a wider one too: the strips of the Fixtures view, and
 the memory keys at the top of the Memories and Sequences views (as big as their place in the line allows, a
 little room between them). The ranges on the page keys ("33-64") are at least 12 pixels high; a long one
@@ -1464,9 +1467,14 @@ In a window narrower than 1200 pixels or lower than 600 pixels (a phone, a table
 each other and the page scrolls. The page keys lie under the section titles, in as many lines as they need;
 on the Memories and Sequences views a line parts them from the memory keys under them. The stack keeps its
 five keys in a column beside its wheel, also on a phone, and the independents and Record lie down, their
-keys at the left under the title (Edit first). Narrower than 800 pixels (a phone), a row of 16 faders is
-shown as two lines of 8, and the top bar takes three lines (up to 470 pixels, its ten links stand in two
-rows of five). The numbering does not change: a page is still 32 channels or 16 memories. Narrower than 1366 pixels the top bar takes two lines, the links to the views under the rest.
+keys at the left under the title (Edit first). Master, General and Sound each lie in a line or two, the name
+of each before its fader. On the Stack and Stage views, Stack stays in one line with Back, GO, Pause and
+Next, which get narrower on a narrow phone; on the Stage view the title and its text take the first line
+and the keys the next. Narrower than 800 pixels (a phone), a row of 16 faders is shown as two lines of 8,
+and the top bar takes three lines (up to 470 pixels its ten links stand in two rows of five; eleven, with
+Notes shown, stand in two rows of six from there up to 550 pixels, and in three rows below). The numbering does not change on Main: a page is
+still 32 channels or 16 memories. The Memories and Sequences views show a page of 8 memories there, in one
+line over the 8 columns of their tables, with 16 page keys. Narrower than 1366 pixels the top bar takes two lines, the links to the views under the rest.
 The limits are in `frontend/src/app/desk/desk-types.ts`, and only there; the two rows of links are the top
 bar's own. They count the page's pixels: at a zoom of 120 % (Settings) a window of 1440 pixels has 1200.
 
@@ -1536,9 +1544,10 @@ it, and the arrow keys go from tab to tab. Every label stands beside its field.
 * **Rows of channel faders** and **rows of memory faders** (Main): 1 or 2 of each, at first 2 and 1. A
   channel size is spread over the rows of channels, and a row of memories is as long as a row of channels:
   with 8 in two rows, rows of 4, and 4 memories on a page, so 64 channel pages and 32 memory pages. The two
-  sections share the height in the proportion of their rows. The faders keep the width the window gives
-  them; when the rows are then wider than the window, they scroll sideways, the channels and the memories
-  each on their own, with a big scrollbar. The Memories and Sequences views keep the rows of the window.
+  sections share the height in the proportion of their rows. A line of more faders than the window is made
+  for gets narrower faders, down to 28 pixels; only rows that do not fit even then scroll sideways, the
+  channels and the memories each on their own, with a big scrollbar. The Memories and Sequences views keep
+  the rows of the window.
 * **Steps the stack wheel shows** (Main): 1, 3, 5, 7 or 9; at first 7. (A browser that kept its settings
   before 7 was the first keeps the 3 it had; choose 7 here once.)
 * **Row of effect faders** (Main): None (at first), or 1: a row under the memories, as high as a row of

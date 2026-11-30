@@ -700,6 +700,46 @@ describe('the desk page: the stack', () => {
     expect(connection.last('UpdateStackStep')?.[1]).toMatchObject({ value: 100, at: { sound: 4, seconds: 75.5 } });
   });
 
+  it('At gives a cue a time of the timecode from outside instead of a moment of a sound', async () => {
+    await show('/stack');
+    const key = (cue: string) =>
+      page.querySelector<HTMLButtonElement>(`lm-stack-view td.moment button[aria-label^="Cue ${cue} comes"]`)!;
+
+    // a project without sounds: the window opens on the timecode, which needs no sound
+    await press(key('2.0'));
+    const dialog = page.querySelector<HTMLDialogElement>('lm-cue-moment-dialog dialog')!;
+    const sound = dialog.querySelector<HTMLSelectElement>('#cue-moment-sound')!;
+    const time = dialog.querySelector<HTMLInputElement>('#cue-moment-time')!;
+    expect(sound.value).toBe('0');
+    expect(time.placeholder).toBe('01:00:00:12');
+    expect(dialog.querySelector('.where')?.textContent?.trim()).toBe('No timecode comes in.');
+
+    // the time that comes in: Now takes it; one typed wrong cannot be used
+    connection.emit('PlaybackChanged', { ...connection.playback, timecode: '00:10:00:05 (25)' });
+    await fixture.whenStable();
+    expect(dialog.querySelector('.where')?.textContent?.trim()).toBe('It is at 00:10:00:05.');
+    expect(page.querySelector('lm-stack-view .summary')?.textContent).toContain('Timecode 00:10:00:05 (25). The stack has');
+    await press(buttonIn('lm-cue-moment-dialog', 'Now: the time of the timecode'));
+    expect(time.value).toBe('00:10:00:05');
+    time.value = '00:10:00:45';
+    time.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(dialog.querySelector('.hint')?.textContent).toContain('like 01:00:00:12');
+    expect(buttonIn('lm-cue-moment-dialog', 'Use this moment').disabled).toBe(true);
+    time.value = '01:00:00:12';
+    time.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await press(buttonIn('lm-cue-moment-dialog', 'Use this moment'));
+    expect(connection.last('SetStackStepAt')).toEqual([12, { sound: 0, seconds: 3600.12 }]);
+
+    // the desk sends the stack with the time: the row shows it
+    connection.emit('StackChanged', {
+      steps: [connection.stack.steps[0], { ...connection.stack.steps[1], at: { sound: 0, seconds: 3600.12 } }],
+    });
+    await fixture.whenStable();
+    expect(key('2.0').textContent?.trim()).toBe('TC 01:00:00:12');
+  });
+
   it('Learn: while it is lit, each GO stores the moment of the sound that plays into the cue it goes to', async () => {
     await show('/stack');
     const learn = () => button('Learn: GO stores the moment of the sound that plays');

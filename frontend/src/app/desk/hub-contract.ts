@@ -125,6 +125,7 @@ export interface DeskHubMethods {
   SetStackStepMuted(id: number, muted: boolean): void;
   SetStage(plan: StagePlanSent): void;
   SetStagePicture(picture: string | null): void;
+  SetTimecode(source: string): MidiState;
   SetUniverses(universes: number): void;
   StackNext(): void;
   StackPause(): void;
@@ -667,6 +668,7 @@ export interface MidiState {
   readonly learning: string | null;
   readonly presets: MidiPresetView[];
   readonly osc: OscView;
+  readonly timecode: TimecodeView;
 }
 
 export interface MixerView {
@@ -725,6 +727,7 @@ export interface Playback {
   readonly effects: EffectPlayback[];
   readonly effectLevels?: EffectLevels | null;
   readonly sounds: SoundPlayback[];
+  readonly timecode?: string | null;
 }
 
 export interface ProjectEntry {
@@ -1055,6 +1058,13 @@ export interface StepSent {
   readonly disabled?: boolean;
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
+}
+
+export interface TimecodeView {
+  readonly source: 'off' | 'midi' | 'artnet';
+  readonly state: 'off' | 'listening' | 'failed';
+  readonly problem: string | null;
+  readonly port: number;
 }
 
 export interface UpdateInfo {

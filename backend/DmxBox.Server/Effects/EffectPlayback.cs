@@ -5,7 +5,7 @@ namespace DmxBox.Server.Effects;
 /// and spread. None of it is part of the project, like the positions of the faders.
 /// </summary>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-/// <param name="Number">The effect, 1 to 64.</param>
+/// <param name="Number">The effect, 1 to 512.</param>
 /// <param name="Running">True from its start until its fader is down at zero, and while a sequence plays it.</param>
 /// <param name="Level">Its fader, 0-255: how much of the effect there is.</param>
 /// <param name="Speed">Its live speed, in cycles a minute (BPM).</param>

@@ -22,7 +22,7 @@ public sealed record BoxStatus(bool Connected, string Host, string? Firmware)
 /// <param name="Connected">True while it answers.</param>
 /// <param name="Firmware">Its firmware version while it answers; null otherwise.</param>
 /// <param name="Outputs">How many outputs it has: as it said, or as the project plans them while it does not answer.</param>
-/// <param name="Universes">For each output, output 1 first: the universe it plays now, 1 to 8, or 0 for none.</param>
+/// <param name="Universes">For each output, output 1 first: the universe it plays now, 1 to 16, or 0 for none.</param>
 /// <param name="Kind">
 /// "automatic" while the project lists no boxes; "listed" for a box of the project's list;
 /// "new" for a box that answers but is not on the project's list, and so plays nothing.

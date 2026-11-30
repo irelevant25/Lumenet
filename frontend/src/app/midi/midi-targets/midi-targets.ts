@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { keyLabel, projectKeys } from '../../desk/desk-keys';
+import { isShown, keyLabel, projectKeys } from '../../desk/desk-keys';
 import { DeskMidi } from '../desk-midi';
 import { DeskStore } from '../../desk/desk-store';
 import { Keyboard } from '../../desk/keyboard';
@@ -99,7 +99,9 @@ export class MidiTargets {
     );
     const fader = (id: string) => Number(/^fader\.channel\.(\d+)$/.exec(id)?.[1] ?? 0);
     // a fader as targetLabel calls it: a channel with its universe, "Channel fader 113 (U2)"
-    const faders = FADER_TARGETS.filter((target) => fader(target.id) <= channels).map(
+    const faders = FADER_TARGETS.filter(
+      (target) => fader(target.id) <= channels && isShown(target.id, this.store),
+    ).map(
       (target): Target => ({ id: target.id, group: target.group, label: targetLabel(target.id) }),
     );
     const consoleFaders = consoleFaderTargets(this.store.consolePlan(), this.store.stage());

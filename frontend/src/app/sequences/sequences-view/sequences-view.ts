@@ -14,9 +14,8 @@ import { LampLevel } from '../../desk/lamps';
 import { storedMemoryPages } from '../../memories/memory-pages';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
-import { MAX_EFFECTS } from '../../effects/effects';
 import { SPEED_KEY_STEP, SPEED_POSITIONS, speedAt, speedPosition, speedText } from '../speed';
-import { MAX_SOUNDS, tracksPlaylist } from '../../sounds/sounds';
+import { tracksPlaylist } from '../../sounds/sounds';
 import { StepChoices, channelChoices, effectChoices, lightChoices, soundChoices, stepChoices } from '../../stack/step-choices';
 import { Fader } from '../../shared/fader/fader';
 import { LampButton, LampTone } from '../../shared/lamp-button/lamp-button';
@@ -72,7 +71,9 @@ export class SequencesView {
    * What Settings says about the main view does not count here.
    */
   protected readonly numbers = computed(() =>
-    stripNumbers(this.store.viewFirstMemory(), this.store.viewMemoriesPerPage()),
+    stripNumbers(this.store.viewFirstMemory(), this.store.viewMemoriesPerPage()).filter(
+      (number) => number <= this.store.shownMemories(),
+    ),
   );
 
   /** The page keys: full for the page that is shown, half for a page with a stored memory. */
@@ -81,6 +82,7 @@ export class SequencesView {
       this.store.memoryStored(),
       this.store.viewMemoriesPerPage(),
       this.store.viewFirstMemory(),
+      this.store.shownMemories(),
     ),
   );
 
@@ -135,10 +137,10 @@ export class SequencesView {
       (memory) => this.store.memoryContent(memory) === 'look',
     ),
     ...lightChoices(this.store.stage()),
-    effect: effectChoices(this.store.effects(), MAX_EFFECTS),
+    effect: effectChoices(this.store.effects(), this.store.shownEffects()),
     sound: soundChoices(
       this.store.sounds(),
-      MAX_SOUNDS,
+      this.store.shownSounds(),
       this.store.playlistTracks(),
       this.store.mixer().state === 'connected' ? tracksPlaylist(this.store.mixer()) : '',
     ),

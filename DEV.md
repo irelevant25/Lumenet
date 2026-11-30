@@ -27,9 +27,9 @@ box is controlled over UDP like a network device, but there is no network to set
 
 ```
  PC ──USB──► hub ──► RP2040 core 0: USB network adapter and MIDI, protocols, RDM, flash
-              │      RP2040 core 1: fade engine ──► PIO + DMA ──► 6N137 ──► ST485 ──► XLR-3
+              │      RP2040 core 1: fade engine ──► PIO + DMA ──► 6N137 ──► THVD2410 ──► XLR-3
               └──► OUT: the next box                  RDM answers ◄── 6N137 ◄──┘
- a console ──► XLR-3 DMX IN ──► ST485 ──► 6N137 ──► PIO 1 ──► core 0 ──► the desk asks (GET_INPUT)
+ a console ──► XLR-3 DMX IN ──► THVD2410 ──► 6N137 ──► PIO 1 ──► core 0 ──► the desk asks (GET_INPUT)
 ```
 
 Boxes 0 and 1 are made for soldering by hand: box 0 is a Raspberry Pi Pico, for development and for presenting
@@ -104,10 +104,20 @@ keep its spacers clear of the screw channels in the case's corners.
 * **RP2040** with a W25Q128JV flash (16 MB) and a 12 MHz ABM8 crystal, as in Raspberry Pi's "minimal design".
 * **DMX, isolated:** the DC-DC module (a B0505XT-1WR3, 1 W, 1.5 kV, in Mornsun's SMD package) gives the
   DMX side its own 5 V and ground. Three 6N137 carry the data across the gap: TX (GPIO 14), DE (GPIO 15: low =
-  listen, high = send) and RX (GPIO 13). An ST485BDR drives the line; 470 Ω up on Data+, 470 Ω down on Data− and
+  listen, high = send) and RX (GPIO 13). A THVD2410DR drives the line; 470 Ω up on Data+, 470 Ω down on Data− and
   120 Ω between them keep the line at "mark" while nobody drives it, as RDM wants of a controller, and end it at
   the box. A PSM712 guards the line. No track, via or copper crosses the 2.5 mm gap between the two sides.
-* **DMX IN:** a second ST485 (U11) that only listens (its DE and /RE are low), its own line bias and end
+* **48 V on the DMX socket** (phantom power, when the box is patched into a mixer's microphone input; since
+  2026-11-30): the THVD2410DR (TI, the same pins as the ST485BDR before it) takes ±70 V on the line for good,
+  ±12 kV of static by IEC 61000-4-2 and runs at up to 500 kbps. The bias and end resistors alone already hold
+  phantom power (48 V through 6.81 kΩ on each wire) near 5.7 V on Data+ and 5.2 V on Data−, worked out from the
+  circuit and not measured, so the PSM712 does not conduct and the 470 Ω carry about 57 mW of their 100 mW.
+  The PSM712 stays for static and surges, where it is rated higher (±15 kV in the air, 24 A by IEC 61000-4-5).
+  What still breaks the box is a stiff supply on the line, such as the 24 to 30 V of an intercom on a 3-pin
+  XLR: it burns the small resistors whatever transceiver is fitted. Boxes 0 and 1 keep their MAX485 or
+  SN75176 with P6KE6.8CA diodes, which hold phantom power near 7 V. Still to do on a built box: 48 V through
+  6.8 kΩ on pins 2 and 3 for a few minutes, then DMX and RDM as before.
+* **DMX IN:** a second THVD2410DR (U11) that only listens (its DE and /RE are low), its own line bias and end
   (R39 to R41, so an open socket reads as a resting line) and a PSM712 (D7), on the same isolated side; a
   fourth 6N137 (U12) carries what it hears to GPIO 16, where a state machine of PIO 1 reads it. Its socket is a
   3-pin male XLR beside DMX OUT, on a cable to J8.
@@ -581,10 +591,32 @@ state as soon as a box answers.
   so what waits for it stays small, also for a page that reads a trickle and falls ever further behind. It
   connects again by itself with the whole desk once it reads. (A page that read nothing at all was closed by
   the server itself after about 9 s in the tests.) `SlowPageTests` keeps both.
-* **Universes:** a project has 1 to 8 (`Desk.Universes`, project file version 5: `universes`); the channels
-  are numbered on through them inside, 1 to 4096, and the arrays are made for 4096 once. The user never
+* **Universes:** a project has 1 to 16 (`Desk.Universes`, project file version 5: `universes`; more than 8,
+  version 14); the channels are numbered on through them inside, 1 to 8192, and the arrays are made for 8192
+  once. The user never
   sees that number: the page and the desk's messages write a channel 1 to 512 in its universe, "113 (U2)"
   for channel 625 (`frontend/src/app/desk/universes.ts`, `Desk.ChannelLabel`).
+* **512 memories, effects and sounds** (`Desk.MemoryCount`, `Effect.MaxEffects`, `Sound.MaxSounds`): the desk
+  program always has them all, and each device shows as many as its Settings say (`memoryCount`,
+  `effectCount` and `soundCount` in `desk-settings.ts`: 8 to 512, at first 128, 64 and 64). `shownMemories`,
+  `shownEffects` and `shownSounds` of the store bound the page keys, the views, the lists, the MIDI list and
+  the page shortcuts; a list of steps offers an effect or a sound above the count that exists
+  (`effectChoices`), and a control of the console keeps its number. A project file is version 14 only when
+  the project uses more than 8 universes, a memory above 128, an effect or a sound above 64, or a cue at a
+  time of the timecode (`ProjectFormat.Limits.cs`, `BeyondVersion13`); otherwise it keeps the version it
+  would have had, so an older desk refuses only what it cannot hold.
+* **Rows of faders on Main** (Settings: None, 1, 2 or 4 of each kind, `RowCount` in `desk-settings.ts`): the
+  sections stand in a column of their own (`.faders` in main-view), whose rows main-view.ts writes as
+  `--rows`, `minmax(auto, Nfr)` for a section of N rows. A section's `min-height` (main-view.css, from
+  `--fader-rows`) is its rows at their lowest: the strip's level, key and note, measured in the browser, and
+  a fader of 50 pixels; a channel section with U keys has their height above. The rows of a section share its
+  height alike while every row after the first has its line inside its share, so with several rows each is
+  given that room. When the sections need more than the window, the column scrolls up and down; the side
+  stays. On a phone the column is `display: contents`, as the side is. A kind with None has no section, and a
+  page of it is one row (`channelsPerPage`, `memoriesPerPage`, `effectsPerPage`, `soundsPerPage` in the
+  store), for the page keys, the shortcuts and the MIDI slots. With a fixed channel size and channels None,
+  a row is the whole size. ↺ of the Main view part of Settings: `resetMainView` and `mainViewUsual`
+  (`mainViewPart`: the fields from the channel size to the keys of the independents).
 * **Sequences** play themselves the way the stack is played (Add, Release, effect steps), but from the clock
   alone, so that nothing of a run is kept and loops, random orders, the speed and Rate work as they always
   did. `SequenceTimeline.At` goes through the steps of the round from its start (each round starts afresh,
@@ -1143,12 +1175,12 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
 
   | Name | Fader | Its 0 to 255 |
   |---|---|---|
-  | `fader.channel.N` | channel N, 1 to 4096 | its level |
-  | `fader.memory.N` | memory N, 1 to 128 | its level |
+  | `fader.channel.N` | channel N, 1 to 8192 | its level |
+  | `fader.memory.N` | memory N, 1 to 512 | its level |
   | `fader.master` | the master | its level |
   | `fader.rate` | Rate | 30 to 300 BPM |
   | `fader.sequence.N` | the speed of the sequence in memory N | 0.1× to 1× in the lower half, 1× to 10× in the upper, 1× at 127 and 128 |
-  | `fader.effect.N` | the fader of effect N, 1 to 64 | 0 to 100 % |
+  | `fader.effect.N` | the fader of effect N, 1 to 512 | 0 to 100 % |
   | `fader.effect-speed.N` | its live speed | 0.5 to 600 BPM, by octaves |
   | `fader.effect-size.N`, `fader.effect-spread.N` | its live size and spread | 0 to 100 % |
   | `fader.slot.channel.K`, `fader.slot.memory.K`, `fader.slot.effect.K` | the Kth fader of the page shown | as above |
@@ -1219,6 +1251,37 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
 * Windows may hold the first packet of a new flow (a sender and this port) back for a moment while its
   firewall looks at it, and drop what comes meanwhile; after that everything arrives. The tests keep one
   sender for the whole test: a sender closed right after its send can lose its packet altogether.
+
+### Timecode
+
+A timecode from outside runs cues of the stack (`backend/DmxBox.Server/Timecode`):
+
+* **As a sound:** a cue's moment is `SoundTime(SoundTime.Timecode, LabelSeconds)`, sound number 0. The label
+  seconds are h × 3600 + m × 60 + s + frames / 100: they keep the order at any frame rate and give the frame
+  back exactly (`TimecodeValue`). In the file `"at": { "timecode": "hh:mm:ss:ff" }` (version 14).
+  `FollowSoundTimes` (`Desk.StackTimes.cs`) starts at sound 0 and `PositionOf(0)` is the running timecode's
+  label seconds, so following, jumps (forward past several cues, back by more than `JumpBack`), waiting and
+  Learn (`LearnMoment` takes the timecode before a sound) work as for a sound. `Desk.SetTimecode(time, rate)`
+  takes each time (`Desk.Timecode.cs`); `RunningTimecode` is the last one while it is younger than
+  `TimecodeLasts` (1 s), and `Playback.Timecode` ("01:02:03:04 (25)", left out when none) shows it on the
+  pages with the playback, about ten times a second.
+* **`TimecodeInput.cs`** (a hosted service): the source in `timecode.json` beside `midi.json`
+  (`TimecodeSetupFile`: off, midi or artnet; off at first). MIDI: `MidiControl` forwards the quarter frames
+  (F1) and the full frames (SysEx F0 7F dev 01 01 hr mn sc fr F7) of the devices it uses, before its lock;
+  `MtcDecoder` puts 8 quarter frames together and adds 2 frames, as the time they carry is two frames old
+  when the last arrives. Art-Net: ArtTimeCode (OpCode 0x9700, `ArtNetTimecode` in the library) on UDP 6454,
+  bound with SO_REUSEADDR so that other Art-Net programs share the port, and taken from any sender: choosing
+  it on the PC is the permission, and nothing but cues with a time can be reached through it.
+  `MidiState.Timecode` (`TimecodeView`: the source, off, listening or failed, the problem and the port) goes
+  to the pages with the MIDI; the hub's `SetTimecode(source)` works only on the PC.
+  `--Timecode:Bind=127.0.0.1 --Timecode:ArtNetPort=6455` keep a test desk off the real port.
+* **The page:** `timecode-panel` on the MIDI tab (the source, the state with the port, the time that comes
+  in), Timecode as the first choice of the cue's moment window (`cue-moment-dialog`; `parseTimecode` and
+  `timecodeText` in `moments.ts`), and the time in the Stack view's line.
+* **Not yet:** LTC (see [Ideas for later](#7-ideas-for-later)), and a timecode sent out.
+* On Windows a datagram on the loopback sent with a synchronous `UdpClient.Send` to a receive that waits
+  asynchronously can be lost, and so can one whose sender is closed right after it: the test sends with
+  `SendAsync` and keeps its sender until the time has arrived.
 
 ### RDM
 
@@ -1312,7 +1375,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1062 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
+`dotnet test backend/DmxBox.sln` (1071 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
 built by `make -C firmware/sim` and ALSA's library for the sound: Linux's ALSA devices from a pretend
 /proc/asound of a Raspberry Pi 4 with a USB sound card, a tone played through ALSA's file device and silence
 heard from its null device, what the desk plays heard by sound to light, MP3 by NLayer (its format, length and
@@ -1370,7 +1433,10 @@ tracks playing side by side, the finder of mixers, tracks in the project and the
 added as sounds; levels in decibels and files with the volume in per cent and the
 category of before; LISTEN from any page; one pair of outputs; seeking in a file, the fader of a sound down with its end, Prev and Next at once and a
 step played by mistake taken back, and the sound keys of the independents; the cues at moments of sounds
-with the clock set by hand: followed, jumped to, waited for, learned, in a project file of version 10; OSC:
+with the clock set by hand: followed, jumped to, waited for, learned, in a project file of version 10; the
+timecode: its times and their text, MIDI timecode from quarter frames, full frames and a stream of bytes,
+Art-Net timecode read and on the loopback, the stack that follows it and Learn, timecode.json, and a project
+file of version 14 only beyond what 13 holds; OSC:
 its packets byte by byte, the keys and faders of its addresses, the port on 127.0.0.1 with the LAN gate, a
 port another program has, osc.json, and a fader moved through the whole desk program; the ZIP of each part
 and of before; the backups: written whole, the oldest of their own name deleted and no other file, backup.json,
@@ -1379,7 +1445,9 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (370 tests of the page; the Import of a workspace of QLC+, its kinds looked for in
+`npm test -- --watch=false` (379 tests of the page; the memories, effects and sounds shown, None, 1, 2 or 4
+rows of each kind of faders and the pages they turn, ↺ of the Main view in Settings, the Timecode part of the MIDI tab with the port the desk tells, Timecode in the cue's
+moment window and the times typed for it; the Import of a workspace of QLC+, its kinds looked for in
 a pretend library of QLC+ and in a fixture file added, and the rules of that search (`qlc-workspace.spec.ts`); Sound to light on the console (what its input hears, the
 lamp on each beat, a press that switches its input off, an input that is not there, an output, 16 bars of the
 bands) and its settings (the inputs and the outputs of the PC, one that is not there, the bars, the tempo),
@@ -1636,8 +1704,8 @@ receivers listen at 5568 and the desk sends from a port of its own.
   already work out each cell by where it is on the stage, so either would be one more pattern); a cycle given
   in beats of the tempo rather than in BPM of its own; where the heads point in degrees in the preview, for
   kinds of lights whose pan and tilt ranges are known.
-* **More for MIDI and OSC:** MIDI clock, MIDI timecode and MIDI Show Control (with the beat and the sound), MIDI
-  sent to other programs, and OSC sent back, so that a layout of TouchOSC shows the desk's levels and lamps
+* **More for MIDI and OSC:** MIDI clock and MIDI Show Control (with the beat and the sound), MIDI sent to
+  other programs, and OSC sent back, so that a layout of TouchOSC shows the desk's levels and lamps
   ([MIDI controllers](#midi-controllers), [OSC](#osc)).
 * **Sounds on more than one pair of outputs:** today every sound goes out on one pair (left and right) of
   one device, as the Sound part of Settings chooses. With a sound box of four outputs or more, a sound could
@@ -1645,10 +1713,49 @@ receivers listen at 5568 and the desk sends from a port of its own.
   hears 1 and 2, or a speaker hidden in the set, so that a phone rings where it stands. The owner's theatre
   needs none of it now (the PC's jack into the mixer, two speakers, the monitors from the mixer); a good idea
   for later, in the owner's words.
+* **A stage in 3D** (the owner's wish, 2026-11-30): the Stage view seen in space, the lights hanging at their
+  heights with their beams in the air, from any side. Neither DMXControl 3 nor QLC+ has one; programs such as
+  ADJ's myDMX do.
+* **LTC timecode** (the owner's to-do, 2026-11-30): timecode as audio on a sound input, from a video player
+  or a multitrack, read the way Sound to light reads its input. MIDI timecode and Art-Net timecode are there
+  (see [Timecode](#timecode)): LTC would be a third source for the same `Desk.SetTimecode`.
+* **Plugins and scripts** (the owner's to-do, 2026-11-30, levels 1 and 2 of the proposal):
+  * **Level 1, outside the desk:** a documented interface besides OSC (a WebSocket or HTTP one), so that a
+    script in any language, on any computer, reads the desk and presses its keys. Nothing runs inside the desk.
+  * **Level 2, scripts inside the desk:** JavaScript run by the desk program in a sandbox (Jint, for example),
+    saved in the project: macros on a key ("stage to black, start sound 3, GO after 2 s"), reactions ("when cue
+    7 runs ..."), and effects of one's own, a function that gives each light its color over time, as QLC+'s RGB
+    scripts do. With limits of time and memory, no files and no network, and editable only with the LAN
+    password. QLC+ has script functions of its own and JavaScript for its RGB matrix; DMXControl 3 loads plugins
+    written in C#, a third level left out on purpose (a bad plugin could crash the desk).
 * **Pushed state:** a "subscribe" message, so the box sends live output to your UI.
 
 ## Verification status
 
+* **None, 1, 2 or 4 rows of each kind of faders, and ↺ of the Main view (2026-11-30):** at the owner's word.
+  The page's 379 tests pass, with lint. On a test copy (port 5081) in Edge, measured: at 1920 by 1080 the
+  first rows (2 of channels, 1 of memories) as before, faders of about 200 pixels; 4 of channels and 1 of
+  memories fit with faders of 75 to 80 pixels, pages of 128 channels; 4 of each kind scroll the column of
+  faders (1002 of 2667 pixels), every fader at 50 pixels and no row sticking out; channels None leaves
+  memories, effects and sounds; none of any kind shows the line that says where to choose them. At 1366 by
+  768 the first rows fit (faders of 83 and 93 pixels), and 2, 1, 1 and 1 now scroll (690 of 972), where
+  before they shared the height with faders of about 11 pixels. A phone (390 pixels, touch) keeps its one
+  column, nothing sideways. The ↺ of the Main view is as high as the views' one and at its height, dark at
+  first, and its press set the fields back while the zoom stayed. A first version gave the rows after the first
+  of a section 47 pixels of fader: the line at their top was counted once, not in every row's share.
+* **16 universes, 512 memories, effects and sounds, and timecode (2026-11-30):** the owner's list, at their
+  word: 16 universes; memories, effects and sounds 512 in the desk program, with how many each device shows
+  chosen in Settings (8 to 512, at first 128, 64 and 64; shown or hidden only); None for the rows of memory
+  faders; MIDI timecode and Art-Net timecode now, LTC later. The backend's 1071 tests and the page's 376 pass,
+  with lint and the build of Lumenet.exe. On a test copy (port 5081) in Edge at 1920 by 1080: example 1 with
+  16 universes had U1 to U16 above the channel faders and "16 (8192 channels)" in Settings; memory rows of
+  None left Main without memory faders and without a sideways scrollbar, the effect row under the channels;
+  with 512 memories shown the last page key of the Memories view was 481-512; the Timecode part of the MIDI
+  tab, on Art-Net, showed the time a script sent to 127.0.0.1:6455 at 25 frames a second (ArtTimeCode), and so
+  did the line of the Stack view; the cue's moment window on Timecode took the running time with Now. No
+  errors on the page. The Timecode part said port 6454 while the test copy listened on 6455: `TimecodeView`
+  now carries the port. Not tried: a real sender of timecode (a video player, a console) or MIDI timecode
+  from a real device.
 * **The page on phones (2026-11-30):** the owner's list. The rows of faders (`.rows.big-scrollbar` in
   styles.css: Main's four, the Effects and the Sounds views) are containers and fit their strips to their own
   width, `clamp(28px, fit, window's strip)` with `--line` the faders actually in a line: before, a channel

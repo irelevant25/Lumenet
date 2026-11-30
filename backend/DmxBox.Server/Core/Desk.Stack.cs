@@ -78,7 +78,7 @@ internal sealed partial class Desk
             lock (_lock)
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
-                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay();
+                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null;
             }
         }
     }
@@ -143,6 +143,7 @@ internal sealed partial class Desk
                 Effects = EffectPlaybacksNow(now),
                 EffectLevels = EffectLevelsForUi(now),
                 Sounds = SoundPlaybacksNow(),
+                Timecode = TimecodeForUi(),
             };
         }
     }

@@ -43,10 +43,10 @@ h2 {
   min-height: 0;
 }
 
-/* The rows (two, or one as Settings says) share the height, and scroll sideways together only
-   when their faders do not fit even at their narrowest (styles.css fits the strips to the width
-   of the rows): with a channel size chosen in Settings that the window is far too narrow for.
-   The memories scroll on their own. */
+/* The rows (two at first, or as many as Settings says) share the height, and scroll sideways
+   together only when their faders do not fit even at their narrowest (styles.css fits the strips
+   to the width of the rows): with a channel size chosen in Settings that the window is far too
+   narrow for. The memories scroll on their own. */
 .rows {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);

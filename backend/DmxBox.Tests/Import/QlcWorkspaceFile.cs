@@ -22,7 +22,7 @@ internal static class QlcWorkspaceFile
     /// <summary>
     /// Two spots of the library kind (addresses 1 and 5), a pack of three dimmers (11 to 13), a hazer of
     /// a kind not found (21, 22), and an RGB panel of four cells in universe 2; one more spot is in
-    /// universe 10. Scenes, chasers, a sequence, collections, EFX, RGB matrices, a show and an audio
+    /// universe 17. Scenes, chasers, a sequence, collections, EFX, RGB matrices, a show and an audio
     /// function; a virtual console with frames, a solo frame, sliders, a pad, a clock, a label, a cue
     /// list, a speed dial and audio triggers; and outputs to Art-Net, sACN and a DMX USB interface.
     /// </summary>
@@ -106,7 +106,7 @@ internal static class QlcWorkspaceFile
            <Mode>4 Channel</Mode>
            <ID>5</ID>
            <Name>Far away</Name>
-           <Universe>9</Universe>
+           <Universe>16</Universe>
            <Address>0</Address>
            <Channels>4</Channels>
           </Fixture>

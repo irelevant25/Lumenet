@@ -5,18 +5,18 @@ import { heldItem, itemBlinks, itemWaits } from '../../desk/function-mode';
 import { LampLevel } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
-import { MAX_SOUNDS, soundLamp } from '../sounds';
+import { soundLamp } from '../sounds';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
- * A row of sound faders, with the keys that choose which sounds it shows: on the main view (when
- * Settings shows it), and at the top of the Sounds view. Each sound has its fader (raised from zero
- * it starts the sound, at zero it stops it; at full it plays at the sound's own level), its key
- * under it (moves the fader up in the sound's fade-in time and down in its fade-out time), and its
- * name under the key. Sound effects are pink; music, empty numbers and the page keys cyan. On the
- * Sounds view the name chooses the sound the editor works on, as the key of an empty number does,
- * and the row has as many faders as the window has room for.
+ * Rows of sound faders, with the keys that choose which sounds they show: on the main view (as many
+ * rows as Settings says, each as long as a row of memories), and one row at the top of the Sounds
+ * view. Each sound has its fader (raised from zero it starts the sound, at zero it stops it; at full
+ * it plays at the sound's own level), its key under it (moves the fader up in the sound's fade-in
+ * time and down in its fade-out time), and its name under the key. On the Sounds view the name
+ * chooses the sound the editor works on, as the key of an empty number does, and the row has as many
+ * faders as the window has room for.
  */
 @Component({
   imports: [DragScroll, FaderStrip, LampButton, PressedInSight],
@@ -32,6 +32,9 @@ export class SoundSection {
   readonly choosing = input(false);
 
   private readonly perPage = computed(() =>
+    this.choosing() ? this.store.viewStripsPerPage() : this.store.soundsPerPage(),
+  );
+  private readonly perRow = computed(() =>
     this.choosing() ? this.store.viewStripsPerPage() : this.store.stripsPerRow(),
   );
   /** The first sound of the page that is shown. */
@@ -39,19 +42,24 @@ export class SoundSection {
     this.choosing() ? this.store.viewFirstSound() : this.store.firstSound(),
   );
 
-  /** The sounds of the page that is shown. */
-  protected readonly numbers = computed(() =>
-    stripNumbers(this.first(), this.perPage()).filter((number) => number <= MAX_SOUNDS),
-  );
+  /** The sounds of the page that is shown, row by row. */
+  protected readonly rows = computed(() => {
+    const perRow = this.perRow();
+    const shown = this.store.shownSounds();
+    return Array.from({ length: this.perPage() / perRow }, (_, row) =>
+      stripNumbers(this.first() + row * perRow, perRow).filter((number) => number <= shown),
+    );
+  });
 
   /** The page keys: full for the page that is shown, half for a page with a sound on it. */
   protected readonly pages = computed(() => {
     const perPage = this.perPage();
     const shown = this.first();
     const sounds = this.store.soundsByNumber();
-    return Array.from({ length: Math.ceil(MAX_SOUNDS / perPage) }, (_, page) => {
+    const count = this.store.shownSounds();
+    return Array.from({ length: Math.ceil(count / perPage) }, (_, page) => {
       const first = page * perPage + 1;
-      const last = Math.min(MAX_SOUNDS, first + perPage - 1);
+      const last = Math.min(count, first + perPage - 1);
       const holds = stripNumbers(first, last - first + 1).some((number) => sounds.has(number));
       const lamp: LampLevel = first === shown ? 3 : holds ? 2 : 1;
       return { first, last, shown: first === shown, lamp };

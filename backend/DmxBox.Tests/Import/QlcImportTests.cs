@@ -20,7 +20,7 @@ public class QlcImportTests
         StagePlan stage = show.Content.Stage!;
 
         Assert.Equal("Club night", show.Name);
-        Assert.Equal(2, show.Content.Universes);   // the panel is in universe 2; the spot in universe 10 is left out
+        Assert.Equal(2, show.Content.Universes);   // the panel is in universe 2; the spot in universe 17 is left out
         FixtureType spot = Assert.Single(stage.Types);
         Assert.Equal((1, "Maker", "Spot", "4 Channel", "PTDX"), (spot.Id, spot.Maker, spot.Model, spot.Mode, spot.Codes));
 
@@ -115,7 +115,7 @@ public class QlcImportTests
 
         Assert.Equal(1024, warm.Length);
         Assert.Equal([(1, 128), (3, 255), (11, 200), (13, 100)], Levels(warm));
-        Assert.Equal([(515, 255), (518, 255)], Levels(blue));   // the level of the spot in universe 10 is lost
+        Assert.Equal([(515, 255), (518, 255)], Levels(blue));   // the level of the spot in universe 17 is lost
         Assert.Equal("Warm wash", show.Content.MemoryNotes[0]);
         Assert.Equal("Blue panel", show.Content.MemoryNotes[1]);
 
@@ -295,7 +295,7 @@ public class QlcImportTests
             "Club night.qxw, from QLC+ 4.12.7: 6 fixtures, 3 scenes, 2 chasers, 1 sequence, 2 collections, 2 EFX, " +
             "3 RGB matrices, 1 show, 1 audio function and a virtual console of 17 widgets.",
             show.Report[0]);
-        Assert.Contains("Left out, as Lumenet has universes 1 to 8: 1 fixture.", show.Report);
+        Assert.Contains("Left out, as Lumenet has universes 1 to 16: 1 fixture.", show.Report);
         Assert.Contains("Left out: 1 group of channels; Lumenet has groups of lights.", show.Report);
         Assert.Contains(
             "Memories 1 to 8 hold 3 scenes, 1 chaser, 1 sequence, 1 look of steps of sequences and 2 collections, first what the virtual " +
@@ -369,27 +369,27 @@ public class QlcImportTests
     [Fact]
     public void WhenTheMemoriesDoNotDoScenesWithTheSameLevelsShareOne()
     {
-        // 130 scenes, two of each look: all would need 130 memories, 65 do.
-        ImportedShow show = QlcImport.Read("many.qxw", Scenes(130), []);
+        // 1000 scenes, two of each look: all would need 1000 memories, 500 do.
+        ImportedShow show = QlcImport.Read("many.qxw", Scenes(1000), []);
 
-        Assert.Equal(65, show.Content.Looks.Count(look => look is not null));
+        Assert.Equal(500, show.Content.Looks.Count(look => look is not null));
         Assert.Contains(
-            "Scenes with the same levels as a scene before them: 65. As the memories do not do for all scenes, they play that scene's memory.",
+            "Scenes with the same levels as a scene before them: 500. As the memories do not do for all scenes, they play that scene's memory.",
             show.Report);
-        Assert.DoesNotContain(show.Report, line => line.StartsWith("Left out, as Lumenet has 128 memories", StringComparison.Ordinal));
+        Assert.DoesNotContain(show.Report, line => line.StartsWith("Left out, as Lumenet has 512 memories", StringComparison.Ordinal));
 
         // With memories enough, every scene has its own, the same levels or not.
         Assert.Equal(120, QlcImport.Read("few.qxw", Scenes(120), []).Content.Looks.Count(look => look is not null));
 
-        // A workspace with a dimmer and scenes of it, two of each level.
+        // A workspace with a pack of two dimmers and scenes of it, two of each look.
         static string Scenes(int count)
         {
             var text = new StringBuilder("""
                 <Workspace><Engine>
-                <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>1</Mode><ID>0</ID><Name>D</Name><Universe>0</Universe><Address>0</Address><Channels>1</Channels></Fixture>
+                <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>2</Mode><ID>0</ID><Name>D</Name><Universe>0</Universe><Address>0</Address><Channels>2</Channels></Fixture>
                 """);
             for (int scene = 0; scene < count; scene++)
-                text.Append($"<Function ID=\"{scene}\" Type=\"Scene\" Name=\"S{scene}\"><FixtureVal ID=\"0\">0,{scene / 2}</FixtureVal></Function>");
+                text.Append($"<Function ID=\"{scene}\" Type=\"Scene\" Name=\"S{scene}\"><FixtureVal ID=\"0\">0,{scene / 2 % 256},1,{scene / 2 / 256}</FixtureVal></Function>");
             return text.Append("</Engine></Workspace>").ToString();
         }
     }
@@ -459,7 +459,7 @@ public class QlcImportTests
 
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Importing took {clock.Elapsed}.");
         Assert.Equal(["Par"], show.Content.Stage!.Lights.Select(light => light.Name));
-        Assert.Contains("Left out, as Lumenet has universes 1 to 8: 2 fixtures.", show.Report);
+        Assert.Contains("Left out, as Lumenet has universes 1 to 16: 2 fixtures.", show.Report);
 
         // Pages are counted up to as many as the console can have; a place far beyond is a place at the edge.
         Assert.Equal(["Many pages p1", "Many pages p6"], show.Content.Console!.Pages.Select(page => page.Name));
@@ -489,12 +489,12 @@ public class QlcImportTests
     [Fact]
     public void ThePlanTakesAsManyLightsAsItCanHave()
     {
-        // Eight packs of 512 dimmers fill every universe: a ninth one finds no room on the plan.
+        // Sixteen packs of 512 dimmers fill every universe: a seventeenth one finds no room on the plan.
         var text = new StringBuilder("<Workspace><Engine>");
-        for (int pack = 0; pack < 9; pack++)
+        for (int pack = 0; pack < 17; pack++)
         {
             text.Append($"<Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>512</Mode><ID>{pack}</ID><Name>Pack {pack}</Name>")
-                .Append($"<Universe>{pack % 8}</Universe><Address>0</Address><Channels>512</Channels></Fixture>");
+                .Append($"<Universe>{pack % 16}</Universe><Address>0</Address><Channels>512</Channels></Fixture>");
         }
 
         text.Append("</Engine></Workspace>");
@@ -504,7 +504,7 @@ public class QlcImportTests
 
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"Importing took {clock.Elapsed}.");
         Assert.Equal(StagePlan.MaxLights, show.Content.Stage!.Lights.Length);
-        Assert.Contains("Left out, as a stage has 4096 lights at most: 1 fixture.", show.Report);
+        Assert.Contains("Left out, as a stage has 8192 lights at most: 1 fixture.", show.Report);
     }
 
     // The channels (from 1) and levels of a look that are not 0.

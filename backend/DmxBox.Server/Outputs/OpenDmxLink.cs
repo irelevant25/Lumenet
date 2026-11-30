@@ -5,7 +5,7 @@ namespace DmxBox.Server.Outputs;
 /// <summary>A link that keeps a DMX USB interface at a serial port playing a universe, on a thread of its own.</summary>
 internal interface ISerialOutputLink : IDisposable
 {
-    /// <summary>The universe the interface plays now, 1 to 8, or 0 for none. Any thread may set it.</summary>
+    /// <summary>The universe the interface plays now, 1 to 16, or 0 for none. Any thread may set it.</summary>
     int Universe { set; }
 
     /// <summary>The link's thread: it runs until it is told to stop.</summary>
@@ -65,7 +65,7 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     /// <summary>Prepares the link. Nothing is opened until it is run.</summary>
     /// <param name="desk">The desk whose output the interface has to play.</param>
     /// <param name="name">The interface's serial port: "COM3", "/dev/ttyUSB0".</param>
-    /// <param name="universe">The universe it plays, 1 to 8, or 0 for none: then its frames are dark.</param>
+    /// <param name="universe">The universe it plays, 1 to 16, or 0 for none: then its frames are dark.</param>
     /// <param name="portAt">Makes the port of a name; the tests make pretend ones.</param>
     /// <param name="names">The serial ports of this PC now.</param>
     /// <param name="report">Takes the state when it changes, and what it means.</param>

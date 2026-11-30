@@ -2,7 +2,8 @@ namespace DmxBox.Server.Core;
 
 // The cues that come at moments of sounds (Step.At): while the stack is live it follows a sound that
 // plays, cue after cue, and a jump in the sound takes it to the cue of the moment it jumped to. Learn
-// stores those moments with GO, in a rehearsal with the music.
+// stores those moments with GO, in a rehearsal with the music. A timecode from outside counts as a sound of
+// its own (SoundTime.Timecode, Desk.Timecode.cs): cues come at its times the same way.
 internal partial class Desk
 {
     // How far back a sound has to go from one round to the next to count as sent back (a double click
@@ -83,7 +84,7 @@ internal partial class Desk
     {
         // the sounds that went back since the round before; GO or Next ahead of the music sends none back
         (int Sound, double Position)? sentBack = null;
-        for (int sound = 1; sound <= _soundRuns.Length; sound++)
+        for (int sound = SoundTime.Timecode; sound <= _soundRuns.Length; sound++)
         {
             if (PositionOf(sound) is not { } heard)
             {
@@ -197,16 +198,27 @@ internal partial class Desk
     }
 
     // Call with the lock held. Where a sound that plays is, in seconds of its file; null while it is silent.
+    // For the timecode (SoundTime.Timecode): its time on the label clock while it runs.
     private double? PositionOf(int sound)
     {
+        if (sound == SoundTime.Timecode)
+            return RunningTimecode?.LabelSeconds;
+
         SoundRun run = _soundRuns[sound - 1];
         return run.Voice ? run.Position : null;
     }
 
-    // Call with the lock held. Learn: the moment of the sound that started last and plays, into the cue
-    // GO went to. Without a sound that plays the cue keeps what it had.
+    // Call with the lock held. Learn: the time of the timecode while it runs, or else the moment of the
+    // sound that started last and plays, into the cue GO went to. Without either the cue keeps what it had.
     private void LearnMoment(StackEntry cue)
     {
+        if (RunningTimecode is { } time)
+        {
+            cue.Step = cue.Step with { At = new SoundTime(SoundTime.Timecode, time.LabelSeconds).Checked() };
+            _projectChanges++;
+            return;
+        }
+
         int sound = 0;
         long latest = 0;
         for (int index = 0; index < _soundRuns.Length; index++)

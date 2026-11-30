@@ -8,6 +8,7 @@ internal static class ArtNetPacket
     public const ushort OpPoll = 0x2000;
     public const ushort OpPollReply = 0x2100;
     public const ushort OpDmx = 0x5000;
+    public const ushort OpTimeCode = 0x9700;
 
     /// <summary>Length of what <see cref="WriteHeader"/> writes.</summary>
     public const int HeaderLength = 12;

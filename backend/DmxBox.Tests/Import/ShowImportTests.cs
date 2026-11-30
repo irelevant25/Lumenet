@@ -153,12 +153,12 @@ public class ShowImportTests
     }
 
     [Fact]
-    public void DimmersAboveTheEighthUniverseAreLeftOut()
+    public void DimmersAboveTheSixteenthUniverseAreLeftOut()
     {
-        ImportedShow show = Import("Patch 1 1<1@100 2<5000@100\nCue 1\nChan 1 FL 2 FL");
+        ImportedShow show = Import("Patch 1 1<1@100 2<9000@100\nCue 1\nChan 1 FL 2 FL");
 
         Assert.Equal(1, show.Content.Universes);
-        Assert.Contains("Dimmers above 4096 in the patch: 1. They are left out: the desk has 8 universes at most.", show.Report);
+        Assert.Contains("Dimmers above 8192 in the patch: 1. They are left out: the desk has 16 universes at most.", show.Report);
         Assert.Contains("Channels without a DMX address from 1 to 512: 1 (channel 2). Their levels are left out.", show.Report);
     }
 
@@ -177,12 +177,12 @@ public class ShowImportTests
     [Fact]
     public void WithoutPatchTheHighestChannelDecidesTheUniverses()
     {
-        ImportedShow show = Import("Cue 1\nChan 1 FL 512 FL 513 FL 4096 FL 4097 FL");
+        ImportedShow show = Import("Cue 1\nChan 1 FL 512 FL 513 FL 8192 FL 8193 FL");
 
         byte[] look = show.Content.Looks[0]!;
-        Assert.Equal(8, show.Content.Universes);
-        Assert.Equal<(int, int, int, int)>((255, 255, 255, 255), (look[0], look[511], look[512], look[4095]));
-        Assert.Contains("Channels without a DMX address from 1 to 4096: 1 (channel 4097). Their levels are left out.", show.Report);
+        Assert.Equal(16, show.Content.Universes);
+        Assert.Equal<(int, int, int, int)>((255, 255, 255, 255), (look[0], look[511], look[512], look[8191]));
+        Assert.Contains("Channels without a DMX address from 1 to 8192: 1 (channel 8193). Their levels are left out.", show.Report);
     }
 
     [Fact]
@@ -220,13 +220,13 @@ public class ShowImportTests
     [Fact]
     public void WhatDoesNotFitIntoTheMemoriesIsLeftOut()
     {
-        string cues = string.Concat(Enumerable.Range(1, 130).Select(number => $"Cue {number}\nChan 1 {number % 100}\n"));
+        string cues = string.Concat(Enumerable.Range(1, 514).Select(number => $"Cue {number}\nChan 1 {number % 100}\n"));
         ImportedShow show = Import(cues + "Sub 1\nChan 2 FL\nGroup 1\nChan 3 FL");
 
         Assert.All(show.Content.Looks, look => Assert.NotNull(look));
-        Assert.Equal(128, show.Content.Stack.Length);
-        Assert.Equal("Cue 128", show.Content.MemoryNotes[127]);
-        Assert.Contains("Left out, because Lumenet has 128 memories: 2 cues, 1 submaster and 1 group.", show.Report);
+        Assert.Equal(512, show.Content.Stack.Length);
+        Assert.Equal("Cue 512", show.Content.MemoryNotes[511]);
+        Assert.Contains("Left out, because Lumenet has 512 memories: 2 cues, 1 submaster and 1 group.", show.Report);
     }
 
     [Fact]

@@ -313,7 +313,7 @@ public sealed class ProjectStoreTests : IDisposable
         DeskState state = _desk.GetState();
         Assert.True(state.MemoryStored[0]);
         Assert.False(state.MemoryStored[1]);
-        Assert.Equal(new int[128], state.MemoryLevels);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
         Assert.Equal(99, state.Channels[8]);
     }
 
@@ -499,7 +499,7 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfANewerVersionIsRefused()
     {
-        AssertRefused("version 14", """{ "format": "lumenet-project", "version": 14, "memories": [] }""");
+        AssertRefused("version 15", """{ "format": "lumenet-project", "version": 15, "memories": [] }""");
     }
 
     [Fact]
@@ -536,13 +536,13 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData(""" "universes": 0, "memories": [] """, "The file says 0 universes; a project has 1 to 8.")]
-    [InlineData(""" "universes": 9, "memories": [] """, "The file says 9 universes; a project has 1 to 8.")]
+    [InlineData(""" "universes": 0, "memories": [] """, "The file says 0 universes; a project has 1 to 16.")]
+    [InlineData(""" "universes": 17, "memories": [] """, "The file says 17 universes; a project has 1 to 16.")]
     [InlineData(""" "universes": 1, "memories": [ { "number": 1, "levels": { "513": 10 } } ] """, "from 1 to 512")]
     [InlineData(""" "universes": 2, "channelNotes": { "1025": "x" }, "memories": [] """, "from 1 to 1024")]
     [InlineData(""" "boxes": [ { "address": "10.1", "universes": [1] } ], "memories": [] """, "is no address like 10.1.3.1")]
     [InlineData(""" "boxes": [ { "address": "10.1.1.1", "universes": [] } ], "memories": [] """, "1 to 8 outputs")]
-    [InlineData(""" "boxes": [ { "address": "10.1.1.1", "universes": [9] } ], "memories": [] """, "universe 1 to 8, or none (0)")]
+    [InlineData(""" "boxes": [ { "address": "10.1.1.1", "universes": [17] } ], "memories": [] """, "universe 1 to 16, or none (0)")]
     [InlineData(""" "boxes": [ { "address": "10.1.1.1", "universes": [1] }, { "address": "10.1.1.1:7000", "universes": [2] } ], "memories": [] """, "twice")]
     [InlineData(""" "boxes": [ { "universes": [1] } ], "memories": [] """, "Box 1")]
     public void FileWithUniversesOrBoxesThatCannotBeUsedIsRefused(string part, string expectedInMessage)
@@ -568,8 +568,8 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileWithABadMemoryNumberIsRefused()
     {
-        AssertRefused("from 1 to 128", ProjectWith("""{ "number": 0, "levels": {} }"""));
-        AssertRefused("from 1 to 128", ProjectWith("""{ "number": 129, "levels": {} }"""));
+        AssertRefused("from 1 to 512", ProjectWith("""{ "number": 0, "levels": {} }"""));
+        AssertRefused("from 1 to 512", ProjectWith("""{ "number": 513, "levels": {} }"""));
         AssertRefused("without a number", ProjectWith("""{ "levels": {} }"""));
         AssertRefused("damaged", ProjectWith("""{ "number": 1.5, "levels": {} }"""));
         AssertRefused("damaged", ProjectWith("""{ "number": "first", "levels": {} }"""));
@@ -609,7 +609,7 @@ public sealed class ProjectStoreTests : IDisposable
         AssertRefused("note for channel 0", ProjectWithNotes("""{ "0": "Front left" }""", "{}"));
         AssertRefused("from 1 to 512", ProjectWithNotes("""{ "513": "Front left" }""", "{}"));
         AssertRefused("note for memory 0", ProjectWithNotes("{}", """{ "0": "Blue wash" }"""));
-        AssertRefused("from 1 to 128", ProjectWithNotes("{}", """{ "129": "Blue wash" }"""));
+        AssertRefused("from 1 to 512", ProjectWithNotes("{}", """{ "513": "Blue wash" }"""));
         AssertRefused("damaged", ProjectWithNotes("""{ "front": "Front left" }""", "{}"));
     }
 
@@ -710,8 +710,8 @@ public sealed class ProjectStoreTests : IDisposable
         AssertRefused("lists 16 independents; there must be 10", Version3($"\"independents\": [{sixteen}]"));
         AssertRefused("lists 9 memory independents; there must be 10", Version3($"\"memoryIndependents\": [{nine}]"));
         AssertRefused(
-            "Memory independent 10 in the file is on memory 129; memories go from 1 to 128",
-            Version3($"\"memoryIndependents\": [{nine}, 129]"));
+            "Memory independent 10 in the file is on memory 513; memories go from 1 to 512",
+            Version3($"\"memoryIndependents\": [{nine}, 513]"));
         AssertRefused("Memory independent 1 in the file is on memory 0", Version3($"\"independents\": [{ten}], \"memoryIndependents\": [0, {nine}]"));
     }
 
@@ -862,8 +862,8 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(project, _store.Current);
         DeskState state = _desk.GetState();
         Assert.Equal(new int[512], state.Channels);
-        Assert.Equal(new int[128], state.MemoryLevels);
-        Assert.Equal(new bool[128], state.MemoryStored);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
+        Assert.Equal(new bool[Desk.MemoryCount], state.MemoryStored);
         Assert.All(state.ChannelNotes, note => Assert.Equal("", note));
         Assert.Equal(Desk.DefaultIndependents(), state.Independents);
         Assert.Equal(100, state.Master);   // master and blackout are not part of a project

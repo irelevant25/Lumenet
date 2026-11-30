@@ -242,6 +242,8 @@ internal sealed class DryWetMidiPorts : IMidiPorts
                 ControlChangeEvent control => new MidiMessage(MidiKind.ControlChange, control.Channel + 1, control.ControlNumber, control.ControlValue),
                 PitchBendEvent bend => new MidiMessage(MidiKind.PitchBend, bend.Channel + 1, 0, bend.PitchValue),
                 ProgramChangeEvent program => new MidiMessage(MidiKind.ProgramChange, program.Channel + 1, program.ProgramNumber, 0),
+                MidiTimeCodeEvent quarter => new MidiMessage(MidiKind.TimecodeQuarter, 1, (int)quarter.Component, quarter.ComponentValue),
+                NormalSysExEvent sysEx => MidiMessage.FullFrame(sysEx.Data),
                 _ => null,
             };
         }

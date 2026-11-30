@@ -13,8 +13,8 @@ public sealed class DeskTests
 
         DeskState state = desk.GetState();
         Assert.Equal(new int[512], state.Channels);
-        Assert.Equal(new int[128], state.MemoryLevels);
-        Assert.Equal(new bool[128], state.MemoryStored);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
+        Assert.Equal(new bool[Desk.MemoryCount], state.MemoryStored);
         Assert.Equal(255, state.Master);
         Assert.False(state.Blackout);
         Assert.Equal(new byte[512], desk.GetOutput());
@@ -221,22 +221,22 @@ public sealed class DeskTests
         AssertOutOfRange("from 0 to 255", () => desk.SetChannel(1, -1));
         AssertOutOfRange("from 0 to 255", () => desk.SetChannel(1, 256));
 
-        AssertOutOfRange("from 1 to 128", () => desk.SetMemoryLevel(0, 0));
-        AssertOutOfRange("from 1 to 128", () => desk.SetMemoryLevel(129, 0));
+        AssertOutOfRange("from 1 to 512", () => desk.SetMemoryLevel(0, 0));
+        AssertOutOfRange("from 1 to 512", () => desk.SetMemoryLevel(513, 0));
         AssertOutOfRange("from 0 to 255", () => desk.SetMemoryLevel(1, -1));
         AssertOutOfRange("from 0 to 255", () => desk.SetMemoryLevel(1, 256));
 
         AssertOutOfRange("from 0 to 255", () => desk.SetMaster(-1));
         AssertOutOfRange("from 0 to 255", () => desk.SetMaster(256));
 
-        AssertOutOfRange("from 1 to 128", () => desk.SaveMemory(0));
-        AssertOutOfRange("from 1 to 128", () => desk.SaveMemory(129));
-        AssertOutOfRange("from 1 to 128", () => desk.LoadMemory(0));
-        AssertOutOfRange("from 1 to 128", () => desk.LoadMemory(129));
-        AssertOutOfRange("from 1 to 128", () => desk.CopyMemory(0, 1));
-        AssertOutOfRange("from 1 to 128", () => desk.CopyMemory(1, 129));
-        AssertOutOfRange("from 1 to 128", () => desk.DeleteMemory(0));
-        AssertOutOfRange("from 1 to 128", () => desk.DeleteMemory(129));
+        AssertOutOfRange("from 1 to 512", () => desk.SaveMemory(0));
+        AssertOutOfRange("from 1 to 512", () => desk.SaveMemory(513));
+        AssertOutOfRange("from 1 to 512", () => desk.LoadMemory(0));
+        AssertOutOfRange("from 1 to 512", () => desk.LoadMemory(513));
+        AssertOutOfRange("from 1 to 512", () => desk.CopyMemory(0, 1));
+        AssertOutOfRange("from 1 to 512", () => desk.CopyMemory(1, 513));
+        AssertOutOfRange("from 1 to 512", () => desk.DeleteMemory(0));
+        AssertOutOfRange("from 1 to 512", () => desk.DeleteMemory(513));
     }
 
     [Fact]
@@ -457,7 +457,7 @@ public sealed class DeskTests
 
         DeskState state = desk.GetState();
         Assert.Equal(new int[512], state.Channels);
-        Assert.Equal(new int[128], state.MemoryLevels);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
         Assert.True(state.MemoryStored[0]);
         Assert.Equal(200, Looks(desk)[0]![0]);
         Assert.Equal(100, state.Master);
@@ -501,7 +501,7 @@ public sealed class DeskTests
         Assert.Equal(1, state.Independents[0]);           // and so is the old binding
         Assert.Equal(400, state.Independents[9]);
         Assert.Equal(99, state.MemoryIndependents[9]);
-        Assert.Equal(new int[128], state.MemoryLevels);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
         Assert.Equal(55, state.Channels[4]);              // the channel faders stay
         Assert.Equal(changes, desk.ProjectChanges);
     }
@@ -511,13 +511,13 @@ public sealed class DeskTests
     {
         var desk = new Desk();
         ProjectContent whole = EmptyProject();
-        byte[]?[] shortLook = new byte[]?[128];
+        byte[]?[] shortLook = new byte[]?[Desk.MemoryCount];
         shortLook[0] = new byte[511];
 
-        Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { Looks = new byte[]?[127] }));
+        Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { Looks = new byte[]?[Desk.MemoryCount - 1] }));
         Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { Looks = shortLook }));
         Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { ChannelNotes = NoNotes(511) }));
-        Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { MemoryNotes = NoNotes(129) }));
+        Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { MemoryNotes = NoNotes(Desk.MemoryCount + 1) }));
         Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { Independents = new int[16] }));
         Assert.Throws<ArgumentException>(() => desk.ReplaceProject(whole with { MemoryIndependents = new int[9] }));
     }
@@ -575,7 +575,7 @@ public sealed class DeskTests
 
         DeskState state = desk.GetState();
         Assert.Equal(NoNotes(512), state.ChannelNotes);
-        Assert.Equal(NoNotes(128), state.MemoryNotes);
+        Assert.Equal(NoNotes(Desk.MemoryCount), state.MemoryNotes);
     }
 
     [Fact]
@@ -664,7 +664,7 @@ public sealed class DeskTests
         Assert.Equal("", desk.SetMemoryNote(1, null));
 
         Assert.Equal(NoNotes(512), desk.GetState().ChannelNotes);
-        Assert.Equal(NoNotes(128), desk.GetState().MemoryNotes);
+        Assert.Equal(NoNotes(Desk.MemoryCount), desk.GetState().MemoryNotes);
     }
 
     [Fact]
@@ -715,8 +715,8 @@ public sealed class DeskTests
 
         AssertOutOfRange("from 1 to 512", () => desk.SetChannelNote(0, "note"));
         AssertOutOfRange("from 1 to 512", () => desk.SetChannelNote(513, "note"));
-        AssertOutOfRange("from 1 to 128", () => desk.SetMemoryNote(0, "note"));
-        AssertOutOfRange("from 1 to 128", () => desk.SetMemoryNote(129, "note"));
+        AssertOutOfRange("from 1 to 512", () => desk.SetMemoryNote(0, "note"));
+        AssertOutOfRange("from 1 to 512", () => desk.SetMemoryNote(513, "note"));
     }
 
     [Fact]
@@ -812,8 +812,8 @@ public sealed class DeskTests
 
         var noSuchMemoryKey = Assert.Throws<ArgumentOutOfRangeException>(() => desk.SetMemoryIndependent(33, 1));
         Assert.Equal("The memory independent must be from 1 to 32, not 33.", noSuchMemoryKey.Message);
-        var noSuchMemory = Assert.Throws<ArgumentOutOfRangeException>(() => desk.SetMemoryIndependent(1, 129));
-        Assert.Equal("The memory must be from 1 to 128, not 129.", noSuchMemory.Message);
+        var noSuchMemory = Assert.Throws<ArgumentOutOfRangeException>(() => desk.SetMemoryIndependent(1, 513));
+        Assert.Equal("The memory must be from 1 to 512, not 513.", noSuchMemory.Message);
 
         Assert.Equal(Desk.DefaultIndependents(), desk.GetState().Independents);
         Assert.Equal(Desk.DefaultMemoryIndependents(), desk.GetState().MemoryIndependents);
@@ -874,10 +874,10 @@ public sealed class DeskTests
 
         DeskState state = desk.GetState();
         Assert.Equal(new int[512], state.Channels);
-        Assert.Equal(new int[128], state.MemoryLevels);
-        Assert.Equal(new bool[128], state.MemoryStored);
+        Assert.Equal(new int[Desk.MemoryCount], state.MemoryLevels);
+        Assert.Equal(new bool[Desk.MemoryCount], state.MemoryStored);
         Assert.Equal(NoNotes(512), state.ChannelNotes);
-        Assert.Equal(NoNotes(128), state.MemoryNotes);
+        Assert.Equal(NoNotes(Desk.MemoryCount), state.MemoryNotes);
         Assert.Equal(Desk.DefaultIndependents(), state.Independents);
         Assert.Equal(Desk.DefaultMemoryIndependents(), state.MemoryIndependents);
         Assert.Equal(100, state.Master);
@@ -905,8 +905,8 @@ public sealed class DeskTests
         Assert.Equal(1536, desk.GetState().ChannelNotes.Length);
         Assert.Equal(200, desk.GetOutput()[1535]);
         AssertOutOfRange("from 1 to 1536", () => desk.SetChannel(1537, 1));
-        AssertOutOfRange("The number of universes must be from 1 to 8, not 9.", () => desk.SetUniverses(9));
-        AssertOutOfRange("The number of universes must be from 1 to 8, not 0.", () => desk.SetUniverses(0));
+        AssertOutOfRange("The number of universes must be from 1 to 16, not 17.", () => desk.SetUniverses(17));
+        AssertOutOfRange("The number of universes must be from 1 to 16, not 0.", () => desk.SetUniverses(0));
     }
 
     [Fact]
@@ -997,7 +997,7 @@ public sealed class DeskTests
     // A project without looks and without notes.
     private static ProjectContent EmptyProject()
     {
-        return new ProjectContent(new byte[]?[128], NoNotes(512), NoNotes(128), Desk.DefaultIndependents());
+        return new ProjectContent(new byte[]?[Desk.MemoryCount], NoNotes(512), NoNotes(Desk.MemoryCount), Desk.DefaultIndependents());
     }
 
     private static string[] NoNotes(int count)

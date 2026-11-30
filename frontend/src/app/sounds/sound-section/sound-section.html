@@ -2,23 +2,25 @@
 
 <div class="body">
   <div class="rows big-scrollbar">
-    <div class="row">
-      @for (number of numbers(); track number) {
-        <lm-fader-strip
-          kind="sound"
-          [number]="number"
-          [value]="levelOf(number)"
-          [lampLevel]="lamp(number)"
-          [blink]="blinks(number)"
-          [note]="nameOf(number)"
-          [choosable]="choosing()"
-          [chosen]="choosing() && store.chosenSound() === number"
-          (valueChange)="store.setSoundLevel(number, $event)"
-          (keyPress)="press(number)"
-          (choose)="store.chosenSound.set(number)"
-        />
-      }
-    </div>
+    @for (row of rows(); track $index) {
+      <div class="row">
+        @for (number of row; track number) {
+          <lm-fader-strip
+            kind="sound"
+            [number]="number"
+            [value]="levelOf(number)"
+            [lampLevel]="lamp(number)"
+            [blink]="blinks(number)"
+            [note]="nameOf(number)"
+            [choosable]="choosing()"
+            [chosen]="choosing() && store.chosenSound() === number"
+            (valueChange)="store.setSoundLevel(number, $event)"
+            (keyPress)="press(number)"
+            (choose)="store.chosenSound.set(number)"
+          />
+        }
+      </div>
+    }
   </div>
 
   <nav class="rail" aria-label="Sound pages" lmDragScroll [lmPressedInSight]="first()">

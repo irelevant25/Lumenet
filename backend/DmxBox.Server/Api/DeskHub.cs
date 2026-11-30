@@ -30,6 +30,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     private readonly Autosave _autosave;
     private readonly MidiControl _midi;
     private readonly OscControl _osc;
+    private readonly TimecodeInput _timecode;
     private readonly SoundStore _soundFiles;
     private readonly SoundEngine _sound;
     private readonly Backups _backups;
@@ -47,6 +48,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <param name="autosave">Keeps the work that is not saved yet.</param>
     /// <param name="midi">The MIDI controllers of the PC.</param>
     /// <param name="osc">OSC from other programs.</param>
+    /// <param name="timecode">The timecode from outside: where it comes from.</param>
     /// <param name="soundFiles">The sound files.</param>
     /// <param name="sound">The sound of the PC: its device.</param>
     /// <param name="backups">The backups of the PC: their folder and setup.</param>
@@ -63,6 +65,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         Autosave autosave,
         MidiControl midi,
         OscControl osc,
+        TimecodeInput timecode,
         SoundStore soundFiles,
         SoundEngine sound,
         Backups backups,
@@ -79,6 +82,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         _autosave = autosave;
         _midi = midi;
         _osc = osc;
+        _timecode = timecode;
         _soundFiles = soundFiles;
         _sound = sound;
         _backups = backups;

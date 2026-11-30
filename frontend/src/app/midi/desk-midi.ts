@@ -116,7 +116,7 @@ export class DeskMidi {
         firstMemory: this.store.firstMemory(),
         memoriesPerPage: this.store.memoriesPerPage(),
         firstEffect: this.store.firstEffect(),
-        effectsPerPage: this.store.stripsPerRow(),
+        effectsPerPage: this.store.effectsPerPage(),
       };
       untracked(() => this.connection.send('ReportMidiPages', pages));
     });
@@ -171,6 +171,11 @@ export class DeskMidi {
   /** OSC: whether the desk program receives it, and on which UDP port. */
   setOsc(on: boolean, port: number): Promise<void> {
     return this.change(() => this.connection.invoke('SetOsc', on, port));
+  }
+
+  /** Where the timecode from outside comes from: "off", "midi" or "artnet" (kept in timecode.json on the PC). */
+  setTimecode(source: string): Promise<void> {
+    return this.change(() => this.connection.invoke('SetTimecode', source));
   }
 
   /** Shows the list of incoming messages (with the last ones at once), or no more. */

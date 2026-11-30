@@ -129,12 +129,13 @@ the top, one line each.
 
 ![The Main view on a PC: channel and memory faders, the master, general, record and stack sections, and the independents](docs/screenshots/main.png)
 
-* **Channels:** two rows of faders (or one, as Settings says). The keys at the right choose which of the 512
+* **Channels:** two rows of faders (or none, 1 or 4, as Settings says). The keys at the right choose which of the 512
   channels of a universe they show, in one column, as big as every key. When they do not fit into it, the
   column scrolls (with the wheel, a finger, the mouse held down on it and pulled, or the keyboard) and keeps
   the lit key in sight. In a project of several universes a key for each, U1, U2 and on, stands
   above the faders and chooses the universe (see [Universes and outputs](#universes-and-outputs)).
-* **Memories:** one row of faders (or two), with page keys for the 128 memories. A memory holds a look:
+* **Memories:** one row of faders (or none, 2 or 4), with page keys for the memories shown (128 at first, up to
+  512; see [Settings](#settings)). A memory holds a look:
   the levels the channel faders were set to at the moment it was saved. Its fader plays that look at the
   fader's level. For every channel the highest value wins, whether it comes from the channel fader or from
   a memory.
@@ -245,9 +246,13 @@ the top, one line each.
   and runs from red to yellow for a sequence; a violet key is half lit for an effect that is there, fully
   lit while it runs, and blinks while it fades in or out. Keys that do not fit into the column go on in
   another one; Edit then stands alone in its row above them.
-* **Effects:** when Settings shows it, a row of effect faders under the memories, with page keys for the
-  64 effects: the fader, the key under it and the effect's name under the key, as on the Effects view.
-* **Sounds:** when Settings shows it, a row of sound faders under them, likewise (see [Sounds](#sounds)).
+* **Effects:** when Settings shows them, rows of effect faders under the memories (1, 2 or 4), with page
+  keys for the effects shown (64 at first, up to 512): the fader, the key under it and the effect's name under
+  the key, as on the Effects view.
+* **Sounds:** when Settings shows them, rows of sound faders under them, likewise (see [Sounds](#sounds)).
+* **More rows than the window holds:** the sections share the height by their rows, and no fader gets lower
+  than 50 pixels. When the rows need more, the faders scroll up and down, and the stack, the master and the
+  keys at the right stay where they are.
 
 ![The Main view with the row of effects under the memories and six effect keys among the independents](docs/screenshots/main-effects.png)
 
@@ -527,11 +532,12 @@ the top, one line each.
     which counts from the moment the cue is up. A cue in parts becomes one fade, as long as its slowest
     part; a delay is added to the fade time. A cue without a time fades in 5 seconds. A last cue that links
     to the first goes round, as the stack does; other links are left out.
-  * **Submasters and groups** become memories too, after the cues, as long as memories are left. There are 128
-    in all: what does not fit is left out, and the window says so.
+  * **Submasters and groups** become memories too, after the cues, as long as memories are left. There are 512
+    in all: what does not fit is left out, and the window says so. Memories above the number a device shows
+    (128 at first) are there all the same: a higher number in Settings shows them (see [Settings](#settings)).
   * **Patch:** the levels go through the file's patch onto the DMX addresses, which are Lumenet's channels;
     a file without a patch has channel 1 on address 1. The project gets as many universes as the highest
-    address needs (address 600 is in the second), up to 8: addresses above 4096 are left out, and the window
+    address needs (address 600 is in the second), up to 16: addresses above 8192 are left out, and the window
     says so. The note under a channel names the console channel on that address ("Ch 7"; under it the share,
     if the patch gives less than 100 %).
   * **Notes under the memories:** the cue, submaster or group and the start of its label, like "Cue 4.5" over
@@ -564,7 +570,7 @@ the top, one line each.
   folder, and often beside the workspace. **Import** then makes the project, in place of the open one as with
   Load, and the window says what came across and what was left out.
   * **Fixtures** become lights of the stage at their addresses, of their kind; universe 1 of QLC+ is universe 1
-    here, up to 8. A pack of dimmers that QLC+ makes itself is a light for each channel, one of its RGB panels a
+    here, up to 16. A pack of dimmers that QLC+ makes itself is a light for each channel, one of its RGB panels a
     light of its cells. A fixture of a kind not found keeps its channels without a kind (X), and shows no light;
     Edit on the Stage view gives it its kind later. The lights stand where QLC+'s 2D monitor has them, scaled to
     the stage (a light without colors of its own in the color of its gel there); without a monitor, in rows.
@@ -579,7 +585,7 @@ the top, one line each.
     a pan or a tilt; any other shape a circle), an RGB matrix the effect nearest to its pattern: a plain color
     a color fade, Fill, Marquee and Even/Odd a chase, Waves a ripple, Plasma plasma, Gradient a gradient,
     Stripes and Vertical fall bars, Noise and the random ones sparkles, Strobe a pulse. A sequence does not play
-    a sequence: a step of a chaser that plays a chaser is left out. When the 128 memories do not do for all,
+    a sequence: a step of a chaser that plays a chaser is left out. When the 512 memories do not do for all,
     scenes with the same levels share one.
   * **The first cue list** of the virtual console becomes the stack: a cue for each step of its chaser, with
     its times. A step that waits for a press waits for GO, one with a hold goes on after it.
@@ -601,8 +607,9 @@ the top, one line each.
 
 ## Universes and outputs
 
-A universe is the 512 channels one DMX cable carries. A project has 1 to 8 of them (Settings, Universes; the
-project keeps the number, and a project from before has one). The channels of every universe are numbered 1
+A universe is the 512 channels one DMX cable carries. A project has 1 to 16 of them (Settings, Universes; the
+project keeps the number, and a project from before has one; a project of more than 8 is a file of version
+14). The channels of every universe are numbered 1
 to 512, as on the cable.
 
 ![The channel faders of the second universe, with U1 and U2 above them, and two outputs playing](docs/screenshots/universes.png)
@@ -926,13 +933,13 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   the special light is a sequence. A release of a cue that is not on does nothing, and when the cue it
   names is taken out of the stack, it names none. Where two cues that are on use the same fader, the later
   one's value counts; when it goes, the earlier one's counts again.
-* **Effect** is a kind of cue too: its number is an effect, chosen from the 64 (`3: Chase`). Going to it
+* **Effect** is a kind of cue too: its number is an effect, chosen from the effects shown and any other that exists (`3: Chase`). Going to it
   brings the effect's fader up to the cue's value in its up time, which starts the effect; leaving it brings
   the fader back to zero in its down time, which stops the effect. Add and a release work on it as on any
   cue. The stack uses the cue's times, not the effect's own fade times, and moves the effect's real fader,
   so the Effects view and the row on Main show it. (A sequence plays the effect without moving the fader:
   see the Sequences view.)
-* **Sound** is a kind of cue too, chosen from the 64 sounds (`2: Rain`): going to it brings the sound's
+* **Sound** is a kind of cue too, chosen from the sounds shown and any other that exists (`2: Rain`): going to it brings the sound's
   fader up to the cue's value in its up time, which starts the sound; leaving it brings the fader down in
   its down time, which stops it. **Continue** (the box after Add, only for a sound) keeps the cue on
   through every cue after it, with Add or without, until the sound ends by itself (a sound in a loop never
@@ -947,9 +954,11 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   it runs as always, its moments for At too. It can be switched while the stack is live. A later cue of the
   same sound without Mute is heard; the muted one stays unheard on its way down, and Stack off stops it. A
   project with a muted cue is a file of version 11.
-* **At** (the column after Down) lets a cue come at a moment of a sound instead of GO. Press it, choose
-  the sound and type the moment (`1:15.5`, or `75.5` in seconds), or press **Now** while the sound plays to
-  take where it is; **Use** gives the cue that moment, **None** takes it away. While the stack is live and
+* **At** (the column after Down) lets a cue come at a moment of a sound instead of GO, or at a time of a
+  timecode. Press it, choose the sound and type the moment (`1:15.5`, or `75.5` in seconds), or press **Now**
+  while the sound plays to take where it is; for **Timecode**, the first in the list, type the time with its
+  frame (`01:00:12:05`), or press Now while the timecode comes in (see [Timecode](#timecode)). **Use** gives
+  the cue that moment, **None** takes it away. While the stack is live and
   the cue before is on, the cue comes the moment the sound gets there, as if GO was pressed then. GO still
   goes earlier, and the next cue with a moment then waits for its own. A wait does not take the stack on
   to a cue with a moment. Past several moments at once (a double click further on in the wave), the stack
@@ -958,12 +967,14 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   GO, and the stack never goes round from the last cue by a moment. At works while the stack is live
   too: the moments are set in a rehearsal. The wave of the sound that plays has a thin amber line at the
   moment of each of its cues, and the Current card says which moment the stack waits for. A project with
-  a moment is a file of version 10.
+  a moment is a file of version 10. A time of the timecode works the same way, the timecode in place of the
+  sound: while no timecode comes in, its cues wait for GO. A project with one is a file of version 14.
 * **Learn** (beside Add cue) sets the moments in a rehearsal with the music: while it blinks, each GO
-  stores where the sound that plays is (of several, the one that started last) into the cue it goes to,
+  stores where the sound that plays is (of several, the one that started last; while a timecode comes in, its
+  time) into the cue it goes to,
   and goes on also while a fade or a wait runs, so GO can be pressed on the beat. Press Learn again to
-  stop; Stack off stops it too. A GO while no sound plays leaves the cue's moment as it was, and Undo takes
-  a learned moment back.
+  stop; Stack off stops it too. A GO while no sound plays and no timecode comes in leaves the cue's moment as
+  it was, and Undo takes a learned moment back.
 * **Disabled** (the box at the end of a row) skips a cue without taking it out: the stack passes over it
   with GO, Next, Back and when it goes on by itself, and going live starts at the first cue that is not
   skipped. It can be switched while the stack is live too, as a way out when something goes wrong, but not
@@ -992,7 +1003,7 @@ An effect is a shape the desk works out anew all the time, on lights of the stag
 that are stored: the heads go round in a circle, a sine runs through a row of lights, the lights go through a
 rainbow, bars move over the cells of LED bars. It works on the lights of a group or on lights chosen on the
 plan; a pixel effect works on every cell of its lights, by where the cell is on the stage. A project has up to
-64 effects. The desk program plays them, so every output, every device and the Stage view get the same.
+512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same.
 
 ![The Effects view: the effects of the example 7 Effects, four of them running, and effect 1, a circle of the heads, in the editor with its preview](docs/screenshots/effects.png)
 
@@ -1139,7 +1150,8 @@ the size and the spread, as "effect 3 speed = 120 BPM". A MIDI controller does i
 ## Sounds
 
 A sound is a file (music, a noise, a voice) that the desk program plays on a device of its PC: MP3, WAV,
-AIFF, FLAC, M4A, AAC or WMA. A project has up to 64 sounds, numbered like the effects. The desk program mixes
+AIFF, FLAC, M4A, AAC or WMA. A project has up to 512 sounds, numbered like the effects (the views show 64 at first; see
+[Settings](#settings)). The desk program mixes
 them itself, as many at once as are up, and plays them out of one device; the files stay with the desk
 program and are saved with the project (see [The files](#the-files)). Sounds play on Windows; on another
 system the desk program plays them without a sound. A sound can also be a track of the USB stick of a
@@ -1285,8 +1297,8 @@ it, and each sound knows which it is. The desk works the mixer over the network 
   section) and on the Stack view (lying, beside the master section).
 * **Sound keys** of the independents: when Settings shows them, keys that start and stop their sounds (see
   the independents above).
-* **The row of sounds:** when Settings shows it, a row of sound faders under the memories (and the
-  effects), with page keys for the 64 sounds, as on the Sounds view.
+* **The rows of sounds:** when Settings shows them, rows of sound faders under the memories (and the
+  effects), with page keys for the sounds shown, as on the Sounds view.
 * **Copy and Del** of Record work on the keys of the sounds and of the effects too, as on the memories: a
   sound goes onto a sound and an effect onto an effect; a memory key pressed instead says so.
 
@@ -1311,8 +1323,8 @@ cannot be played. A track of the mixer has no file: a project keeps its playlist
 
 ### Keys and MIDI
 
-The sound keys (1 to 64), the sound pages, MUTE and LISTEN have shortcuts, and a MIDI controller can press
-them. Its faders can move the sound faders (fader.sound.1 to 64) and the volume of all sounds
+The sound keys (1 to 512; the lists show those of the sounds shown), the sound pages, MUTE and LISTEN have shortcuts, and a MIDI controller can press
+them. Its faders can move the sound faders (fader.sound.1 to 512) and the volume of all sounds
 (fader.sound-volume: -100 dB at the bottom, 0 dB at the top, -12 dB half way, as on the page).
 
 ## The console
@@ -1537,26 +1549,35 @@ set up), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyb
 (the outputs of the project, see [The outputs](#the-outputs)), **RDM** (the lights with RDM on the lines of
 the boxes, see [RDM](#rdm)), **Backup** (see [Backup](#backup)) and
 **About** (the version, an update, and what Lumenet is made with; see [Updates](#updates)). Between Keyboard
-and Outputs stands **MIDI**: the MIDI controllers and OSC (see [MIDI controllers](#midi-controllers)). The address names the tab (`/settings#keyboard`), so a reload keeps
+and Outputs stands **MIDI**: the MIDI controllers, OSC and the timecode (see [MIDI controllers](#midi-controllers)). The address names the tab (`/settings#keyboard`), so a reload keeps
 it, and the arrow keys go from tab to tab. Every label stands beside its field.
 
+* **↺** (at the right of the title Main view): the fields of the main view as they are at first, from
+  Channels on a page to the keys of the independents. The universes, the zoom (which has its own Reset) and
+  the autosave stay. It is dark while there is nothing to set back, as ↺ of the views is.
 * **Channels on a page** (Main): Auto (a row of 32 or 16 by the window, as above), or 8, 16, 32, 64 or 128.
-* **Rows of channel faders** and **rows of memory faders** (Main): 1 or 2 of each, at first 2 and 1. A
-  channel size is spread over the rows of channels, and a row of memories is as long as a row of channels:
-  with 8 in two rows, rows of 4, and 4 memories on a page, so 64 channel pages and 32 memory pages. The two
-  sections share the height in the proportion of their rows. A line of more faders than the window is made
-  for gets narrower faders, down to 28 pixels; only rows that do not fit even then scroll sideways, the
-  channels and the memories each on their own, with a big scrollbar. The Memories and Sequences views keep
-  the rows of the window.
-* **Steps the stack wheel shows** (Main): 1, 3, 5, 7 or 9; at first 7. (A browser that kept its settings
+* **Rows of channel faders**, **rows of memory faders**, **rows of effect faders** and **rows of sound faders**
+  (Main): None, 1, 2 or 4 of each; at first 2 of channels, 1 of memories, and none of effects and of sounds.
+  With None, Main has no faders of that kind, and its keys of the independents, its view and the stack work
+  as ever (a page is then one row, for the keys and controllers that turn pages). A channel size is spread
+  over the rows of channels, and a row of memories, effects or sounds is as long as a row of channels: with 8
+  in two rows, rows of 4, and 4 memories on a page, so 64 channel pages and 32 memory pages of 128 memories.
+  The sections share the height in the proportion of their rows, and no fader gets lower than 50 pixels:
+  rows that need more height than the window has scroll the faders up and down (the stack and the keys at
+  the right stay). A line of more faders than the window is made for gets narrower faders, down to 28
+  pixels; only rows that do not fit even then scroll sideways, each section on its own, with a big
+  scrollbar. The Memories and Sequences views keep the rows of the window. With no faders of any kind,
+  Main says where they are chosen.
+* **Cues the stack wheel shows** (Main): 1, 3, 5, 7 or 9; at first 7. (A browser that kept its settings
   before 7 was the first keeps the 3 it had; choose 7 here once.)
-* **Row of effect faders** (Main): None (at first), or 1: a row under the memories, as high as a row of
-  memories (see [Effects](#effects)).
-* **Row of sound faders** (Main): None (at first), or 1: a row under the memories and the effects (see
-  [Sounds](#sounds)).
+* **Memories shown**, **Effects shown** and **Sounds shown** (Main and the views): 8, 16, 32, 64, 128, 256 or
+  512; at first 128, 64 and 64. A project always has 512 of each; this says how many this device shows on its
+  page keys, views and lists. One above the number keeps what it holds and plays in the stack, in sequences
+  and on the console all the same; it is only not shown. A project with a memory above 128, or an effect or a
+  sound above 64, is a file of version 14.
 * **Keys of the independents:** how many green, red, violet and sound keys the column shows, 0 to 32 of
   each (at first 10, 10, none and none); with 0 of all, Main has no independents.
-* **Universes of the project:** 1 to 8, of 512 channels each (see [Universes and outputs](#universes-and-outputs)).
+* **Universes of the project:** 1 to 16, of 512 channels each (see [Universes and outputs](#universes-and-outputs)).
   The project keeps it, and the list shows the project's number until the desk program has taken a new one.
   Locked while the stack is live.
 * **Zoom:** the minus and plus keys make the whole page smaller or bigger, from 50 % to 200 % in steps of
@@ -1833,5 +1854,23 @@ other program sends to this PC at that port. It belongs to the PC, as MIDI does.
 
 The desk sends nothing back over OSC yet: a layout of TouchOSC does not see the desk's levels.
 
-Not yet: MIDI clock, MIDI timecode and MIDI Show Control (with beats and the sound later), and MIDI sent to
-other programs.
+Not yet: MIDI clock and MIDI Show Control (with beats and the sound later), and MIDI sent to other
+programs.
+
+### Timecode
+
+A video player, a multitrack or another console can run the stack by its timecode: a cue with a time of the
+timecode comes when the timecode gets there (At, see [The Stack view](#the-stack-view)). **Timecode** on the
+MIDI tab says where the timecode comes from. It belongs to the PC, as MIDI and OSC do, and is off at first.
+
+* **MIDI timecode:** from the MIDI devices the desk uses (ticked above): the quarter frames while it runs, and
+  a full frame when the sender jumps to another time.
+* **Art-Net timecode:** from the network, on UDP port 6454, the port of Art-Net (other Art-Net programs on
+  this PC can listen there too). It is taken from every computer of the network, also while LAN is off:
+  choosing it here on the PC allows it.
+* **The time that comes in** stands beside the choice with its frames a second, "01:00:12:05 (25)", and the
+  line at the top of the Stack view says it too. A timecode that stops for a second is gone: the cues with a
+  time then wait for GO.
+* **Frames:** 24, 25, 29.97 (drop frame) or 30 a second, as the sender says. A time is typed with its frame
+  (`01:00:12:05`, or `01:00:12.05`), and a cue at frame 5 comes at frame 5 whatever the rate.
+* **Not yet:** LTC, timecode as sound on an input of the PC.

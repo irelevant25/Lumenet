@@ -458,12 +458,12 @@ export abstract class DeskStoreState {
   readonly windowStripsPerRow = signal(STRIPS_PER_ROW_WIDE);
   /**
    * Faders in one row of the main view: as the window size has it, or the channel size chosen in
-   * Settings spread over the rows of channels. A row that is then too wide for the window
-   * scrolls sideways.
+   * Settings spread over the rows of channels (over one, when Main shows none). A row that is then
+   * too wide for the window scrolls sideways.
    */
   readonly stripsPerRow = computed(() => {
     const size = this.settings.channelSize();
-    return size === 'auto' ? this.windowStripsPerRow() : size / this.settings.channelRows();
+    return size === 'auto' ? this.windowStripsPerRow() : size / Math.max(1, this.settings.channelRows());
   });
   /** True in the mobile layout, where the sections stand under each other and the page scrolls. */
   readonly mobile = signal(false);
@@ -471,9 +471,23 @@ export abstract class DeskStoreState {
   readonly phone = signal(false);
   /** The memory the Memories view shows the content of. */
   readonly inspectedMemory = signal(1);
-  /** A page of channels on the main view is its rows of channel faders (two at first), a page of memories its rows of memory faders (one). */
-  readonly channelsPerPage = computed(() => this.settings.channelRows() * this.stripsPerRow());
-  readonly memoriesPerPage = computed(() => this.settings.memoryRows() * this.stripsPerRow());
+  /**
+   * A page of channels on the main view is its rows of channel faders (two at first), a page of
+   * memories its rows of memory faders (one), of effects and of sounds their rows likewise. Where Main
+   * shows no row of a kind (Settings: None), a page is still a row, for the keys and the controllers
+   * that turn pages.
+   */
+  readonly channelsPerPage = computed(() => Math.max(1, this.settings.channelRows()) * this.stripsPerRow());
+  readonly memoriesPerPage = computed(() => Math.max(1, this.settings.memoryRows()) * this.stripsPerRow());
+  readonly effectsPerPage = computed(() => Math.max(1, this.settings.effectRows()) * this.stripsPerRow());
+  readonly soundsPerPage = computed(() => Math.max(1, this.settings.soundRows()) * this.stripsPerRow());
+  /**
+   * How many memories, effects and sounds this device shows on every view (Settings): 128, 64 and 64 at
+   * first. The desk has 512 of each and keeps those beyond as they are.
+   */
+  readonly shownMemories = computed(() => this.settings.memoryCount());
+  readonly shownEffects = computed(() => this.settings.effectCount());
+  readonly shownSounds = computed(() => this.settings.soundCount());
   /**
    * A page of memories on the Memories and Sequences views: one row, as the window has it, whatever
    * Settings says for the main view; on a phone one line of 8, over the 8 columns of their tables.
@@ -494,24 +508,30 @@ export abstract class DeskStoreState {
   /** The universe whose channels the channel faders show: its U key is lit, and its pages are offered. */
   readonly shownUniverse = computed(() => universeOf(this.firstChannel()));
   /** The first memory of the page that is shown on the main view. */
-  readonly firstMemory = computed(() => pageStart(this.wantedMemory(), this.memoriesPerPage()));
+  readonly firstMemory = computed(() =>
+    pageStart(Math.min(this.wantedMemory(), this.shownMemories()), this.memoriesPerPage()),
+  );
   /** The first memory of the page that is shown on the Memories and Sequences views. */
   readonly viewFirstMemory = computed(() =>
-    pageStart(this.wantedMemory(), this.viewMemoriesPerPage()),
+    pageStart(Math.min(this.wantedMemory(), this.shownMemories()), this.viewMemoriesPerPage()),
   );
-  /** An effect that must be on the page of effects shown: on the main view a row as long as the memories', on the Effects view the window's. */
+  /** An effect that must be on the page of effects shown: on the main view its rows (each as long as the memories'), on the Effects view the window's row. */
   protected readonly wantedEffect = signal(1);
-  readonly firstEffect = computed(() => pageStart(this.wantedEffect(), this.stripsPerRow()));
+  readonly firstEffect = computed(() =>
+    pageStart(Math.min(this.wantedEffect(), this.shownEffects()), this.effectsPerPage()),
+  );
   readonly viewFirstEffect = computed(() =>
-    pageStart(this.wantedEffect(), this.viewStripsPerPage()),
+    pageStart(Math.min(this.wantedEffect(), this.shownEffects()), this.viewStripsPerPage()),
   );
   /** The effect the editor of the Effects view works on. */
   readonly chosenEffect = signal(1);
-  /** A sound that must be on the page of sounds shown: on the main view a row as long as the memories', on the Sounds view the window's. */
+  /** A sound that must be on the page of sounds shown: on the main view its rows (each as long as the memories'), on the Sounds view the window's row. */
   protected readonly wantedSound = signal(1);
-  readonly firstSound = computed(() => pageStart(this.wantedSound(), this.stripsPerRow()));
+  readonly firstSound = computed(() =>
+    pageStart(Math.min(this.wantedSound(), this.shownSounds()), this.soundsPerPage()),
+  );
   readonly viewFirstSound = computed(() =>
-    pageStart(this.wantedSound(), this.viewStripsPerPage()),
+    pageStart(Math.min(this.wantedSound(), this.shownSounds()), this.viewStripsPerPage()),
   );
   /** The sound the Sounds view works on. */
   readonly chosenSound = signal(1);

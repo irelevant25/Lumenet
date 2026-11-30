@@ -11,7 +11,7 @@ Who fits each part (PARTS[ref]["by"]):
 
 Pin numbers were checked against the KiCad symbols (scripts/kilib.py prints them) and the datasheets:
 RP2040 (QFN-56), WCH CH334F (QFN-24, datasheet V2.5 table 1-3), W25Q128JV (SOIC-8 208 mil), 6N137S (DIP-8 with
-gull-wing leads), ST485B (SOIC-8, same pins as MAX485), XC6206P332MR (SOT-23:
+gull-wing leads), THVD2410 (SOIC-8, same pins as MAX485; TI SLLSF20B), XC6206P332MR (SOT-23:
 1 GND, 2 VOUT, 3 VIN), Mornsun B0505XT-1WR3 (1 GND, 2 Vin, 4 0V, 5 +Vo, 8 NC; datasheet 2022.01.08-A/5).
 """
 
@@ -151,8 +151,8 @@ PARTS = {
     "C30": C("100n", C100N, "U6"),
     "C31": C("100n", C100N, "U7"),
     "C32": C("100n", C100N, "U8"),
-    "U9": part("Interface_UART:MAX485E", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "ST485BDR", "C91197", "jlc",
-               "RS-485 transceiver (ST485B: MAX485 pins, 0.3 mA)"),
+    "U9": part("Interface_UART:MAX485E", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "THVD2410DR", "C1849398", "jlc",
+               "RS-485 transceiver (TI THVD2410: MAX485 pins, takes up to 70 V on A and B)"),
     "C33": C("100n", C100N, "U9"),
     "R30": R("470", "C23179", "RDM line bias: Data+ up"),
     "R31": R("120", "C17909", "line termination at the box", fp="Resistor_SMD:R_1206_3216Metric"),

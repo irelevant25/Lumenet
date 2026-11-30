@@ -74,11 +74,14 @@ export type ActionGroup = (typeof ACTION_GROUPS)[number];
 
 /**
  * The most page keys there can be: with 8 channels on a page, 64 pages of channels in a universe
- * (the page keys are those of the universe shown), and 32 of memories.
+ * (the page keys are those of the universe shown), and with pages of 4 memories 128 of memories (lists
+ * show those of the memories a device shows, Settings). A channel size of 8 in four rows makes pages
+ * of 2 memories, effects or sounds: the pages beyond these have their keys on the page, and Next and
+ * Previous, but no shortcut of their own.
  */
 export const MAX_CHANNEL_PAGES = UNIVERSE_SIZE / 8;
 export const MAX_MEMORY_PAGES = MEMORY_COUNT / 4;
-/** With 4 effects in a row (a channel size of 8 in two rows), 16 pages of effects. */
+/** With 4 effects on a page (a channel size of 8 in two rows), 128 pages of effects. */
 export const MAX_EFFECT_PAGES = MAX_EFFECTS / 4;
 /** The same for sounds. */
 export const MAX_SOUND_PAGES = MAX_SOUNDS / 4;
@@ -255,7 +258,7 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
     label: `Memory page ${page}`,
     run: ({ store }) => {
       const first = (page - 1) * store.memoriesPerPage() + 1;
-      if (first <= MEMORY_COUNT) store.showMemoryPage(first);
+      if (first <= store.shownMemories()) store.showMemoryPage(first);
     },
   })),
   ...[-1, 1].map(
@@ -265,7 +268,7 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
       label: step > 0 ? 'Next memory page' : 'Previous memory page',
       run: ({ store }) => {
         const first = store.firstMemory() + step * store.memoriesPerPage();
-        if (first >= 1 && first <= MEMORY_COUNT) store.showMemoryPage(first);
+        if (first >= 1 && first <= store.shownMemories()) store.showMemoryPage(first);
       },
     }),
   ),
@@ -274,8 +277,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
     group: 'Effect pages',
     label: `Effect page ${page}`,
     run: ({ store }) => {
-      const first = (page - 1) * store.stripsPerRow() + 1;
-      if (first <= MAX_EFFECTS) store.showEffectPage(first);
+      const first = (page - 1) * store.effectsPerPage() + 1;
+      if (first <= store.shownEffects()) store.showEffectPage(first);
     },
   })),
   ...[-1, 1].map(
@@ -284,8 +287,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
       group: 'Effect pages',
       label: step > 0 ? 'Next effect page' : 'Previous effect page',
       run: ({ store }) => {
-        const first = store.firstEffect() + step * store.stripsPerRow();
-        if (first >= 1 && first <= MAX_EFFECTS) store.showEffectPage(first);
+        const first = store.firstEffect() + step * store.effectsPerPage();
+        if (first >= 1 && first <= store.shownEffects()) store.showEffectPage(first);
       },
     }),
   ),
@@ -294,8 +297,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
     group: 'Sound pages',
     label: `Sound page ${page}`,
     run: ({ store }) => {
-      const first = (page - 1) * store.stripsPerRow() + 1;
-      if (first <= MAX_SOUNDS) store.showSoundPage(first);
+      const first = (page - 1) * store.soundsPerPage() + 1;
+      if (first <= store.shownSounds()) store.showSoundPage(first);
     },
   })),
   ...[-1, 1].map(
@@ -304,13 +307,13 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
       group: 'Sound pages',
       label: step > 0 ? 'Next sound page' : 'Previous sound page',
       run: ({ store }) => {
-        const first = store.firstSound() + step * store.stripsPerRow();
-        if (first >= 1 && first <= MAX_SOUNDS) store.showSoundPage(first);
+        const first = store.firstSound() + step * store.soundsPerPage();
+        if (first >= 1 && first <= store.shownSounds()) store.showSoundPage(first);
       },
     }),
   ),
 
-  // All 4096; the Keyboard panel lists those of the project's universes, and a key of a universe
+  // All 8192; the Keyboard panel lists those of the project's universes, and a key of a universe
   // the project does not have does nothing.
   ...numbered(MAX_CHANNELS, (channel) => ({
     id: `channel.${channel}`,
@@ -438,10 +441,10 @@ export function slotKey(id: string, store: DeskStore): string | null | undefined
   }
   if (slot[1] === 'memory') {
     const memory = store.firstMemory() + place - 1;
-    return place <= store.memoriesPerPage() && memory <= MEMORY_COUNT ? `memory.${memory}` : null;
+    return place <= store.memoriesPerPage() && memory <= store.shownMemories() ? `memory.${memory}` : null;
   }
   const effect = store.firstEffect() + place - 1;
-  return place <= store.stripsPerRow() && effect <= MAX_EFFECTS ? `effect.${effect}` : null;
+  return place <= store.effectsPerPage() && effect <= store.shownEffects() ? `effect.${effect}` : null;
 }
 
 function view(name: string, label: string, url: string): DeskAction {

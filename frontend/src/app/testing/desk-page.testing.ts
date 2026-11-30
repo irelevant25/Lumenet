@@ -354,6 +354,13 @@ export class FakeConnection {
         osc: { on, port, state: on ? 'listening' : 'off', problem: null },
       });
     }
+    if (method === 'SetTimecode') {
+      const [source] = args as ['off' | 'midi' | 'artnet'];
+      return (this.midi = {
+        ...midi,
+        timecode: { source, state: source === 'off' ? 'off' : 'listening', problem: null, port: midi.timecode?.port ?? 6454 },
+      });
+    }
     return undefined;
   }
 

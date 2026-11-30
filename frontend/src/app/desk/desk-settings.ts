@@ -17,13 +17,20 @@ export type ChannelSize = 'auto' | 8 | 16 | 32 | 64 | 128;
 /** The choices of the channel size, in the order the Settings view offers them. */
 export const CHANNEL_SIZES: readonly ChannelSize[] = ['auto', 8, 16, 32, 64, 128];
 
-/** Rows of faders on the main view: of channels (2 at first), of memories (1 at first). */
-export type RowCount = 1 | 2;
-export const ROW_COUNTS: readonly RowCount[] = [1, 2];
+/**
+ * Rows of faders on the main view, of each kind alike: none, 1, 2 or 4. At first 2 rows of channels,
+ * 1 of memories, and none of effects and of sounds.
+ */
+export type RowCount = 0 | 1 | 2 | 4;
+export const ROW_COUNTS: readonly RowCount[] = [0, 1, 2, 4];
 
-/** The row of effect faders on the main view: none at first, or one, under the memories; the row of sound faders likewise. */
-export type EffectRowCount = 0 | 1;
-export const EFFECT_ROW_COUNTS: readonly EffectRowCount[] = [0, 1];
+/**
+ * How many memories, effects and sounds this device shows, on every view: the desk always has 512 of
+ * each, and keeps those beyond what a device shows as they are. 128 memories, 64 effects and 64 sounds
+ * at first.
+ */
+export type ShownCount = 8 | 16 | 32 | 64 | 128 | 256 | 512;
+export const SHOWN_COUNTS: readonly ShownCount[] = [8, 16, 32, 64, 128, 256, 512];
 
 /** How many steps the stack wheel on the main view shows: the current one in the middle. */
 export type WheelSize = 1 | 3 | 5 | 7 | 9;
@@ -68,8 +75,16 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, string>> = {
  */
 export interface DeskSettingsData {
   readonly channelSize: ChannelSize;
+  /** Rows of channel faders on the main view: 0 (none), 1, 2 (at first) or 4. */
   readonly channelRows: RowCount;
+  /** Rows of memory faders on the main view: 0 (none), 1 (at first), 2 or 4. */
   readonly memoryRows: RowCount;
+  /** How many memories every view shows: 128 at first, of the 512 the desk has. */
+  readonly memoryCount: ShownCount;
+  /** How many effects every view shows: 64 at first, of the 512 the desk has. */
+  readonly effectCount: ShownCount;
+  /** How many sounds every view shows: 64 at first, of the 512 the desk has. */
+  readonly soundCount: ShownCount;
   /** How many steps the stack wheel on the main view shows. */
   readonly wheelSize: WheelSize;
   /** How many of the 32 channel keys of the independents are shown, 0 to 32. */
@@ -80,10 +95,10 @@ export interface DeskSettingsData {
   readonly effectKeys: number;
   /** How many of the 32 sound keys of the independents are shown, 0 to 32; none at first. */
   readonly soundKeys: number;
-  /** The row of effect faders under the memories on the main view: 0 (none, at first) or 1. */
-  readonly effectRows: EffectRowCount;
-  /** The row of sound faders under the memories (and the effects) on the main view: 0 (none, at first) or 1. */
-  readonly soundRows: EffectRowCount;
+  /** Rows of effect faders under the memories on the main view: 0 (none, at first), 1, 2 or 4. */
+  readonly effectRows: RowCount;
+  /** Rows of sound faders under the memories (and the effects) on the main view: 0 (none, at first), 1, 2 or 4. */
+  readonly soundRows: RowCount;
   /** The zoom of the whole page, 1 as it is: as the browser's own zoom does, on this page only. */
   readonly zoom: number;
   /** The keyboard shortcuts: for each key of the desk that has one, by its name (see desk-actions.ts), the keys that press it. */
@@ -110,6 +125,9 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   channelSize: 'auto',
   channelRows: 2,
   memoryRows: 1,
+  memoryCount: 128,
+  effectCount: 64,
+  soundCount: 64,
   wheelSize: 7,
   channelKeys: DEFAULT_SHOWN_KEYS,
   memoryKeys: DEFAULT_SHOWN_KEYS,
@@ -135,6 +153,9 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     channelSize: settings.channelSize,
     channelRows: settings.channelRows,
     memoryRows: settings.memoryRows,
+    memoryCount: settings.memoryCount,
+    effectCount: settings.effectCount,
+    soundCount: settings.soundCount,
     wheelSize: settings.wheelSize,
     channelKeys: settings.channelKeys,
     memoryKeys: settings.memoryKeys,
@@ -148,6 +169,30 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     viewOrder: settings.viewOrder,
     stagePanel: settings.stagePanel,
     stageStack: settings.stageStack,
+  };
+}
+
+/**
+ * The fields of the Main view part of Settings, which its ↺ sets back to how they are at first: the
+ * channels on a page, the rows of faders of each kind, how many memories, effects and sounds are shown,
+ * the cues of the stack wheel and the keys of the independents. The universes belong to the project,
+ * the zoom has a Reset of its own, and the autosave belongs to the desk program.
+ */
+export function mainViewPart(settings: DeskSettingsData): Partial<DeskSettingsData> {
+  return {
+    channelSize: settings.channelSize,
+    channelRows: settings.channelRows,
+    memoryRows: settings.memoryRows,
+    effectRows: settings.effectRows,
+    soundRows: settings.soundRows,
+    memoryCount: settings.memoryCount,
+    effectCount: settings.effectCount,
+    soundCount: settings.soundCount,
+    wheelSize: settings.wheelSize,
+    channelKeys: settings.channelKeys,
+    memoryKeys: settings.memoryKeys,
+    effectKeys: settings.effectKeys,
+    soundKeys: settings.soundKeys,
   };
 }
 
@@ -177,13 +222,16 @@ export function settingsOf(raw: unknown): DeskSettingsData {
     channelSize: oneOf(kept['channelSize'], CHANNEL_SIZES, DEFAULT_SETTINGS.channelSize),
     channelRows: oneOf(kept['channelRows'], ROW_COUNTS, DEFAULT_SETTINGS.channelRows),
     memoryRows: oneOf(kept['memoryRows'], ROW_COUNTS, DEFAULT_SETTINGS.memoryRows),
+    memoryCount: oneOf(kept['memoryCount'], SHOWN_COUNTS, DEFAULT_SETTINGS.memoryCount),
+    effectCount: oneOf(kept['effectCount'], SHOWN_COUNTS, DEFAULT_SETTINGS.effectCount),
+    soundCount: oneOf(kept['soundCount'], SHOWN_COUNTS, DEFAULT_SETTINGS.soundCount),
     wheelSize: oneOf(kept['wheelSize'], WHEEL_SIZES, DEFAULT_SETTINGS.wheelSize),
     channelKeys: keyCount(kept['channelKeys'], CHANNEL_INDEPENDENT_COUNT),
     memoryKeys: keyCount(kept['memoryKeys'], MEMORY_INDEPENDENT_COUNT),
     effectKeys: keyCount(kept['effectKeys'], EFFECT_INDEPENDENT_COUNT, DEFAULT_SETTINGS.effectKeys),
     soundKeys: keyCount(kept['soundKeys'], SOUND_INDEPENDENT_COUNT, DEFAULT_SETTINGS.soundKeys),
-    effectRows: oneOf(kept['effectRows'], EFFECT_ROW_COUNTS, DEFAULT_SETTINGS.effectRows),
-    soundRows: oneOf(kept['soundRows'], EFFECT_ROW_COUNTS, DEFAULT_SETTINGS.soundRows),
+    effectRows: oneOf(kept['effectRows'], ROW_COUNTS, DEFAULT_SETTINGS.effectRows),
+    soundRows: oneOf(kept['soundRows'], ROW_COUNTS, DEFAULT_SETTINGS.soundRows),
     // settings kept before the zoom (2026-11-24) have a size of the lettering, "fontScale": passed over
     zoom: zoomOf(kept['zoom']),
     shortcuts: shortcuts(kept['shortcuts']),
@@ -268,6 +316,9 @@ export class DeskSettings {
   readonly channelSize = computed(() => this.data().channelSize);
   readonly channelRows = computed(() => this.data().channelRows);
   readonly memoryRows = computed(() => this.data().memoryRows);
+  readonly memoryCount = computed(() => this.data().memoryCount);
+  readonly effectCount = computed(() => this.data().effectCount);
+  readonly soundCount = computed(() => this.data().soundCount);
   readonly wheelSize = computed(() => this.data().wheelSize);
   readonly channelKeys = computed(() => this.data().channelKeys);
   readonly memoryKeys = computed(() => this.data().memoryKeys);
@@ -284,6 +335,14 @@ export class DeskSettings {
   readonly stageStack = computed(() => this.data().stageStack);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
   readonly settingsPart = computed(() => settingsPart(this.data()));
+
+  /** True while the Main view part of Settings is as it is at first: then its ↺ has nothing to do. */
+  readonly mainViewUsual = computed(() => {
+    const usual = mainViewPart(DEFAULT_SETTINGS);
+    return Object.entries(mainViewPart(this.data())).every(
+      ([field, value]) => usual[field as keyof DeskSettingsData] === value,
+    );
+  });
 
   constructor() {
     effect(() => {
@@ -354,16 +413,21 @@ export class DeskSettings {
     this.change({ hiddenViews: [...DEFAULT_HIDDEN_VIEWS], viewOrder: DEFAULT_VIEW_ORDER });
   }
 
+  /** ↺ of the Main view part of Settings: its fields as they are at first (see mainViewPart). */
+  resetMainView(): void {
+    this.change(mainViewPart(DEFAULT_SETTINGS));
+  }
+
   /**
    * A setup for a kind of show (welcome/setups.ts): the views of the top bar, in the usual order,
    * and the rows of effect and sound faders on Main. The rest stays as it is.
    */
-  useSetup(views: readonly ViewName[], effectRows: EffectRowCount, soundRows: EffectRowCount): void {
+  useSetup(views: readonly ViewName[], effectRows: RowCount, soundRows: RowCount): void {
     this.change({
       hiddenViews: hiddenViewsOf(DEFAULT_VIEW_ORDER.filter((name) => !views.includes(name))),
       viewOrder: DEFAULT_VIEW_ORDER,
-      effectRows: oneOf(effectRows, EFFECT_ROW_COUNTS, this.data().effectRows),
-      soundRows: oneOf(soundRows, EFFECT_ROW_COUNTS, this.data().soundRows),
+      effectRows: oneOf(effectRows, ROW_COUNTS, this.data().effectRows),
+      soundRows: oneOf(soundRows, ROW_COUNTS, this.data().soundRows),
     });
   }
 
@@ -378,6 +442,21 @@ export class DeskSettings {
 
   setMemoryRows(rows: RowCount): void {
     this.change({ memoryRows: oneOf(rows, ROW_COUNTS, this.data().memoryRows) });
+  }
+
+  /** How many memories every view shows; the desk keeps the others as they are. */
+  setMemoryCount(count: ShownCount): void {
+    this.change({ memoryCount: oneOf(count, SHOWN_COUNTS, this.data().memoryCount) });
+  }
+
+  /** How many effects every view shows. */
+  setEffectCount(count: ShownCount): void {
+    this.change({ effectCount: oneOf(count, SHOWN_COUNTS, this.data().effectCount) });
+  }
+
+  /** How many sounds every view shows. */
+  setSoundCount(count: ShownCount): void {
+    this.change({ soundCount: oneOf(count, SHOWN_COUNTS, this.data().soundCount) });
   }
 
   setWheelSize(size: WheelSize): void {
@@ -400,8 +479,8 @@ export class DeskSettings {
     this.change({ soundKeys: keyCount(count, SOUND_INDEPENDENT_COUNT, this.data().soundKeys) });
   }
 
-  setEffectRows(rows: EffectRowCount): void {
-    this.change({ effectRows: oneOf(rows, EFFECT_ROW_COUNTS, this.data().effectRows) });
+  setEffectRows(rows: RowCount): void {
+    this.change({ effectRows: oneOf(rows, ROW_COUNTS, this.data().effectRows) });
   }
 
   /** The panel of the light at the right of the Stage view: shown, or hidden for a bigger plan. */
@@ -414,8 +493,8 @@ export class DeskSettings {
     this.change({ stageStack: shown });
   }
 
-  setSoundRows(rows: EffectRowCount): void {
-    this.change({ soundRows: oneOf(rows, EFFECT_ROW_COUNTS, this.data().soundRows) });
+  setSoundRows(rows: RowCount): void {
+    this.change({ soundRows: oneOf(rows, ROW_COUNTS, this.data().soundRows) });
   }
 
   /** The zoom one step bigger (+1) or smaller (-1), within the range. */

@@ -41,7 +41,7 @@ public sealed class OscInputTests
         Assert.Null(OscInput.TargetOf("/lumenet/fader/nothing"));
         Assert.Null(OscInput.TargetOf("/lumenet//play"));
         Assert.Null(OscInput.TargetOf("lumenet/stack/play"));
-        Assert.Null(OscInput.TargetOf("/lumenet/fader/channel/5000"));
+        Assert.Null(OscInput.TargetOf("/lumenet/fader/channel/9000"));
 
         Assert.Equal("/lumenet/fader/channel/12", OscInput.AddressOf("fader.channel.12"));
         Assert.Equal("/lumenet/stack/play", OscInput.AddressOf("stack.play"));

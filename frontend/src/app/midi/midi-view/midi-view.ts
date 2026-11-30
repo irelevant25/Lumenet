@@ -6,6 +6,7 @@ import { MidiDevices } from '../midi-devices/midi-devices';
 import { MidiMonitor } from '../midi-monitor/midi-monitor';
 import { MidiTargets } from '../midi-targets/midi-targets';
 import { OscPanel } from '../osc-panel/osc-panel';
+import { TimecodePanel } from '../timecode-panel/timecode-panel';
 
 /**
  * MIDI, a tab of Settings (a view of its own until 2026-11-28): the MIDI controllers plugged into
@@ -17,7 +18,7 @@ import { OscPanel } from '../osc-panel/osc-panel';
  */
 @Component({
   host: { '(keydown.escape)': 'stop()' },
-  imports: [MidiDevices, MidiMonitor, MidiTargets, OscPanel],
+  imports: [MidiDevices, MidiMonitor, MidiTargets, OscPanel, TimecodePanel],
   selector: 'lm-midi-view',
   styleUrl: './midi-view.css',
   templateUrl: './midi-view.html',

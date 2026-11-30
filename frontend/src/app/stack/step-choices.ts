@@ -32,11 +32,16 @@ export interface StepChoices {
   readonly sound?: readonly StepChoice[];
 }
 
-/** The choices for the effects: every number, "3: Circle" for one the project has, the number alone for one it has not. */
+/**
+ * The choices for the effects: every number up to as many as this device shows (`count`, Settings), and
+ * beyond them those the project has; "3: Circle" for one the project has, the number alone for one it has not.
+ */
 export function effectChoices(effects: readonly { number: number; name: string }[], count: number): StepChoice[] {
-  return Array.from({ length: count }, (_, index) => {
-    const name = effects.find((effect) => effect.number === index + 1)?.name;
-    return { number: index + 1, text: name ? `${index + 1}: ${name}` : String(index + 1) };
+  const beyond = effects.filter((effect) => effect.number > count).map((effect) => effect.number);
+  const numbers = [...Array.from({ length: count }, (_, index) => index + 1), ...beyond.sort((a, b) => a - b)];
+  return numbers.map((number) => {
+    const name = effects.find((effect) => effect.number === number)?.name;
+    return { number, text: name ? `${number}: ${name}` : String(number) };
   });
 }
 

@@ -93,7 +93,7 @@ public sealed class EffectProjectTests
     }
 
     [Theory]
-    [InlineData("""{ "number": 0, "kind": "color", "shape": "rainbow" }""", "without a number from 1 to 64")]
+    [InlineData("""{ "number": 0, "kind": "color", "shape": "rainbow" }""", "without a number from 1 to 512")]
     [InlineData("""{ "number": 2, "kind": "laser", "shape": "rainbow" }""", "Effect 2 in the file cannot be used. Effect 2 is a movement, an intensity, a color or a pixel effect")]
     [InlineData("""{ "number": 2, "kind": "color", "shape": "circle" }""", "a color effect has no shape \"circle\"")]
     [InlineData("""{ "number": 2, "kind": "color", "shape": "chase", "colors": [ "red" ] }""", "\"red\" is no color like #ff2000")]

@@ -121,13 +121,20 @@ public sealed record Playback(int[] Levels, Dictionary<int, int> SequenceSteps, 
 
     /// <summary>The playbacks of the sounds the project has, and of any other whose fader is up.</summary>
     public SoundPlayback[] Sounds { get; init; } = [];
+
+    /// <summary>
+    /// The timecode from outside while it runs, with its rate: "01:02:03:04 (25)"; null while none comes.
+    /// Cues can come at its times (see <see cref="SoundTime.Timecode"/>). Sent only while it runs.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Timecode { get; init; }
 }
 
 /// <summary>
 /// The playback of a sound as the UIs see it: whether it plays, its fader, where it is. None of it
 /// is part of the project, like the positions of the faders.
 /// </summary>
-/// <param name="Number">The sound, 1 to 64.</param>
+/// <param name="Number">The sound, 1 to 512.</param>
 /// <param name="Playing">True from its start until it is over or stopped.</param>
 /// <param name="Level">Its fader, 0-255: how loud it is, of its own volume.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>

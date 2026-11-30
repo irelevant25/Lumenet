@@ -113,6 +113,18 @@ internal partial class DeskHub
         return _osc.Set(on, port);
     }
 
+    /// <summary>
+    /// Where the timecode from outside comes from, which cues of the stack can come at (kept in timecode.json):
+    /// "off", "midi" (MIDI timecode from the MIDI devices the desk uses) or "artnet" (Art-Net timecode on UDP
+    /// port 6454). Only on the PC.
+    /// </summary>
+    /// <param name="source">"off", "midi" or "artnet".</param>
+    public MidiState SetTimecode(string source)
+    {
+        RequireLocal("The timecode can only be set on the PC.");
+        return _timecode.Set(source);
+    }
+
     /// <summary>The page shows the list of incoming MIDI messages, or no more. Only on the PC.</summary>
     /// <param name="on">True while it shows it.</param>
     /// <returns>The last messages, while it shows them.</returns>

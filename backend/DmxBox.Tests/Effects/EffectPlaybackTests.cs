@@ -226,7 +226,7 @@ public sealed class EffectPlaybackTests
     [Fact]
     public void AnEffectStepNeedsAnEffectNumber()
     {
-        Assert.Throws<DeskException>(() => _desk.AddStackStep(new Step(Step.EffectTarget, 65, 255, 0, 0, 0)));
+        Assert.Throws<DeskException>(() => _desk.AddStackStep(new Step(Step.EffectTarget, 513, 255, 0, 0, 0)));
         Assert.Throws<DeskException>(() => _desk.SetSequence(3, true, [new Step(Step.EffectTarget, 0, 255, 0, 0, 0)]));
     }
 

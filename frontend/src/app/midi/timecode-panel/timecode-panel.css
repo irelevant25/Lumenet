@@ -1,0 +1,54 @@
+/* Where the timecode comes from, what it is doing and the time that comes in on one line (they wrap
+   on a narrow screen), and under them how cues use it. */
+:host {
+  display: block;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  font-size: 14px;
+}
+
+.state {
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+.state.failed {
+  color: var(--danger);
+}
+
+/* the time that comes in, in figures of one width so that it does not jump */
+.now {
+  color: var(--legend);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  max-width: 80ch;
+  margin: 8px 0 12px;
+  color: var(--legend-dim);
+  font-size: 13px;
+  line-height: 1.35;
+}

@@ -5,6 +5,8 @@ import {
   DeskSettings,
   ROW_COUNTS,
   RowCount,
+  SHOWN_COUNTS,
+  ShownCount,
   WHEEL_SIZES,
   WheelSize,
   ZOOM_MAX,
@@ -25,11 +27,14 @@ const AUTOSAVE_INTERVALS: readonly number[] = [5, 30, 60, 300];
 
 /**
  * The Main view part of the General tab of Settings: how many channels a page holds (chosen by the
- * window, or fixed), in one or two rows of faders, and one or two rows of memory faders; rows wider
- * than the window scroll sideways. How many cues the stack wheel shows, and how many keys of each
- * kind the independents show (0 to 32; none of any: no independents at all). Under them the
- * universes of the project (1 to 8; the project keeps the number), the zoom of the page (50 to 200
- * per cent), and the autosave (on or off, and how often; on the PC only).
+ * window, or fixed), and how many rows of faders Main shows of channels, memories, effects and sounds
+ * (none, 1, 2 or 4 of each); rows wider than the window scroll sideways, rows too many for its height
+ * scroll the column of faders. How many memories, effects and sounds every view shows, how many cues
+ * the stack wheel shows, and how many keys of each kind the independents show (0 to 32; none of any:
+ * no independents at all). Under them the
+ * universes of the project (1 to 16; the project keeps the number), the zoom of the page (50 to 200
+ * per cent), and the autosave (on or off, and how often; on the PC only). ↺ at the title sets the
+ * fields of the main view back to how they are at first, as the panel of the views has it.
  */
 @Component({
   selector: 'lm-main-view-panel',
@@ -42,6 +47,7 @@ export class MainViewPanel {
 
   protected readonly sizes = CHANNEL_SIZES;
   protected readonly rowCounts = ROW_COUNTS;
+  protected readonly shownCounts = SHOWN_COUNTS;
   protected readonly wheelSizes = WHEEL_SIZES;
   protected readonly maxChannelKeys = CHANNEL_INDEPENDENT_COUNT;
   protected readonly maxMemoryKeys = MEMORY_INDEPENDENT_COUNT;
@@ -54,8 +60,8 @@ export class MainViewPanel {
     return size === 'auto' ? 'Auto (by the window)' : `${size}`;
   }
 
-  protected rowsName(count: RowCount): string {
-    return count === 1 ? '1 row' : `${count} rows`;
+  protected rowsName(count: number): string {
+    return count === 0 ? 'None' : count === 1 ? '1 row' : `${count} rows`;
   }
 
   protected onSize(event: Event): void {
@@ -69,6 +75,18 @@ export class MainViewPanel {
 
   protected onMemoryRows(event: Event): void {
     this.settings.setMemoryRows(Number((event.target as HTMLSelectElement).value) as RowCount);
+  }
+
+  protected onMemoryCount(event: Event): void {
+    this.settings.setMemoryCount(Number((event.target as HTMLSelectElement).value) as ShownCount);
+  }
+
+  protected onEffectCount(event: Event): void {
+    this.settings.setEffectCount(Number((event.target as HTMLSelectElement).value) as ShownCount);
+  }
+
+  protected onSoundCount(event: Event): void {
+    this.settings.setSoundCount(Number((event.target as HTMLSelectElement).value) as ShownCount);
   }
 
   protected onWheelSize(event: Event): void {
@@ -100,11 +118,11 @@ export class MainViewPanel {
   }
 
   protected onEffectRows(event: Event): void {
-    this.settings.setEffectRows((event.target as HTMLSelectElement).value === '1' ? 1 : 0);
+    this.settings.setEffectRows(Number((event.target as HTMLSelectElement).value) as RowCount);
   }
 
   protected onSoundRows(event: Event): void {
-    this.settings.setSoundRows((event.target as HTMLSelectElement).value === '1' ? 1 : 0);
+    this.settings.setSoundRows(Number((event.target as HTMLSelectElement).value) as RowCount);
   }
 
   protected readonly zoomSaid = computed(() => `${Math.round(this.settings.zoom() * 100)} %`);

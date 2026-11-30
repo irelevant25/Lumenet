@@ -1,7 +1,7 @@
 import { slotKey } from './desk-actions';
 import type { DeskStore } from './desk-store';
 import { MEMORY_COUNT, UNIVERSE_SIZE } from './desk-types';
-import { MAX_EFFECTS, effectLamp } from '../effects/effects';
+import { effectLamp } from '../effects/effects';
 import {
   activeFunction,
   channelKeysArmed,
@@ -12,7 +12,7 @@ import {
   memoryBlinks,
 } from './function-mode';
 import { LampLevel, channelLamp, channelPageLamp, memoryLamp, memoryPageLamp } from './lamps';
-import { MAX_SOUNDS, listenLamp, soundLamp } from '../sounds/sounds';
+import { listenLamp, soundLamp } from '../sounds/sounds';
 import { lightLamp } from '../sounds/sound-to-light';
 import { universeStart } from './universes';
 import { findControl, parseConsoleKey } from '../console/console';
@@ -216,7 +216,7 @@ function pageLamp(kind: string, page: number, store: DeskStore): ActionLamp {
     case 'memory': {
       const perPage = store.memoriesPerPage();
       const first = (page - 1) * perPage + 1;
-      if (first > MEMORY_COUNT) return FAINT;
+      if (first > store.shownMemories()) return FAINT;
       return {
         level: memoryPageLamp(
           store.memoryLevels(),
@@ -229,25 +229,25 @@ function pageLamp(kind: string, page: number, store: DeskStore): ActionLamp {
       };
     }
     case 'effect': {
-      const perPage = store.stripsPerRow();
+      const perPage = store.effectsPerPage();
       const first = (page - 1) * perPage + 1;
-      if (first > MAX_EFFECTS) return FAINT;
+      if (first > store.shownEffects()) return FAINT;
       if (first === store.firstEffect()) return LIT;
       const effects = store.effectsByNumber();
       const holds = Array.from(
-        { length: Math.min(perPage, MAX_EFFECTS - first + 1) },
+        { length: Math.min(perPage, store.shownEffects() - first + 1) },
         (_, index) => first + index,
       ).some((effect) => effects.has(effect));
       return { level: holds ? 2 : 1, blink: false };
     }
     case 'sound': {
-      const perPage = store.stripsPerRow();
+      const perPage = store.soundsPerPage();
       const first = (page - 1) * perPage + 1;
-      if (first > MAX_SOUNDS) return FAINT;
+      if (first > store.shownSounds()) return FAINT;
       if (first === store.firstSound()) return LIT;
       const sounds = store.soundsByNumber();
       const holds = Array.from(
-        { length: Math.min(perPage, MAX_SOUNDS - first + 1) },
+        { length: Math.min(perPage, store.shownSounds() - first + 1) },
         (_, index) => first + index,
       ).some((sound) => sounds.has(sound));
       return { level: holds ? 2 : 1, blink: false };

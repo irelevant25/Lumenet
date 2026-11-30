@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { MEMORY_COUNT, stripNumbers } from '../../desk/desk-types';
+import { stripNumbers } from '../../desk/desk-types';
 import { heldMemory, memoryBlinks } from '../../desk/function-mode';
 import { LampLevel, memoryLamp, memoryPageLamp } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
@@ -9,7 +9,7 @@ import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
- * The memories: one row of faders (or two, as Settings says), and the keys that choose which
+ * The memories: one row of faders at first (or 2 or 4, as Settings says), and the keys that choose which
  * memories the rows show. Like the channels, the page keys stand in one column that scrolls when
  * needed, and the rows scroll sideways only when Settings makes them wider than the window (on
  * their own, not with the channels). The key under a fader puts it to full and back to zero, or does what the lit
@@ -29,7 +29,10 @@ export class MemorySection {
     const first = this.store.firstMemory();
     const perRow = this.store.stripsPerRow();
     const count = this.store.memoriesPerPage() / perRow;
-    return Array.from({ length: count }, (_, row) => stripNumbers(first + row * perRow, perRow));
+    const shown = this.store.shownMemories();
+    return Array.from({ length: count }, (_, row) =>
+      stripNumbers(first + row * perRow, perRow).filter((number) => number <= shown),
+    );
   });
 
   /** The page keys: full for the page that is shown, half for a page that holds or plays something. */
@@ -38,11 +41,12 @@ export class MemorySection {
     const stored = this.store.memoryStored();
     const perPage = this.store.memoriesPerPage();
     const shown = this.store.firstMemory();
-    return Array.from({ length: MEMORY_COUNT / perPage }, (_, page) => {
+    const count = this.store.shownMemories();
+    return Array.from({ length: Math.ceil(count / perPage) }, (_, page) => {
       const first = page * perPage + 1;
       return {
         first,
-        last: first + perPage - 1,
+        last: Math.min(count, first + perPage - 1),
         shown: first === shown,
         lamp: memoryPageLamp(levels, stored, first, perPage, first === shown),
       };

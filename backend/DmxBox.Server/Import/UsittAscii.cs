@@ -766,7 +766,7 @@ internal static partial class UsittAscii
             {
                 if (!TryWhole(fields[index], out int dimmer))
                     whole = false;
-                else if (dimmer <= Desk.MaxChannels)   // a name above the eighth universe belongs to no channel of the desk
+                else if (dimmer <= Desk.MaxChannels)   // a name above the sixteenth universe belongs to no channel of the desk
                     Show.DimmerNames[dimmer] = fields[index + 1];
             }
 

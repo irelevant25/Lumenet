@@ -22,14 +22,14 @@ Upload [jlcpcb/dmxbox3_gerbers.zip](jlcpcb/dmxbox3_gerbers.zip) on the PCB quote
   JLCPCB's preview showed box 4's same parts right on 27 November 2026. Tick **Confirm Parts Placement** and
   JLCPCB's engineers check it too.
 
-90 parts on 38 lines, all in stock on 29 November 2026. Ten are extended parts (about $3 each per order):
+90 parts on 38 lines, all in stock on 30 November 2026. Ten are extended parts (about $3 each per order):
 
 | Ref | Part | LCSC |
 |---|---|---|
 | U1 | Raspberry Pi RP2040 | C2040 |
 | U2 | WCH CH334F, USB 2.0 hub | C5187527 |
 | Y1, Y2 | Abracon ABM8-272-T3, 12 MHz (the crystal Raspberry Pi names for the RP2040) | C20625731 |
-| U9 | ST ST485BDR, RS-485 (MAX485 pins, 0.3 mA) | C91197 |
+| U9 | TI THVD2410DR, RS-485 (MAX485 pins): takes up to 70 V on the DMX line, so a mixer's 48 V phantom power does no harm | C1849398 |
 | J1, J2, J3 | HRO TYPE-C-31-M-12, USB-C sockets | C165948 |
 | U5 | EVISUN B0505XT-1WR3, isolated 5 V to 5 V, 1 W, 1.5 kV (Mornsun's package and pins) | C19188495 |
 | U6, U7, U8 | Lite-On 6N137S-TA1-L, optocoupler: DMX send, direction, receive | C92651 |
@@ -38,7 +38,7 @@ Upload [jlcpcb/dmxbox3_gerbers.zip](jlcpcb/dmxbox3_gerbers.zip) on the PCB quote
 | SW1 | kangshen DSPV08LSGET, piano DIP switch with 8 keys: the box number | C3293170 |
 
 Everything else is a basic part: W25Q128JVSIQ flash, XC6206 3.3 V regulator, AO3401A and 2N7002 transistors,
-SS34, PSM712 (protection of the DMX line), LEDs, resistors and capacitors. For 5 boards: about $54 of parts and
+SS34, PSM712 (protection of the DMX line), LEDs, resistors and capacitors. For 5 boards: about $57 of parts and
 $40 of fees, plus the boards and shipping (`scripts/check_parts.py` asks JLCPCB for today's numbers).
 
 ## 2. What you buy and fit

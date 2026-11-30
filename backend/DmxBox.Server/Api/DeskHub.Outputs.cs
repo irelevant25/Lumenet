@@ -7,10 +7,10 @@ namespace DmxBox.Server.Api;
 internal partial class DeskHub
 {
     /// <summary>
-    /// Changes how many universes the project has, 1 to 8 (see <see cref="Desk.SetUniverses"/>).
+    /// Changes how many universes the project has, 1 to 16 (see <see cref="Desk.SetUniverses"/>).
     /// Every UI gets the whole desk again: it has more channels, or fewer.
     /// </summary>
-    /// <param name="universes">1 to 8.</param>
+    /// <param name="universes">1 to 16.</param>
     public async Task SetUniverses(int universes)
     {
         using (_history.Change("the universes"))

@@ -55,6 +55,8 @@ internal static class TypeScriptContract
         [(typeof(MidiMapping), nameof(MidiMapping.Message))] = MidiMapping.Messages,
         [(typeof(MidiMapping), nameof(MidiMapping.Mode))] = [MidiMapping.Absolute, MidiMapping.RelativeTwos, MidiMapping.RelativeOffset, MidiMapping.RelativeSign],
         [(typeof(OscView), nameof(OscView.State))] = [OscView.Off, OscView.Listening, OscView.Failed],
+        [(typeof(TimecodeView), nameof(TimecodeView.Source))] = [TimecodeSetup.Off, TimecodeSetup.Midi, TimecodeSetup.ArtNet],
+        [(typeof(TimecodeView), nameof(TimecodeView.State))] = [TimecodeView.Off, TimecodeView.Listening, TimecodeView.Failed],
         [(typeof(SoundInputView), nameof(SoundInputView.State))] = [SoundToLight.Listening, SoundToLight.Missing, SoundToLight.Failed],
         [(typeof(ConsoleControl), nameof(ConsoleControl.Kind))] = ConsoleControl.Kinds,
         [(typeof(ConsoleControl), nameof(ConsoleControl.Mode))] = [ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo, ConsoleControl.Beat],

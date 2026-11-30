@@ -188,8 +188,8 @@ public sealed class SoundDeskTests : IDisposable
     [Fact]
     public void ASoundIsCheckedAndCopied()
     {
-        DeskException error = Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Number = 65 }));
-        Assert.Equal("A sound has a number from 1 to 64, not 65.", error.Message);
+        DeskException error = Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Number = 513 }));
+        Assert.Equal("A sound has a number from 1 to 512, not 513.", error.Message);
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { File = "notes.txt" }));
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Start = 2, End = 1 }));
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Pitch = 13 }));
@@ -211,7 +211,7 @@ public sealed class SoundDeskTests : IDisposable
         _desk.SetSoundIndependent(3, 12);
         Assert.Equal(12, _desk.GetState().SoundIndependents[2]);
         Assert.Throws<ArgumentOutOfRangeException>(() => _desk.SetSoundIndependent(33, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => _desk.SetSoundIndependent(1, 65));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _desk.SetSoundIndependent(1, 513));
         string text = ProjectFormat.WriteText(_desk.GetProject().Content);
         Assert.Contains("\"version\": 9", text, StringComparison.Ordinal);
         Assert.Contains("\"soundIndependents\"", text, StringComparison.Ordinal);

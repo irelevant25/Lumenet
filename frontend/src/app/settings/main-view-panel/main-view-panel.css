@@ -18,6 +18,24 @@
   overflow: visible;
 }
 
+/* the title, and at its right ↺, as the panel of the views has them (views-panel.css) */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.head h3 {
+  margin: 0;
+}
+
+.head .reset {
+  height: 26px;
+  margin-left: auto;
+  font-size: 13px;
+}
+
 h3,
 h4 {
   margin: 0 0 10px;

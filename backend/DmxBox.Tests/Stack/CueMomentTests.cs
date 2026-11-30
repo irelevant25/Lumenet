@@ -204,7 +204,7 @@ public sealed class CueMomentTests
         Assert.True(_desk.SetStackStepAt(a, new SoundTime(2, 3.456)));
         Assert.Equal(new SoundTime(2, 3.46), CueOf(a).At);   // in hundredths of a second
         Assert.False(_desk.SetStackStepAt(a, new SoundTime(2, 3.46)));
-        Assert.Throws<DeskException>(() => _desk.SetStackStepAt(a, new SoundTime(65, 1)));
+        Assert.Throws<DeskException>(() => _desk.SetStackStepAt(a, new SoundTime(513, 1)));
         Assert.Throws<DeskException>(() => _desk.SetStackStepAt(a, new SoundTime(1, -1)));
         Assert.True(_desk.SetStackStepAt(a, null));
         Assert.Null(CueOf(a).At);

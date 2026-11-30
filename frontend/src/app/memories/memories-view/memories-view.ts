@@ -94,7 +94,9 @@ export class MemoriesView {
    * What Settings says about the main view does not count here.
    */
   protected readonly numbers = computed(() =>
-    stripNumbers(this.store.viewFirstMemory(), this.store.viewMemoriesPerPage()),
+    stripNumbers(this.store.viewFirstMemory(), this.store.viewMemoriesPerPage()).filter(
+      (number) => number <= this.store.shownMemories(),
+    ),
   );
 
   /** The page keys: full for the page that is shown, half for a page with a stored memory. */
@@ -103,6 +105,7 @@ export class MemoriesView {
       this.store.memoryStored(),
       this.store.viewMemoriesPerPage(),
       this.store.viewFirstMemory(),
+      this.store.shownMemories(),
     ),
   );
 

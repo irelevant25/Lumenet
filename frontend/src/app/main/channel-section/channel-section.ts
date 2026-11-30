@@ -10,7 +10,7 @@ import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
- * The channels: two rows of faders (or one, as Settings says), and the keys that choose which
+ * The channels: two rows of faders at first (or 1 or 4, as Settings says), and the keys that choose which
  * channels the rows show. In a project of several universes a key for each (U1, U2 ...) stands
  * above the faders, and the page keys are those of the universe shown. The page keys stand in one
  * column, which scrolls when they are too many for its height and keeps the lit one in sight; the

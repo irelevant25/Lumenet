@@ -12,7 +12,7 @@ namespace DmxBox.Server.Midi;
 /// <param name="Presets">The ready-made mappings of controllers.</param>
 /// <param name="Osc">OSC from other programs: whether the desk receives it, and on which port.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record MidiState(bool Works, MidiDeviceView[] Devices, MidiMapping[] Mappings, string? Learning, MidiPresetView[] Presets, OscView Osc);
+public sealed record MidiState(bool Works, MidiDeviceView[] Devices, MidiMapping[] Mappings, string? Learning, MidiPresetView[] Presets, OscView Osc, TimecodeView Timecode);
 
 /// <summary>A MIDI device, as the list of devices shows it.</summary>
 /// <param name="Name">Its name, as the PC gives it.</param>
@@ -145,6 +145,8 @@ internal sealed class MidiControl : BackgroundService
     private (MidiMapping Mapping, double At)? _learned;
     private double _lookedAt = double.NegativeInfinity;
     private OscView _oscView = OscView.None;
+    private TimecodeView _timecodeView = TimecodeView.None;
+    private Action<MidiMessage>? _timecodeTo;   // where MIDI timecode goes (TimecodeInput)
 
     /// <summary>Puts the MIDI together; nothing is opened until it starts (or <see cref="Look"/>).</summary>
     /// <param name="ports">The MIDI devices of the PC.</param>
@@ -408,6 +410,29 @@ internal sealed class MidiControl : BackgroundService
         }
     }
 
+    /// <summary>The timecode setup changed (another source, the port taken): every page on the PC hears of it.</summary>
+    /// <param name="view">The timecode as it is now.</param>
+    public void TakeTimecode(TimecodeView view)
+    {
+        lock (_lock)
+        {
+            if (_timecodeView == view)
+                return;
+            _timecodeView = view;
+            PublishLocked();
+        }
+    }
+
+    /// <summary>
+    /// Where the MIDI timecode of the devices the desk uses goes: quarter frames and full frames are no
+    /// key and no fader, and they come too often to be listed.
+    /// </summary>
+    /// <param name="to">Called on the thread of the device, with each message of MIDI timecode.</param>
+    public void ForwardTimecode(Action<MidiMessage> to)
+    {
+        _timecodeTo = to;
+    }
+
     /// <summary>
     /// Looks for the devices: opens those the desk uses that came, closes those that went or failed.
     /// The desk does it every two seconds by itself.
@@ -552,6 +577,12 @@ internal sealed class MidiControl : BackgroundService
     // A message of a device, on a thread of its own.
     private void OnMessage(string device, MidiMessage message)
     {
+        if (message.Kind is MidiKind.TimecodeQuarter or MidiKind.TimecodeFull)
+        {
+            _timecodeTo?.Invoke(message);
+            return;
+        }
+
         lock (_lock)
         {
             if (!_open.ContainsKey(device))
@@ -764,7 +795,7 @@ internal sealed class MidiControl : BackgroundService
                     name, inputs.Contains(name), outputs.Contains(name), used, state, _problems.GetValueOrDefault(name), name.EndsWith(" (simulator)", StringComparison.Ordinal));
             }),
         ];
-        return new MidiState(DryWetMidiPorts.Works, devices, _setup.Mappings, _learning, MidiPresets.Views, _oscView);
+        return new MidiState(DryWetMidiPorts.Works, devices, _setup.Mappings, _learning, MidiPresets.Views, _oscView, _timecodeView);
     }
 
     private static bool Same(MidiPortList a, MidiPortList b)

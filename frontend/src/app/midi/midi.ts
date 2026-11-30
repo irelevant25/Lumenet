@@ -29,6 +29,17 @@ export interface OscView {
   readonly problem: string | null;
 }
 
+/** Where the timecode from outside comes from, as the MIDI panel shows it (TimecodeView in the desk program). */
+export interface TimecodeView {
+  /** "off", "midi" (MIDI timecode from the MIDI devices the desk uses) or "artnet" (Art-Net timecode). */
+  readonly source: 'off' | 'midi' | 'artnet';
+  /** "off"; "listening"; "failed": the port of Art-Net cannot be had (problem). */
+  readonly state: 'off' | 'listening' | 'failed';
+  readonly problem: string | null;
+  /** The UDP port the desk listens on for Art-Net timecode: 6454, or another for a test desk. */
+  readonly port: number;
+}
+
 /** The kinds of MIDI messages a control can be; "dmx" is a channel of a box's DMX IN (a console). */
 export type MidiMessageKind = 'note' | 'cc' | 'cc14' | 'pitchbend' | 'program' | 'dmx';
 
@@ -98,6 +109,8 @@ export interface MidiState {
   readonly presets: readonly MidiPresetView[];
   /** OSC from other programs. Missing from a desk program of before OSC. */
   readonly osc?: OscView;
+  /** Where the timecode from outside comes from. Missing from a desk program of before the timecode. */
+  readonly timecode?: TimecodeView;
 }
 
 /** The MIDI setup of the PC as Export and Import carry it. */

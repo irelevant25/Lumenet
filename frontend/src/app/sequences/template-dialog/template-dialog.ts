@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ColorPick, ColorPicker } from '../../shared/color-picker/color-picker';
 import { DeskStore } from '../../desk/desk-store';
-import { MAX_LEVEL, MAX_SEQUENCE_STEPS, MEMORY_COUNT, UNIVERSE_SIZE } from '../../desk/desk-types';
+import { MAX_LEVEL, MAX_SEQUENCE_STEPS, UNIVERSE_SIZE } from '../../desk/desk-types';
 import { hexOf } from '../../fixtures/fixtures';
 import { TEMPLATES, TemplateInfo, TemplateName, makeSequence, readNumbers, stepsNeeded } from '../sequence-templates';
 import { universeStart } from '../../desk/universes';
@@ -136,7 +136,7 @@ export class TemplateDialog {
       const start = universeStart(this.universe());
       numbers = typeof read === 'string' ? read : read.map((number) => start + number - 1);
     } else {
-      numbers = readNumbers(this.numbers(), this.target() === 'channel' ? this.store.channelCount() : MEMORY_COUNT);
+      numbers = readNumbers(this.numbers(), this.target() === 'channel' ? this.store.channelCount() : this.store.shownMemories());
     }
     if (typeof numbers === 'string') {
       this.error.set(numbers);

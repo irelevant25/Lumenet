@@ -3,6 +3,44 @@
 A lighting desk in the browser, in the old style with faders, and **dmxbox**: a small box that takes what the
 desk sends over USB to the DMX512 cable of the lights.
 
+## At a glance
+
+**The desk**
+
+* **Runs on:** Windows, Linux, Raspberry Pi
+* **Used from:** a web browser; phones, tablets and other computers in the same network too, with a password
+* **Sends DMX through:** dmxbox, Art-Net, sACN, Enttec DMX USB Pro, Open DMX USB
+* **Size:** up to 16 universes (8,192 channels), 512 memories, 512 effects and 512 sounds
+* **Controllers:** MIDI (ready for Akai APC mini mk2, Korg nanoKONTROL2, Behringer X-Touch Mini and Compact),
+  OSC (QLab, TouchOSC)
+* **Timecode:** cues at times of MIDI timecode or Art-Net timecode
+* **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
+* **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
+* **Lights to choose from:** 666 in the Open Fixture Library, 1,781 in the QLC+ library
+
+**dmxbox**
+
+* **Works with:** Lumenet, and other lighting programs over Art-Net, such as QLC+
+* **Computers:** Windows 11, macOS and Linux, with no driver to install (Windows 10: pick its built-in driver once)
+* **DMX:** one universe (512 channels) per box; more boxes for more universes
+* **Safety:** the DMX output is electrically isolated from the computer
+* **RDM:** sets up the lights from the desk
+* **Connections:** USB-C (box 0: micro-USB), DMX on 3-pin XLR, power over USB
+* **Box 4 also has:** DMX IN, MIDI IN and OUT, USB OUT to the next box
+* **Status:** the designs are ready; a first box 0, on a perfboard, is built and works
+
+**System requirements**
+
+* **Windows:** 10 or 11, 64-bit
+* **Linux:** a 64-bit PC
+* **Raspberry Pi:** 3, 4 or 5 with Raspberry Pi OS 64-bit (not tried on a real Pi yet)
+* **Disk:** about 70 MB, plus your shows and sounds
+* **Browser:** a current Chrome or Edge (others not tried yet)
+* **Screen:** 1366 × 768 or larger on a computer; phones from 360 pixels wide
+* **Phones and tablets:** in the same network as the computer
+* **Sound:** any sound output of the computer
+* **dmxbox:** a USB port, which also powers it
+
 ## A look at the desk
 
 ### Main
@@ -42,8 +80,8 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
 
 ## What it does
 
-* **Faders for 1 to 8 universes** of 512 channels, a page at a time, and **128 memories**: looks stored from the
-  faders, each with a fader of its own. Keys under the faders, independents at the side, a master, blackout,
+* **Faders for 1 to 16 universes** of 512 channels, a page at a time, and **512 memories**: looks stored from the
+  faders, each with a fader of its own (each device shows as many as you choose, 128 at first). Keys under the faders, independents at the side, a master, blackout,
   solo up and down, and a rate for everything that runs.
 * **Several boxes at once**, each output playing a universe: by themselves, or as the project says. Besides
   the box, **Art-Net** nodes, **sACN** and DMX USB interfaces, the **Enttec DMX USB Pro** and the cheap
@@ -52,7 +90,7 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   and clocks, laid out on a grid by yourself. Looks one at a time in a group, colors for the groups at a touch,
   flashes while held, the tempo, a clock of the song; on a tablet too.
 * **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), and a **stack**: the cues
-  of a show with their fades and waits, played one after the other with GO, or at moments of the music;
+  of a show with their fades and waits, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
   a cue sheet to print.
 * **Effects** worked out live from a shape: circles and swings of moving heads, chases and pulses, rainbows
   and color chases, and patterns over the cells of LED bars by where they are on the stage. Each has a key and

@@ -8,8 +8,8 @@ import { LampLevel } from '../desk/lamps';
  * mixes with the faders, memories, sequences and the stack.
  */
 
-/** The most effects a project can have. */
-export const MAX_EFFECTS = 64;
+/** The most effects a project can have; a device shows as many as its Settings say (64 at first). */
+export const MAX_EFFECTS = 512;
 /** The effect keys of the independents the desk keeps (Settings says how many the page shows). */
 export const EFFECT_INDEPENDENT_COUNT = 32;
 /** The speed of an effect, in cycles a minute (BPM). */

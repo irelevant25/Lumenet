@@ -1,16 +1,26 @@
-<lm-channel-section />
-<lm-memory-section />
-@if (effectRow()) {
-  <!-- fetched the first time Settings shows the row -->
-  @defer (on immediate) {
-    <lm-effect-section />
+<!-- At the left the faders: a section for each kind Settings shows rows of. -->
+<div class="faders" [style.--rows]="rows()">
+  @if (channelRows() > 0) {
+    <lm-channel-section [style.--fader-rows]="channelRows()" [class.with-universes]="universeKeys()" />
   }
-}
-@if (soundRow()) {
-  @defer (on immediate) {
-    <lm-sound-section />
+  @if (memoryRows() > 0) {
+    <lm-memory-section [style.--fader-rows]="memoryRows()" />
   }
-}
+  @if (effectRows() > 0) {
+    <!-- fetched the first time Settings shows the rows -->
+    @defer (on immediate) {
+      <lm-effect-section [style.--fader-rows]="effectRows()" />
+    }
+  }
+  @if (soundRows() > 0) {
+    @defer (on immediate) {
+      <lm-sound-section [style.--fader-rows]="soundRows()" />
+    }
+  }
+  @if (noFaders()) {
+    <p class="no-faders">No faders here: Settings, General, Main view says how many rows of each kind Main shows.</p>
+  }
+</div>
 <!-- At the right: the stack across the top, and under it the master over the record keys, the
      general section, the sound section and the independents, each in a column of its own. -->
 <div class="side">

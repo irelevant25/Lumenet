@@ -161,11 +161,11 @@ public sealed class ConsolePlanTests
             Assert.Throws<DeskException>(() => Plan(Button(1, 1, 1, "Key", target: target)).Checked()).Message;
 
         Assert.Equal(
-            "The button \"Key\" on page 1 of the console drives a memory numbered 129; they are numbered 1 to 128.",
-            Refusal(new ConsoleTarget("memory", 129)));
+            "The button \"Key\" on page 1 of the console drives a memory numbered 513; they are numbered 1 to 512.",
+            Refusal(new ConsoleTarget("memory", 513)));
         Assert.Equal(
-            "The button \"Key\" on page 1 of the console drives a channel numbered 4097; they are numbered 1 to 4096.",
-            Refusal(new ConsoleTarget("channel", 4097)));
+            "The button \"Key\" on page 1 of the console drives a channel numbered 8193; they are numbered 1 to 8192.",
+            Refusal(new ConsoleTarget("channel", 8193)));
         Assert.Equal(
             "The button \"Key\" on page 1 of the console names a key of the desk that there is none of: \"Stack Play\".",
             Refusal(new ConsoleTarget("key", 0) { Key = "Stack Play" }));
@@ -423,10 +423,10 @@ public sealed class ConsolePlanTests
         const string start = """{ "format": "lumenet-project", "version": 12, "memories": [] """;
         var error = Assert.Throws<InvalidDataException>(() => ProjectFormat.ReadText(start + """
             , "console": { "pages": [ { "name": "A", "controls": [
-                { "id": 1, "kind": "button", "x": 1, "y": 1, "width": 1, "height": 1, "targets": [ { "kind": "memory", "number": 200 } ] } ] } ] } }
+                { "id": 1, "kind": "button", "x": 1, "y": 1, "width": 1, "height": 1, "targets": [ { "kind": "memory", "number": 600 } ] } ] } ] } }
             """));
         Assert.Equal(
-            "The console in the file cannot be used. The button at 1, 1 on page 1 of the console drives a memory numbered 200; they are numbered 1 to 128.",
+            "The console in the file cannot be used. The button at 1, 1 on page 1 of the console drives a memory numbered 600; they are numbered 1 to 512.",
             error.Message);
 
         // What a file leaves out is what a new control has.

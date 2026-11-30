@@ -1,9 +1,9 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
-import { MEMORY_COUNT, StepTarget } from '../../desk/desk-types';
-import { MAX_EFFECTS, effectLamp } from '../../effects/effects';
-import { MAX_SOUNDS, soundLamp } from '../../sounds/sounds';
+import { StepTarget } from '../../desk/desk-types';
+import { effectLamp } from '../../effects/effects';
+import { soundLamp } from '../../sounds/sounds';
 import { KeyColumns } from '../key-columns';
 import { memoryLamp } from '../../desk/lamps';
 import { channelField, channelFromText, channelLabel, channelNumber, universeOf } from '../../desk/universes';
@@ -147,7 +147,7 @@ export class Independents {
   /** A new effect number was typed onto an effect key. */
   protected onEffectTyped(key: number, event: Event): void {
     const field = event.target as HTMLInputElement;
-    const effect = wholeNumber(field.value, MAX_EFFECTS);
+    const effect = wholeNumber(field.value, this.store.shownEffects());
     if (effect !== null) this.store.setEffectIndependent(key, effect);
     field.value = String(this.store.effectIndependents()[key - 1]);
   }
@@ -155,7 +155,7 @@ export class Independents {
   /** A new sound number was typed onto a sound key. */
   protected onSoundTyped(key: number, event: Event): void {
     const field = event.target as HTMLInputElement;
-    const sound = wholeNumber(field.value, MAX_SOUNDS);
+    const sound = wholeNumber(field.value, this.store.shownSounds());
     if (sound !== null) this.store.setSoundIndependent(key, sound);
     field.value = String(this.store.soundIndependents()[key - 1]);
   }
@@ -187,7 +187,7 @@ export class Independents {
   /** A new memory number was typed onto a memory key. */
   protected onMemoryTyped(key: number, event: Event): void {
     const field = event.target as HTMLInputElement;
-    const memory = wholeNumber(field.value, MEMORY_COUNT);
+    const memory = wholeNumber(field.value, this.store.shownMemories());
     if (memory !== null) this.store.setMemoryIndependent(key, memory);
     field.value = String(this.store.memoryIndependents()[key - 1]);
   }

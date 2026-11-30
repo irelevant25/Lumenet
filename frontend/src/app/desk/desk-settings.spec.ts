@@ -16,6 +16,10 @@ describe('the settings this browser keeps', () => {
       channelSize: 'auto',
       channelRows: 2,
       memoryRows: 1,
+      // of the 512 memories, effects and sounds the desk has, a device shows 128, 64 and 64 at first
+      memoryCount: 128,
+      effectCount: 64,
+      soundCount: 64,
       wheelSize: 7,
       channelKeys: 10,
       memoryKeys: 10,
@@ -177,14 +181,17 @@ describe('the settings this browser keeps', () => {
       JSON.stringify({
         channelSize: 8,
         channelRows: 1,
-        memoryRows: 3, // 1 or 2
+        memoryRows: 3, // none, 1, 2 or 4
+        memoryCount: 300, // 8, 16, 32 ... 512
+        effectCount: 512,
+        soundCount: '64', // a number, not a text
         wheelSize: 4, // an odd number from 1 to 9
         channelKeys: 32,
         memoryKeys: 33, // there are 32
         effectKeys: 8,
         soundKeys: 40, // there are 32
-        effectRows: 2, // none or one
-        soundRows: 3, // none or one
+        effectRows: 3, // none, 1, 2 or 4
+        soundRows: 8, // none, 1, 2 or 4
         zoom: 1.24,
         // the size of the lettering, before there was the zoom: passed over
         fontScale: 1.5,
@@ -199,6 +206,9 @@ describe('the settings this browser keeps', () => {
       channelSize: 8,
       channelRows: 1,
       memoryRows: 1,
+      memoryCount: 128,
+      effectCount: 512,
+      soundCount: 64,
       wheelSize: 7,
       channelKeys: 32,
       memoryKeys: 10,
@@ -221,6 +231,14 @@ describe('the settings this browser keeps', () => {
     expect(parseSettings(JSON.stringify({ stageStack: false })).stageStack).toBe(false);
     expect(parseSettings(JSON.stringify({ stageStack: 1 })).stageStack).toBe(true);
     expect(parseSettings(JSON.stringify({ wheelSize: 9 })).wheelSize).toBe(9);
+    // none, 1, 2 or 4 rows of each kind of faders on the main view
+    expect(parseSettings(JSON.stringify({ memoryRows: 0 })).memoryRows).toBe(0);
+    expect(
+      parseSettings(JSON.stringify({ channelRows: 0, memoryRows: 4, effectRows: 2, soundRows: 4 })),
+    ).toEqual(expect.objectContaining({ channelRows: 0, memoryRows: 4, effectRows: 2, soundRows: 4 }));
+    expect(parseSettings(JSON.stringify({ memoryCount: 8, soundCount: 256 }))).toEqual(
+      expect.objectContaining({ memoryCount: 8, effectCount: 64, soundCount: 256 }),
+    );
   });
 
   it('keep the zoom between 50 and 200 per cent, in steps of 10', () => {

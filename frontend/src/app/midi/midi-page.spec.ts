@@ -282,6 +282,34 @@ describe('the desk page: MIDI controllers', () => {
     expect(options.textContent).not.toContain('Motor or lights');
   });
 
+  it('Timecode: the MIDI tab chooses where it comes from and shows the time that comes in', async () => {
+    await show('/settings#midi');
+    // a desk that listens on another port than 6454 (a test desk): the panel says the one the desk tells
+    await withMidi({ timecode: { source: 'off', state: 'off', problem: null, port: 6455 } });
+    const panel = page.querySelector<HTMLElement>('lm-timecode-panel')!;
+    expect(panel.getAttribute('aria-labelledby')).toBe('timecode-title');
+    const source = panel.querySelector<HTMLSelectElement>('select')!;
+    expect([...source.options].map((option) => option.textContent?.trim())).toEqual([
+      'Nowhere (off)',
+      'MIDI timecode',
+      'Art-Net timecode',
+    ]);
+    expect(panel.querySelector('.state')?.textContent?.trim()).toBe('Off.');
+    expect(panel.querySelector('.now')).toBeNull();
+
+    source.value = 'artnet';
+    source.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('SetTimecode')).toEqual(['artnet']);
+    expect(panel.querySelector('.state')?.textContent?.trim()).toBe('Listening for Art-Net timecode on UDP port 6455.');
+    expect(panel.querySelector('.now')?.textContent?.trim()).toBe('Nothing comes in.');
+
+    // the time comes in with the playback state, about ten times a second
+    connection.emit('PlaybackChanged', { ...connection.playback, timecode: '01:02:03:04 (25)' });
+    await fixture.whenStable();
+    expect(panel.querySelector('.now')?.textContent?.trim()).toBe('01:02:03:04 (25)');
+  });
+
   it('OSC: the MIDI tab switches it on, on a port, and every key and fader shows its address', async () => {
     await show('/settings#midi');
     await withMidi({ osc: { on: false, port: 8000, state: 'off', problem: null } });

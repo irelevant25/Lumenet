@@ -13,25 +13,23 @@ import { SoundSection } from '../../sounds/sound-section/sound-section';
 import { StackSection } from '../../stack/stack-section/stack-section';
 
 /**
- * The main view: the channels, the memories (and under them a row of effect faders and a row of
- * sound faders, when Settings shows them), and at the right the stack across the top of four
- * columns: the master section over the record keys, the general section, the sound section (MUTE
- * and the volume), and at the right edge the independents (none when Settings shows no keys).
+ * The main view: at the left the faders, a section under another for each kind Settings shows rows
+ * of (channels, memories, effects and sounds; none, 1, 2 or 4 rows of each), and at the right the
+ * stack across the top of four columns: the master section over the record keys, the general
+ * section, the sound section (MUTE and the volume), and at the right edge the independents (none
+ * when Settings shows no keys).
  *
- * What Settings says about the main view goes onto its element as variables, so that it holds
- * for the main view only: --line (faders side by side, for a channel size chosen in Settings;
- * the Memories and Sequences views keep the window's), the rows of channels and of memories, and
- * the steps of the stack wheel.
+ * What Settings says about the main view goes onto its element as variables, so that it holds for
+ * the main view only: --line (faders side by side, for a channel size chosen in Settings; the Memories
+ * and Sequences views keep the window's), the rows of the sections, and the steps of the stack wheel.
+ * A section gets its share of the height by its rows, and never less than its rows need at their
+ * lowest (main-view.css): when the sections cannot all have that, the column of faders scrolls.
  */
 @Component({
   host: {
     '[style.--line]': 'line()',
-    '[style.--channel-share]': 'channelShare()',
-    '[style.--memory-share]': 'memoryShare()',
     '[style.--wheel-size]': 'wheelSize()',
     '[class.no-independents]': '!independents()',
-    '[class.with-effects]': 'effectRow()',
-    '[class.with-sounds]': 'soundRow()',
   },
   imports: [
     ChannelSection,
@@ -58,9 +56,32 @@ export class MainView {
     this.settings.channelSize() === 'auto' ? null : this.store.stripsPerRow(),
   );
 
-  protected readonly channelShare = computed(() => `${this.settings.channelRows()}fr`);
-  protected readonly memoryShare = computed(() => `${this.settings.memoryRows()}fr`);
   protected readonly wheelSize = this.settings.wheelSize;
+
+  /** The rows of faders Settings shows of each kind: 0 for none, and then the section is left out. */
+  protected readonly channelRows = this.settings.channelRows;
+  protected readonly memoryRows = this.settings.memoryRows;
+  protected readonly effectRows = this.settings.effectRows;
+  protected readonly soundRows = this.settings.soundRows;
+
+  /** True when Settings shows no row of faders of any kind: then Main says where they are chosen. */
+  protected readonly noFaders = computed(
+    () => this.channelRows() + this.memoryRows() + this.effectRows() + this.soundRows() === 0,
+  );
+
+  /**
+   * The rows of the column of faders: one for each section shown, its share of the height as many
+   * parts as it has rows of faders, at least as high as the section at its lowest (main-view.css).
+   */
+  protected readonly rows = computed(() => {
+    const shares = [this.channelRows(), this.memoryRows(), this.effectRows(), this.soundRows()]
+      .filter((rows) => rows > 0)
+      .map((rows) => `minmax(auto, ${rows}fr)`);
+    return shares.length > 0 ? shares.join(' ') : 'minmax(0, 1fr)';
+  });
+
+  /** True in a project of several universes: the U keys stand beside the title of the channels, as high as a key. */
+  protected readonly universeKeys = computed(() => this.store.universes() > 1);
 
   /** False when Settings shows no independent key of any kind: then the section is left out. */
   protected readonly independents = computed(
@@ -71,10 +92,4 @@ export class MainView {
         this.settings.soundKeys() >
       0,
   );
-
-  /** True when Settings shows the row of effect faders, under the memories. */
-  protected readonly effectRow = computed(() => this.settings.effectRows() > 0);
-
-  /** True when Settings shows the row of sound faders, under the memories and the effects. */
-  protected readonly soundRow = computed(() => this.settings.soundRows() > 0);
 }

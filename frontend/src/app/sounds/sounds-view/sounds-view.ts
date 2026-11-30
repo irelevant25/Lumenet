@@ -2,7 +2,6 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { DeskStore } from '../../desk/desk-store';
 import { uploadSoundFile } from '../sound-files';
 import {
-  MAX_SOUNDS,
   SOUND_FILE_ENDINGS,
   isTrack,
   newSound,
@@ -162,11 +161,12 @@ export class SoundsView {
     }
   }
 
-  // The next number after this one without a sound, going round; null when every one has one.
+  // The next number after this one without a sound, going round the numbers this device shows (Settings); null when every one has one.
   private nextFree(after: number): number | null {
     const taken = this.store.soundsByNumber();
-    for (let step = 1; step < MAX_SOUNDS; step++) {
-      const number = ((after - 1 + step) % MAX_SOUNDS) + 1;
+    const count = this.store.shownSounds();
+    for (let step = 1; step < count; step++) {
+      const number = ((after - 1 + step) % count) + 1;
       if (!taken.has(number)) return number;
     }
     return null;

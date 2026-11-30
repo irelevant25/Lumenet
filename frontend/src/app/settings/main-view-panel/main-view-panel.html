@@ -1,4 +1,17 @@
-<h3 id="layout-title">Main view</h3>
+<!-- the title, and at its right ↺: as the panel of the views has it -->
+<div class="head">
+  <h3 id="layout-title">Main view</h3>
+  <button
+    type="button"
+    class="reset"
+    aria-label="The usual main view"
+    title="The fields of the main view as they are at first (not the universes, the zoom or the autosave)"
+    [disabled]="settings.mainViewUsual()"
+    (click)="settings.resetMainView()"
+  >
+    ↺
+  </button>
+</div>
 
 <div class="field">
   <label for="channel-size">Channels on a page</label>
@@ -31,17 +44,48 @@
   </select>
 </div>
 <div class="field">
-  <label for="effect-rows">Row of effect faders</label>
+  <label for="effect-rows">Rows of effect faders</label>
   <select id="effect-rows" (change)="onEffectRows($event)">
-    <option value="0" [selected]="settings.effectRows() === 0">None</option>
-    <option value="1" [selected]="settings.effectRows() === 1">1</option>
+    @for (count of rowCounts; track count) {
+      <option [value]="count" [selected]="count === settings.effectRows()">
+        {{ rowsName(count) }}
+      </option>
+    }
   </select>
 </div>
 <div class="field">
-  <label for="sound-rows">Row of sound faders</label>
+  <label for="sound-rows">Rows of sound faders</label>
   <select id="sound-rows" (change)="onSoundRows($event)">
-    <option value="0" [selected]="settings.soundRows() === 0">None</option>
-    <option value="1" [selected]="settings.soundRows() === 1">1</option>
+    @for (count of rowCounts; track count) {
+      <option [value]="count" [selected]="count === settings.soundRows()">
+        {{ rowsName(count) }}
+      </option>
+    }
+  </select>
+</div>
+<!-- how many of the 512 the desk has every view shows; the others stay as they are -->
+<div class="field">
+  <label for="memory-count">Memories shown</label>
+  <select id="memory-count" (change)="onMemoryCount($event)">
+    @for (count of shownCounts; track count) {
+      <option [value]="count" [selected]="count === settings.memoryCount()">{{ count }}</option>
+    }
+  </select>
+</div>
+<div class="field">
+  <label for="effect-count">Effects shown</label>
+  <select id="effect-count" (change)="onEffectCount($event)">
+    @for (count of shownCounts; track count) {
+      <option [value]="count" [selected]="count === settings.effectCount()">{{ count }}</option>
+    }
+  </select>
+</div>
+<div class="field">
+  <label for="sound-count">Sounds shown</label>
+  <select id="sound-count" (change)="onSoundCount($event)">
+    @for (count of shownCounts; track count) {
+      <option [value]="count" [selected]="count === settings.soundCount()">{{ count }}</option>
+    }
   </select>
 </div>
 <div class="field">

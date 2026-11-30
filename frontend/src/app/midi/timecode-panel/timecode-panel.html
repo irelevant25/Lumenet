@@ -1,0 +1,24 @@
+@if (known()) {
+  <div class="row">
+    <label class="source">
+      Timecode from
+      <select (change)="choose($event)">
+        <option value="off" [selected]="timecode().source === 'off'">Nowhere (off)</option>
+        <option value="midi" [selected]="timecode().source === 'midi'">MIDI timecode</option>
+        <option value="artnet" [selected]="timecode().source === 'artnet'">Art-Net timecode</option>
+      </select>
+    </label>
+    <span class="state" role="status" [class.failed]="timecode().state === 'failed'">{{ said() }}</span>
+    @if (timecode().source !== 'off') {
+      <output class="now" aria-label="The timecode that comes in">{{ now() ?? 'Nothing comes in.' }}</output>
+    }
+  </div>
+  <p class="hint">
+    A cue of the stack can come at a time of the timecode, as at a moment of a sound: its window of the
+    moment offers Timecode beside the sounds, and Learn takes the time with GO. A video player, a
+    multitrack or another console sends it: MIDI timecode through a MIDI device the desk uses (above),
+    Art-Net timecode through the network. LTC, timecode as sound on an input, is still to come.
+  </p>
+} @else {
+  <p class="hint">The desk program is older than this page and knows no timecode.</p>
+}

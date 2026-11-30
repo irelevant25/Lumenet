@@ -16,7 +16,7 @@ internal sealed class ProjectFile
     public int? Version { get; set; }
 
     /// <summary>
-    /// How many universes the project has, 1 to 8: its channels are 512 for each. Files before
+    /// How many universes the project has, 1 to 16: its channels are 512 for each. Files before
     /// version 5 do not have the property: they have one universe.
     /// </summary>
     public int? Universes { get; set; }
@@ -113,7 +113,7 @@ internal sealed class ProjectFileBox
     /// <summary>Where the box answers: "10.1.3.1", with ":port" when the port is not 7000.</summary>
     public string? Address { get; set; }
 
-    /// <summary>For each output, output 1 first: the universe it plays, 1 to 8, or 0 for none.</summary>
+    /// <summary>For each output, output 1 first: the universe it plays, 1 to 16, or 0 for none.</summary>
     public List<int>? Universes { get; set; }
 }
 
@@ -141,7 +141,7 @@ internal sealed class ProjectFileOutput
 /// <summary>A port of an output, as it stands in a project file, see <see cref="OutputPort"/>.</summary>
 internal sealed class ProjectFilePort
 {
-    /// <summary>The universe of the project it plays, 1 to 8, or 0 for none.</summary>
+    /// <summary>The universe of the project it plays, 1 to 16, or 0 for none.</summary>
     public int? Universe { get; set; }
 
     /// <summary>The Port-Address of Art-Net, the universe of sACN; none for USB.</summary>
@@ -529,17 +529,29 @@ internal sealed class ProjectFileStep
     /// <summary>Seconds for the way down.</summary>
     public double? Down { get; set; }
 
-    /// <summary>Only for a cue of the stack that comes at a moment of a sound: the sound and the seconds. Written only then.</summary>
+    /// <summary>
+    /// Only for a cue of the stack that comes at a moment of a sound (the sound and the seconds) or at a time
+    /// of the timecode. Written only then.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProjectFileMoment? At { get; set; }
 }
 
-/// <summary>A moment of a sound in a project file: { "sound": 3, "seconds": 31.25 }.</summary>
+/// <summary>
+/// A moment of a sound in a project file, { "sound": 3, "seconds": 31.25 }, or a time of the timecode from
+/// outside, { "timecode": "01:00:00:12" } (since version 14).
+/// </summary>
 internal sealed class ProjectFileMoment
 {
-    /// <summary>The sound, 1-64.</summary>
+    /// <summary>The sound, 1-512. Written only for a moment of a sound.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Sound { get; set; }
 
-    /// <summary>Seconds in its file (of a track: in the track).</summary>
+    /// <summary>Seconds in its file (of a track: in the track). Written only for a moment of a sound.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Seconds { get; set; }
+
+    /// <summary>A time of the timecode, "01:00:00:12". Written only for a cue at a time of the timecode.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Timecode { get; set; }
 }

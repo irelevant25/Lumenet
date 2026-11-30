@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { stripNumbers } from '../../desk/desk-types';
-import { MAX_EFFECTS, effectLamp } from '../effects';
+import { effectLamp } from '../effects';
 import { heldItem, itemBlinks, itemWaits } from '../../desk/function-mode';
 import { LampLevel } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
@@ -10,12 +10,12 @@ import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
- * A row of effect faders, with the keys that choose which effects it shows: on the main view (when
- * Settings shows it), and at the top of the Effects view. Each effect has its fader (raised from zero
- * it starts the effect, at zero it stops it), its key under it (moves the fader up in the effect's
- * fade-in time and down in its fade-out time), and its name under the key. On the Effects view the
- * name chooses the effect the editor works on, as the key of an empty number does, and the row has
- * as many faders as the window has room for.
+ * Rows of effect faders, with the keys that choose which effects they show: on the main view (as many
+ * rows as Settings says, each as long as a row of memories), and one row at the top of the Effects
+ * view. Each effect has its fader (raised from zero it starts the effect, at zero it stops it), its
+ * key under it (moves the fader up in the effect's fade-in time and down in its fade-out time), and
+ * its name under the key. On the Effects view the name chooses the effect the editor works on, as the
+ * key of an empty number does, and the row has as many faders as the window has room for.
  */
 @Component({
   imports: [DragScroll, FaderStrip, LampButton, PressedInSight],
@@ -31,6 +31,9 @@ export class EffectSection {
   readonly choosing = input(false);
 
   private readonly perPage = computed(() =>
+    this.choosing() ? this.store.viewStripsPerPage() : this.store.effectsPerPage(),
+  );
+  private readonly perRow = computed(() =>
     this.choosing() ? this.store.viewStripsPerPage() : this.store.stripsPerRow(),
   );
   /** The first effect of the page that is shown. */
@@ -38,19 +41,24 @@ export class EffectSection {
     this.choosing() ? this.store.viewFirstEffect() : this.store.firstEffect(),
   );
 
-  /** The effects of the page that is shown. */
-  protected readonly numbers = computed(() =>
-    stripNumbers(this.first(), this.perPage()).filter((number) => number <= MAX_EFFECTS),
-  );
+  /** The effects of the page that is shown, row by row. */
+  protected readonly rows = computed(() => {
+    const perRow = this.perRow();
+    const shown = this.store.shownEffects();
+    return Array.from({ length: this.perPage() / perRow }, (_, row) =>
+      stripNumbers(this.first() + row * perRow, perRow).filter((number) => number <= shown),
+    );
+  });
 
   /** The page keys: full for the page that is shown, half for a page with an effect on it. */
   protected readonly pages = computed(() => {
     const perPage = this.perPage();
     const shown = this.first();
     const effects = this.store.effectsByNumber();
-    return Array.from({ length: Math.ceil(MAX_EFFECTS / perPage) }, (_, page) => {
+    const count = this.store.shownEffects();
+    return Array.from({ length: Math.ceil(count / perPage) }, (_, page) => {
       const first = page * perPage + 1;
-      const last = Math.min(MAX_EFFECTS, first + perPage - 1);
+      const last = Math.min(count, first + perPage - 1);
       const holds = stripNumbers(first, last - first + 1).some((number) => effects.has(number));
       const lamp: LampLevel = first === shown ? 3 : holds ? 2 : 1;
       return { first, last, shown: first === shown, lamp };

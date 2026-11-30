@@ -9,7 +9,7 @@ namespace DmxBox.Server.Projects;
 /// (512 each), or null while the memory holds no look.
 /// </param>
 /// <param name="ChannelNotes">A note under each channel fader of the project's universes; an empty text where there is none.</param>
-/// <param name="MemoryNotes">The 128 notes under the memory faders; an empty text where there is none.</param>
+/// <param name="MemoryNotes">The 512 notes under the memory faders; an empty text where there is none.</param>
 /// <param name="Independents">The channel number of each channel key of the independents; key 1 first.</param>
 internal sealed record ProjectContent(byte[]?[] Looks, string[] ChannelNotes, string[] MemoryNotes, int[] Independents)
 {
@@ -31,7 +31,7 @@ internal sealed record ProjectContent(byte[]?[] Looks, string[] ChannelNotes, st
     /// </summary>
     public OutputPlan[] Outputs { get; init; } = [];
 
-    /// <summary>The memory number, 1-128, of each of the 10 memory keys of the independents; key 1 first.</summary>
+    /// <summary>The memory number, 1-512, of each of the 10 memory keys of the independents; key 1 first.</summary>
     public int[] MemoryIndependents { get; init; } = Desk.DefaultMemoryIndependents();
 
     /// <summary>
@@ -43,13 +43,13 @@ internal sealed record ProjectContent(byte[]?[] Looks, string[] ChannelNotes, st
     /// <summary>One entry per effect number, effect 1 first: the effect, or null where there is none.</summary>
     public Effect?[] Effects { get; init; } = new Effect?[Effect.MaxEffects];
 
-    /// <summary>The effect number, 1-64, of each of the 32 effect keys of the independents; key 1 first.</summary>
+    /// <summary>The effect number, 1-512, of each of the 32 effect keys of the independents; key 1 first.</summary>
     public int[] EffectIndependents { get; init; } = Desk.DefaultEffectIndependents();
 
     /// <summary>One entry per sound number, sound 1 first: the sound, or null where there is none.</summary>
     public Sound?[] Sounds { get; init; } = new Sound?[Sound.MaxSounds];
 
-    /// <summary>The sound number, 1-64, of each of the 32 sound keys of the independents; key 1 first.</summary>
+    /// <summary>The sound number, 1-512, of each of the 32 sound keys of the independents; key 1 first.</summary>
     public int[] SoundIndependents { get; init; } = Desk.DefaultSoundIndependents();
 
     /// <summary>The steps of the stack, in the order of their numbers.</summary>

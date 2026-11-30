@@ -304,7 +304,7 @@ public sealed class SoundStepTests
     [Fact]
     public void AStepOfASoundIsCheckedAndOnlyASoundPlaysOn()
     {
-        Assert.Throws<DeskException>(() => _desk.AddStackStep(SoundStep(65)));
+        Assert.Throws<DeskException>(() => _desk.AddStackStep(SoundStep(513)));
         Assert.Throws<DeskException>(() => _desk.SetSequence(3, true, [SoundStep(0)]));
 
         int id = _desk.AddStackStep(ChannelStep(5) with { Continue = true });

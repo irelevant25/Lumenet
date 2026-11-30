@@ -98,7 +98,7 @@ public sealed class SoloTests
 
         Assert.False(_desk.HoldSolo("pc", up: false, "channel", 9, held: false)); // not held: nothing changes
         Assert.StartsWith(
-            "The memory must be from 1 to 128, not 0.",
+            "The memory must be from 1 to 512, not 0.",
             Assert.Throws<ArgumentOutOfRangeException>(() => _desk.HoldSolo("pc", up: true, "memory", 0, held: true)).Message);
     }
 }

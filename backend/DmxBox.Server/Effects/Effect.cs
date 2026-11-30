@@ -20,8 +20,11 @@ namespace DmxBox.Server.Effects;
 /// <param name="Shape">One of the <see cref="Shapes"/> of its kind, like "circle".</param>
 public sealed record Effect(int Number, string Name, string Kind, string Shape)
 {
-    /// <summary>The most effects a project can have.</summary>
-    public const int MaxEffects = 64;
+    /// <summary>
+    /// The most effects a project can have. A page shows as many as its settings say (64 at first).
+    /// Up to version 13 of the project files there were 64.
+    /// </summary>
+    public const int MaxEffects = 512;
 
     /// <summary>The longest name an effect can have.</summary>
     public const int MaxNameLength = 24;

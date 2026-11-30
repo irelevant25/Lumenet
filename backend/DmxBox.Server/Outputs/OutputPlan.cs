@@ -21,7 +21,7 @@ namespace DmxBox.Server.Outputs;
 /// "/dev/ttyUSB0" or "/dev/cu.usbserial-EN123456" on Linux and macOS.
 /// </param>
 /// <param name="Ports">
-/// What the output plays: for each port the universe of the project, 1 to 8, or 0 for none, and
+/// What the output plays: for each port the universe of the project, 1 to 16, or 0 for none, and
 /// where it goes (<see cref="OutputPort.Address"/>). A USB interface has one port.
 /// </param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
@@ -264,7 +264,7 @@ public sealed partial record OutputPlan(string Kind, string Target, OutputPort[]
 }
 
 /// <summary>A port of an output: the universe of the project it plays, and where it goes.</summary>
-/// <param name="Universe">The universe of the project, 1 to 8, or 0 for none: the port sends nothing.</param>
+/// <param name="Universe">The universe of the project, 1 to 16, or 0 for none: the port sends nothing.</param>
 /// <param name="Address">
 /// Art-Net: the 15-bit Port-Address of the node's port, 0 to 32767 (Net, Sub-Net and Universe,
 /// see <see cref="ArtNetSender.PortAddress"/>). sACN: the universe number, 1 to 63999. USB: 0.

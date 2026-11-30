@@ -6061,7 +6061,7 @@
 				)
 			)
 		)
-		(property "Value" "ST485BDR"
+		(property "Value" "THVD2410DR"
 			(at 271.14 80.01 0)
 			(effects
 				(font
@@ -6079,7 +6079,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C91197"
+		(property "LCSC" "C1849398"
 			(at 269.24 93.98 0)
 			(hide yes)
 			(effects
@@ -6097,7 +6097,7 @@
 				)
 			)
 		)
-		(property "Description" "RS-485 transceiver (ST485B: MAX485 pins, 0.3 mA)"
+		(property "Description" "RS-485 transceiver (TI THVD2410: MAX485 pins, takes up to 70 V on A and B)"
 			(at 269.24 93.98 0)
 			(hide yes)
 			(effects

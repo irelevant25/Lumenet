@@ -95,6 +95,7 @@ internal static class Program
         AddOutputs(builder.Services, builder.Configuration, passwordFile);
         AddMidi(builder.Services, passwordFile);
         AddOsc(builder.Services, builder.Configuration, passwordFile);
+        AddTimecode(builder.Services, builder.Configuration, passwordFile);
         AddBackups(builder.Services, passwordFile);
         AddUpdate(builder.Services, builder.Configuration);
         AddHub(builder.Services, origins);
@@ -458,6 +459,23 @@ internal static class Program
     // OSC from other programs: off until a page on the PC switches it on. Its setup belongs to the PC,
     // beside midi.json (osc.json). A test desk listens at 127.0.0.1 only ("--Osc:Bind=127.0.0.1"): no
     // other device reaches it, and Windows asks nothing about the network.
+    // The timecode from outside, which cues of the stack can come at: MIDI timecode through the MIDI devices the desk
+    // uses, or Art-Net timecode on UDP port 6454. Off until a page on the PC chooses a source; kept beside midi.json
+    // (timecode.json). A test desk listens at 127.0.0.1 only ("--Timecode:Bind=127.0.0.1"), and on a port of its own
+    // if it says so ("--Timecode:ArtNetPort=6455").
+    private static void AddTimecode(IServiceCollection services, IConfiguration settings, string passwordFile)
+    {
+        string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(passwordFile)) ?? "", TimecodeSetupFile.FileName);
+        IPAddress bind = IPAddress.TryParse(Setting(settings, "Timecode:Bind", IPAddress.Any.ToString()), out IPAddress? address) ? address : IPAddress.Any;
+        int port = settings.GetValue("Timecode:ArtNetPort", ArtNetSender.DefaultPort);
+        services.AddSingleton(provider =>
+        {
+            ILogger log = provider.GetRequiredService<ILoggerFactory>().CreateLogger<TimecodeInput>();
+            return new TimecodeInput(new TimecodeSetupFile(file, log), provider.GetRequiredService<Desk>(), provider.GetRequiredService<MidiControl>(), bind, port, log);
+        });
+        services.AddHostedService(provider => provider.GetRequiredService<TimecodeInput>());
+    }
+
     private static void AddOsc(IServiceCollection services, IConfiguration settings, string passwordFile)
     {
         string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(passwordFile)) ?? "", OscSetupFile.FileName);

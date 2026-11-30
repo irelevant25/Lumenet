@@ -5,7 +5,9 @@
     <!-- the labels in a column, the fields beside them -->
     <div class="fields">
       <label for="cue-moment-sound">Sound</label>
-      <select id="cue-moment-sound" [disabled]="sounds().length === 0" (change)="chooseSound($event)">
+      <!-- the timecode from outside first (Settings, MIDI), then the sounds of the project -->
+      <select id="cue-moment-sound" (change)="chooseSound($event)">
+        <option value="0" [selected]="timecode()">Timecode</option>
         @for (each of sounds(); track each.number) {
           <option [value]="each.number" [selected]="each.number === sound()">
             {{ each.number }}{{ each.name ? ': ' + each.name : '' }}
@@ -13,25 +15,25 @@
         }
       </select>
 
-      <label for="cue-moment-time">Moment</label>
+      <label for="cue-moment-time">{{ timecode() ? 'Time' : 'Moment' }}</label>
       <div class="time">
         <input
           id="cue-moment-time"
           type="text"
-          inputmode="decimal"
+          [attr.inputmode]="timecode() ? 'text' : 'decimal'"
           maxlength="12"
           autocomplete="off"
-          placeholder="0:31.25"
+          [placeholder]="timecode() ? '01:00:00:12' : '0:31.25'"
           aria-describedby="cue-moment-hint"
           [value]="typed()"
           (input)="type($event)"
         />
-        <!-- where the sound is while it plays: Now takes it -->
+        <!-- where the sound is while it plays, or the time of the timecode that comes in: Now takes it -->
         <button
           lmLamp
           type="button"
           tone="system"
-          aria-label="Now: the moment the sound is at"
+          [attr.aria-label]="timecode() ? 'Now: the time of the timecode' : 'Now: the moment the sound is at'"
           [level]="position() === null ? 1 : 2"
           [disabled]="position() === null"
           (click)="now()"
@@ -45,6 +47,10 @@
     <p id="cue-moment-hint" class="hint" [class.problem]="problem() !== null" aria-live="polite">
       @if (problem(); as said) {
         {{ said }}
+      } @else if (timecode()) {
+        While the stack is live and the cue before this one is on, the cue comes when the timecode reaches
+        this time; GO still goes earlier. A jump of the timecode takes the stack to the cue of that time.
+        Settings, MIDI, says where the timecode comes from.
       } @else {
         While the stack is live and the cue before this one is on, the cue comes when the sound reaches
         this moment; GO still goes earlier. A jump in the sound takes the stack to the cue of that moment.

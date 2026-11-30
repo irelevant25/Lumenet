@@ -7432,7 +7432,7 @@
 				)
 			)
 		)
-		(property "Value" "ST485BDR"
+		(property "Value" "THVD2410DR"
 			(at 0 3.4 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7455,7 +7455,7 @@
 				)
 			)
 		)
-		(property "Description" "RS-485 transceiver (ST485B: MAX485 pins, 0.3 mA)"
+		(property "Description" "RS-485 transceiver (TI THVD2410: MAX485 pins, takes up to 70 V on A and B)"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -7478,7 +7478,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C91197"
+		(property "LCSC" "C1849398"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)

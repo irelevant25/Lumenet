@@ -121,7 +121,7 @@ internal static partial class ProjectFormat
                 Continue = entry.Continue == true,
                 Disabled = entry.Disabled == true,
                 Muted = entry.Muted == true,
-                At = entry.At is { } at ? new SoundTime(at.Sound ?? 0, at.Seconds ?? double.NaN) : null,
+                At = entry.At is { } at ? MomentOf(at) : null,
             };
             return step.Checked();
         }
@@ -169,8 +169,29 @@ internal static partial class ProjectFormat
             Continue = step.Continue ? true : null,
             Disabled = step.Disabled ? true : null,
             Muted = step.Muted ? true : null,
-            At = step.At is { } at ? new ProjectFileMoment { Sound = at.Sound, Seconds = at.Seconds } : null,
+            At = step.At is { } at ? FileMoment(at) : null,
         };
+    }
+
+    // A moment of a sound ("sound" and "seconds") or a time of the timecode ("timecode": "01:00:00:12").
+    private static SoundTime MomentOf(ProjectFileMoment at)
+    {
+        if (at.Timecode is { } text)
+        {
+            return TimecodeValue.Parse(text) is { } time
+                ? new SoundTime(SoundTime.Timecode, time.LabelSeconds)
+                : throw new DeskException($"\"{text}\" is no time of a timecode like 01:00:00:12.");
+        }
+
+        // a sound is numbered from 1: one without a number, or 0, is refused and never taken for the timecode
+        return new SoundTime(at.Sound is int sound and > 0 ? sound : -1, at.Seconds ?? double.NaN);
+    }
+
+    private static ProjectFileMoment FileMoment(SoundTime at)
+    {
+        return at.Sound == SoundTime.Timecode
+            ? new ProjectFileMoment { Timecode = TimecodeValue.FromLabelSeconds(at.Seconds)?.ToString() }
+            : new ProjectFileMoment { Sound = at.Sound, Seconds = at.Seconds };
     }
 
     // Where the lights and the groups of a plan stand in the file's lists, by their numbers.

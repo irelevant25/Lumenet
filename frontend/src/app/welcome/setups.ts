@@ -1,4 +1,4 @@
-import { EffectRowCount } from '../desk/desk-settings';
+import { RowCount } from '../desk/desk-settings';
 import { VIEWS, ViewName } from '../desk/views';
 
 /** A setup of the page for a kind of show: the views in the top bar and the rows of Main. */
@@ -11,9 +11,9 @@ export interface Setup {
   /** The views in the top bar, Settings always among them. */
   readonly views: readonly ViewName[];
   /** A row of effect faders on Main (1) or none (0). */
-  readonly effectRows: EffectRowCount;
+  readonly effectRows: RowCount;
   /** A row of sound faders on Main (1) or none (0). */
-  readonly soundRows: EffectRowCount;
+  readonly soundRows: RowCount;
 }
 
 /**

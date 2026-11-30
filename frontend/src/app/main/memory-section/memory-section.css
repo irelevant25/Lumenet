@@ -29,8 +29,9 @@ h2 {
   min-height: 0;
 }
 
-/* The rows of memory faders (one, or two as Settings says) share the height, and scroll sideways
-   together when they are wider than the window. The channels scroll on their own. */
+/* The rows of faders (of memories, effects or sounds, as many as Settings says) share the height,
+   and scroll sideways together when they are wider than the window. The channels scroll on their
+   own. */
 .rows {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);

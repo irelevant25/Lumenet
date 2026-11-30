@@ -5,14 +5,14 @@ namespace DmxBox.Server.Core;
 /// not bytes: a byte array would arrive in the browser as one base64 text.
 /// </summary>
 /// <param name="Channels">The level of every channel of the project's universes (512 each), 0-255; channel 1 is at index 0.</param>
-/// <param name="MemoryLevels">The 128 memory levels, 0-255; memory 1 is at index 0.</param>
-/// <param name="MemoryStored">For each of the 128 memories, whether it holds something: a look or a sequence.</param>
+/// <param name="MemoryLevels">The 512 memory levels, 0-255; memory 1 is at index 0.</param>
+/// <param name="MemoryStored">For each of the 512 memories, whether it holds something: a look or a sequence.</param>
 /// <param name="Master">Master level, 0-255.</param>
 /// <param name="Blackout">True while blackout is on.</param>
 /// <param name="ChannelNotes">The notes under the channel faders, as many as there are channels; an empty text where there is none.</param>
-/// <param name="MemoryNotes">The 128 notes under the memory faders; an empty text where there is none.</param>
+/// <param name="MemoryNotes">The 512 notes under the memory faders; an empty text where there is none.</param>
 /// <param name="Independents">The channel number each channel key of the independents is bound to; key 1 is at index 0.</param>
-/// <param name="MemorySequence">For each of the 128 memories, whether what it holds is a sequence.</param>
+/// <param name="MemorySequence">For each of the 512 memories, whether what it holds is a sequence.</param>
 /// <param name="MemoryIndependents">The memory number, 1-128, each of the 10 memory keys of the independents is bound to; key 1 is at index 0.</param>
 /// <param name="Bpm">The tempo of the rate, 30 to 300 beats per minute: while RATE is lit every sequence takes one step per beat.</param>
 /// <param name="RateOn">True while the rate counts: RATE is lit.</param>
@@ -22,7 +22,7 @@ namespace DmxBox.Server.Core;
 /// every such move; the higher, the later; 0 for never): an attribute of a light, such as a pan,
 /// comes from the fader that took it last. See Desk.Attributes.cs.
 /// </param>
-/// <param name="MemoryClaims">For each of the 128 memory faders, when it last left zero and took the lights its memory holds, on the same count.</param>
+/// <param name="MemoryClaims">For each of the 512 memory faders, when it last left zero and took the lights its memory holds, on the same count.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 public sealed record DeskState(
     int[] Channels,
@@ -41,7 +41,7 @@ public sealed record DeskState(
     long[] ChannelClaims,
     long[] MemoryClaims)
 {
-    /// <summary>How many universes the project has, 1 to 8: the channels are 512 for each.</summary>
+    /// <summary>How many universes the project has, 1 to 16: the channels are 512 for each.</summary>
     public int Universes { get; init; } = 1;
 
     /// <summary>The effect, 1-64, each of the 32 effect keys of the independents is bound to; key 1 is at index 0.</summary>

@@ -1,8 +1,8 @@
 namespace DmxBox.Server.Core;
 
 /// <summary>
-/// The fader desk: a channel fader for every channel of its universes (512 each, 1 to 8
-/// universes), 128 memories with a fader each, a master fader, a blackout switch, a note under
+/// The fader desk: a channel fader for every channel of its universes (512 each, 1 to 16
+/// universes), 512 memories with a fader each, a master fader, a blackout switch, a note under
 /// every fader, and the independent keys. It holds this state
 /// and computes the DMX output from it. It knows nothing about the box, the project files or
 /// the UI.
@@ -38,8 +38,8 @@ internal sealed partial class Desk
     /// <summary>The channels of one DMX universe: one cable, one output of a box.</summary>
     public const int UniverseSize = 512;
 
-    /// <summary>The most universes a project can have.</summary>
-    public const int MaxUniverses = 8;
+    /// <summary>The most universes a project can have. Up to version 13 of the project files it was 8.</summary>
+    public const int MaxUniverses = 16;
 
     /// <summary>The most channels the desk can have: all channels of the most universes.</summary>
     public const int MaxChannels = UniverseSize * MaxUniverses;
@@ -51,8 +51,11 @@ internal sealed partial class Desk
     public static string ChannelLabel(int channel) =>
         $"{(channel - 1) % UniverseSize + 1} (U{(channel - 1) / UniverseSize + 1})";
 
-    /// <summary>Number of memories, each with a fader.</summary>
-    public const int MemoryCount = 128;
+    /// <summary>
+    /// Number of memories, each with a fader. A page shows as many of them as its settings say (128
+    /// at first); the desk always has them all. Up to version 13 of the project files there were 128.
+    /// </summary>
+    public const int MemoryCount = 512;
 
     /// <summary>The highest level: a fader that is fully up.</summary>
     public const int MaxLevel = 255;

@@ -25,6 +25,19 @@ internal enum MidiKind
     /// the number, and its level, 0-255, as the value. It never goes back.
     /// </summary>
     Dmx,
+
+    /// <summary>
+    /// A quarter frame of MIDI timecode (F1): which piece of the time, 0-7, as the number, and its four
+    /// bits, 0-15, as the value. It goes to the timecode (TimecodeInput), never to a key or a fader.
+    /// </summary>
+    TimecodeQuarter,
+
+    /// <summary>
+    /// A full frame of MIDI timecode (F0 7F dev 01 01 hr mn sc fr F7), which a stopped timecode sends when
+    /// it is moved: the byte of the hours (with the rate in its bits 5 and 6) as the channel, the minutes
+    /// as the number, and the seconds times 256 plus the frames as the value. It goes to the timecode too.
+    /// </summary>
+    TimecodeFull,
 }
 
 /// <summary>
@@ -85,6 +98,8 @@ internal readonly record struct MidiMessage(MidiKind Kind, int Channel, int Numb
             MidiKind.PitchBend => Text($"Pitch Bend {Value}, channel {Channel}"),
             MidiKind.ProgramChange => Text($"Program Change {Number}, channel {Channel}"),
             MidiKind.Dmx => Text($"DMX {Number} = {Value}"),
+            MidiKind.TimecodeQuarter => Text($"MTC quarter frame {Number} = {Value}"),
+            MidiKind.TimecodeFull => Text($"MTC full frame {Channel & 0x1F:00}:{Number:00}:{Value >> 8:00}:{Value & 0xFF:00}"),
             _ => "?",
         };
     }
@@ -115,6 +130,18 @@ internal readonly record struct MidiMessage(MidiKind Kind, int Channel, int Numb
         };
     }
 
+    /// <summary>
+    /// A full frame of MIDI timecode from the bytes of a system exclusive message after F0 (7F dev 01 01 hr
+    /// mn sc fr, then F7 or not); null for any other.
+    /// </summary>
+    /// <param name="data">The bytes after F0.</param>
+    public static MidiMessage? FullFrame(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 8 || data[0] != 0x7F || data[2] != 0x01 || data[3] != 0x01)
+            return null;
+        return new MidiMessage(MidiKind.TimecodeFull, data[4] & 0x7F, data[5] & 0x7F, ((data[6] & 0x7F) << 8) | (data[7] & 0x7F));
+    }
+
     private static string Text(FormattableString text)
     {
         return text.ToString(CultureInfo.InvariantCulture);
@@ -129,9 +156,12 @@ internal readonly record struct MidiMessage(MidiKind Kind, int Channel, int Numb
 internal sealed class MidiStreamReader
 {
     private readonly byte[] _message = new byte[3];
+    private readonly byte[] _sysEx = new byte[12];   // the start of a system exclusive message: a full frame of MIDI timecode fits
     private int _status;
     private int _have;
     private bool _inSysEx;
+    private int _sysExLength;
+    private bool _quarterFrame;   // F1 came: its one data byte is a quarter frame of MIDI timecode
 
     /// <summary>Takes the next bytes; the messages they finish go to <paramref name="received"/>.</summary>
     /// <param name="bytes">The bytes, as they came.</param>
@@ -145,26 +175,45 @@ internal sealed class MidiStreamReader
 
             if (value == 0xF0)
             {
-                // System exclusive: its bytes are passed over, and it ends running status.
+                // System exclusive: its bytes are passed over (a full frame of MIDI timecode is read), and it ends running status.
                 _inSysEx = true;
+                _sysExLength = 0;
                 _status = 0;
                 _have = 0;
+                _quarterFrame = false;
                 continue;
             }
 
             if (_inSysEx)
             {
                 if (value < 0x80)
+                {
+                    if (_sysExLength < _sysEx.Length)
+                        _sysEx[_sysExLength++] = value;
                     continue;
+                }
+
                 _inSysEx = false;   // F7 ends it, and so does any other status byte
                 if (value == 0xF7)
+                {
+                    if (MidiMessage.FullFrame(_sysEx.AsSpan(0, _sysExLength)) is { } full)
+                        received(full);
                     continue;
+                }
             }
 
             if (value >= 0x80)
             {
                 _status = value < 0xF0 ? value : 0;   // a system common message ends running status
                 _have = 0;
+                _quarterFrame = value == 0xF1;
+                continue;
+            }
+
+            if (_quarterFrame)
+            {
+                _quarterFrame = false;
+                received(new MidiMessage(MidiKind.TimecodeQuarter, 1, value >> 4, value & 0x0F));
                 continue;
             }
 

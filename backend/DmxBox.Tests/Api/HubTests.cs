@@ -40,12 +40,12 @@ public sealed class HubTests
         JsonElement desk = hello.GetProperty("desk");
         Assert.Equal(DeskProperties, NamesIn(desk));
         Assert.Equal(new int[512], Numbers(desk.GetProperty("channels")));
-        Assert.Equal(new int[128], Numbers(desk.GetProperty("memoryLevels")));
-        Assert.Equal(new bool[128], Flags(desk.GetProperty("memoryStored")));
+        Assert.Equal(new int[Desk.MemoryCount], Numbers(desk.GetProperty("memoryLevels")));
+        Assert.Equal(new bool[Desk.MemoryCount], Flags(desk.GetProperty("memoryStored")));
         Assert.Equal(255, desk.GetProperty("master").GetInt32());
         Assert.False(desk.GetProperty("blackout").GetBoolean());
         Assert.Equal(Enumerable.Repeat("", 512), Texts(desk.GetProperty("channelNotes")));
-        Assert.Equal(Enumerable.Repeat("", 128), Texts(desk.GetProperty("memoryNotes")));
+        Assert.Equal(Enumerable.Repeat("", Desk.MemoryCount), Texts(desk.GetProperty("memoryNotes")));
         Assert.Equal(Enumerable.Range(1, 32), Numbers(desk.GetProperty("independents")));
         Assert.Equal(Enumerable.Range(1, 32), Numbers(desk.GetProperty("memoryIndependents")));
         Assert.Equal(1, desk.GetProperty("universes").GetInt32());
@@ -109,23 +109,23 @@ public sealed class HubTests
 
         await AssertRefusedAsync("The channel must be from 1 to 512, not 600.", ui, "SetChannel", 600, 1);
         await AssertRefusedAsync("The level must be from 0 to 255, not 256.", ui, "SetChannel", 1, 256);
-        await AssertRefusedAsync("The memory must be from 1 to 128, not 129.", ui, "SetMemoryLevel", 129, 0);
+        await AssertRefusedAsync("The memory must be from 1 to 512, not 513.", ui, "SetMemoryLevel", 513, 0);
         await AssertRefusedAsync("The level must be from 0 to 255, not -1.", ui, "SetMaster", -1);
-        await AssertRefusedAsync("The memory must be from 1 to 128, not 0.", ui, "SaveMemory", 0);
+        await AssertRefusedAsync("The memory must be from 1 to 512, not 0.", ui, "SaveMemory", 0);
         await AssertRefusedAsync("Memory 5 is empty.", ui, "LoadMemory", 5);
         await AssertRefusedAsync("Memory 1 is empty.", ui, "CopyMemory", 1, 2);
         await AssertRefusedAsync("Memory 1 cannot be copied onto itself.", ui, "CopyMemory", 1, 1);
-        await AssertRefusedAsync("The memory must be from 1 to 128, not 129.", ui, "DeleteMemory", 129);
+        await AssertRefusedAsync("The memory must be from 1 to 512, not 513.", ui, "DeleteMemory", 513);
         await AssertRefusedAsync("A note can have at most 24 characters.", ui, "SetChannelNote", 1, new string('a', 25));
         await AssertRefusedAsync("A note can have at most 24 characters.", ui, "SetMemoryNote", 1, new string('a', 25));
         await AssertRefusedAsync("A note cannot contain a tab, a line break or the like.", ui, "SetChannelNote", 1, "Front\tleft");
         await AssertRefusedAsync("The channel must be from 1 to 512, not 513.", ui, "SetChannelNote", 513, "note");
-        await AssertRefusedAsync("The memory must be from 1 to 128, not 0.", ui, "SetMemoryNote", 0, "note");
+        await AssertRefusedAsync("The memory must be from 1 to 512, not 0.", ui, "SetMemoryNote", 0, "note");
         await AssertRefusedAsync("The independent must be from 1 to 32, not 33.", ui, "SetIndependent", 33, 1);
         await AssertRefusedAsync("The independent must be from 1 to 32, not 0.", ui, "SetIndependent", 0, 1);
         await AssertRefusedAsync("The channel must be from 1 to 512, not 513.", ui, "SetIndependent", 1, 513);
         await AssertRefusedAsync("The memory independent must be from 1 to 32, not 33.", ui, "SetMemoryIndependent", 33, 1);
-        await AssertRefusedAsync("The memory must be from 1 to 128, not 129.", ui, "SetMemoryIndependent", 1, 129);
+        await AssertRefusedAsync("The memory must be from 1 to 512, not 513.", ui, "SetMemoryIndependent", 1, 513);
         await AssertRefusedAsync("This project has no file yet. Save it under a name.", ui, "SaveProject", (object?)null);
         await AssertRefusedAsync("A project name cannot contain the character \"/\".", ui, "SaveProject", "a/b");
         await AssertRefusedAsync("A project needs a name.", ui, "LoadProject", "");
@@ -337,7 +337,7 @@ public sealed class HubTests
             string[] channelNotes = Texts(desk.GetProperty("channelNotes"));
             string[] memoryNotes = Texts(desk.GetProperty("memoryNotes"));
             Assert.Equal(512, channelNotes.Length);
-            Assert.Equal(128, memoryNotes.Length);
+            Assert.Equal(Desk.MemoryCount, memoryNotes.Length);
             Assert.Equal("Smoke machine", channelNotes[511]);
             Assert.Equal("", channelNotes[0]);
             Assert.Equal("Blue wash", memoryNotes[0]);
@@ -461,8 +461,8 @@ public sealed class HubTests
         {
             JsonElement desk = await NextDeskAsync(client);
             Assert.Equal(new int[512], Numbers(desk.GetProperty("channels")));
-            Assert.Equal(new int[128], Numbers(desk.GetProperty("memoryLevels")));
-            Assert.Equal(new bool[128], Flags(desk.GetProperty("memoryStored")));
+            Assert.Equal(new int[Desk.MemoryCount], Numbers(desk.GetProperty("memoryLevels")));
+            Assert.Equal(new bool[Desk.MemoryCount], Flags(desk.GetProperty("memoryStored")));
             Assert.Equal(Enumerable.Repeat("", 512), Texts(desk.GetProperty("channelNotes")));
             Assert.Equal(Enumerable.Range(1, 32), Numbers(desk.GetProperty("independents")));
             Assert.Equal(Enumerable.Range(1, 32), Numbers(desk.GetProperty("memoryIndependents")));
@@ -533,7 +533,7 @@ public sealed class HubTests
         await AssertNextAsync(other, "ProjectChanged", $"[{changedProject}]");
         JsonElement loaded = await ui.InvokeAsync("LoadProject", "show");
         Assert.Equal(savedProject, loaded.GetRawText());
-        Assert.Equal(new bool[128], Flags((await NextDeskAsync(other)).GetProperty("memoryStored")));
+        Assert.Equal(new bool[Desk.MemoryCount], Flags((await NextDeskAsync(other)).GetProperty("memoryStored")));
         await AssertNextAsync(other, "ProjectChanged", $"[{savedProject}]");
     }
 
@@ -730,10 +730,10 @@ public sealed class HubTests
             "SetBoxes",
             (object)new[] { new { address = "10.1", universes = new[] { 1 } } });
         await AssertRefusedAsync(
-            "Box 2: an output plays universe 1 to 8, or none (0), not 9.",
+            "Box 2: an output plays universe 1 to 16, or none (0), not 17.",
             ui,
             "SetBoxes",
-            (object)new[] { new { address = "10.1.1.1", universes = new[] { 1 } }, new { address = "10.1.2.1", universes = new[] { 9 } } });
+            (object)new[] { new { address = "10.1.1.1", universes = new[] { 1 } }, new { address = "10.1.2.1", universes = new[] { 17 } } });
         await AssertRefusedAsync(
             "The box at 10.1.1.1 is in the list twice.",
             ui,
@@ -911,10 +911,10 @@ public sealed class HubTests
         Assert.Equal("[]", clocks.GetRawText());
 
         await AssertRefusedAsync(
-            "The button \"Chorus\" on page 1 of the console drives a memory numbered 300; they are numbered 1 to 128.",
+            "The button \"Chorus\" on page 1 of the console drives a memory numbered 600; they are numbered 1 to 512.",
             ui,
             "SetConsole",
-            new { pages = new object[] { new { name = "", controls = new object[] { new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", targets = new object[] { new { kind = "memory", number = 300 } } } } } } });
+            new { pages = new object[] { new { name = "", controls = new object[] { new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", targets = new object[] { new { kind = "memory", number = 600 } } } } } } });
 
         await ui.InvokeAsync("Undo");
         Assert.Equal("""{"pages":[],"groups":[]}""", (await ui.InvokeAsync("GetConsole")).GetRawText());

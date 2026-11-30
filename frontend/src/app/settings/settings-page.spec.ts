@@ -400,14 +400,59 @@ describe('the desk page: Settings', () => {
     expect(page.querySelectorAll('lm-memory-section lm-fader-strip').length).toBe(64);
     expect(button('Channels 33 to 64 (U1)')).toBeTruthy();
     expect(button('Memories 65 to 128')).toBeTruthy();
-    const main = page.querySelector<HTMLElement>('lm-main-view')!;
-    expect(main.style.getPropertyValue('--channel-share')).toBe('1fr');
-    expect(main.style.getPropertyValue('--memory-share')).toBe('2fr');
+    // the sections share the height by their rows, each at least as high as its rows need
+    const faders = page.querySelector<HTMLElement>('lm-main-view > .faders')!;
+    expect(faders.style.getPropertyValue('--rows')).toBe('minmax(auto, 1fr) minmax(auto, 2fr)');
+    expect(page.querySelector<HTMLElement>('lm-channel-section')!.style.getPropertyValue('--fader-rows')).toBe('1');
+    expect(page.querySelector<HTMLElement>('lm-memory-section')!.style.getPropertyValue('--fader-rows')).toBe('2');
 
     // On a narrower window a row is 16 faders.
     store.windowStripsPerRow.set(16);
     await fixture.whenStable();
     expect(page.querySelectorAll('lm-channel-section lm-fader-strip').length).toBe(16);
+  });
+
+  it('Settings can leave the row of memory faders out of the main view, as the effects and the sounds', async () => {
+    await show('/settings');
+    const memoryRows = page.querySelector<HTMLSelectElement>('#memory-rows')!;
+    expect([...memoryRows.options].map((option) => option.textContent?.trim())).toEqual([
+      'None',
+      '1 row',
+      '2 rows',
+      '4 rows',
+    ]);
+
+    memoryRows.value = '0';
+    memoryRows.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await show('/');
+    expect(page.querySelector('lm-memory-section')).toBeNull();
+    expect(page.querySelector<HTMLElement>('lm-main-view > .faders')!.style.getPropertyValue('--rows')).toBe(
+      'minmax(auto, 2fr)',
+    );
+    // the memories are still there for the keys and controllers that turn pages: a page is a row
+    expect(store.memoriesPerPage()).toBe(32);
+  });
+
+  it('Settings says how many of the 512 memories, effects and sounds every view shows', async () => {
+    await show('/settings');
+    const counts = ['#memory-count', '#effect-count', '#sound-count'].map(
+      (id) => page.querySelector<HTMLSelectElement>(id)!,
+    );
+    expect(counts.map((select) => select.value)).toEqual(['128', '64', '64']);
+    expect([...counts[0].options].map((option) => option.value)).toEqual(['8', '16', '32', '64', '128', '256', '512']);
+
+    counts[0].value = '512';
+    counts[0].dispatchEvent(new Event('change'));
+    counts[1].value = '8';
+    counts[1].dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect([store.shownMemories(), store.shownEffects(), store.shownSounds()]).toEqual([512, 8, 64]);
+
+    // the main view's page keys of the memories reach memory 512; its effects stop at 8
+    await show('/');
+    expect(button('Memories 481 to 512')).toBeTruthy();
+    expect(page.querySelectorAll('lm-memory-section nav button').length).toBe(16);
   });
 
   it('Settings has tabs, each a part with the whole width; the address names the tab shown', async () => {
@@ -763,11 +808,116 @@ describe('the desk page: Settings', () => {
 
   // ---------------------------------------------------------------- effects
 
-  it('Settings offers the row of effect faders and the row of sound faders as None or 1', async () => {
+  it('Settings offers None, 1, 2 or 4 rows of each kind of faders', async () => {
     await show('/settings');
-    for (const id of ['#effect-rows', '#sound-rows']) {
+    const labels = [...page.querySelectorAll('lm-main-view-panel label')].map((label) => label.textContent?.trim());
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        'Rows of channel faders',
+        'Rows of memory faders',
+        'Rows of effect faders',
+        'Rows of sound faders',
+      ]),
+    );
+    for (const id of ['#channel-rows', '#memory-rows', '#effect-rows', '#sound-rows']) {
       const rows = page.querySelector<HTMLSelectElement>(id)!;
-      expect([...rows.options].map((option) => option.textContent?.trim())).toEqual(['None', '1']);
+      expect([...rows.options].map((option) => option.textContent?.trim())).toEqual([
+        'None',
+        '1 row',
+        '2 rows',
+        '4 rows',
+      ]);
+      expect([...rows.options].map((option) => option.value)).toEqual(['0', '1', '2', '4']);
     }
+  });
+
+  it('Four rows of effects and of sounds on Main turn pages of four rows', async () => {
+    await show('/settings');
+    for (const id of ['#effect-rows', '#sound-rows', '#effect-count']) {
+      const field = page.querySelector<HTMLSelectElement>(id)!;
+      field.value = id === '#effect-count' ? '256' : '4';
+      field.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+    await show('/');
+    await until(() => !!page.querySelector('lm-main-view lm-sound-section'));
+    await fixture.whenStable();
+
+    // four rows of 32 effects: 128 on a page, so the 256 shown are two pages
+    const effects = page.querySelector('lm-main-view lm-effect-section')!;
+    expect(effects.querySelectorAll('.row').length).toBe(4);
+    expect([...effects.querySelectorAll('.row')].map((row) => row.querySelectorAll('lm-fader-strip').length)).toEqual([
+      32, 32, 32, 32,
+    ]);
+    expect(button('Effects 1 to 128')).toBeTruthy();
+    expect(button('Effects 129 to 256')).toBeTruthy();
+    expect(store.effectsPerPage()).toBe(128);
+    // the 64 sounds shown fill two of their four rows, on one page
+    const sounds = page.querySelector('lm-main-view lm-sound-section')!;
+    expect([...sounds.querySelectorAll('.row')].map((row) => row.querySelectorAll('lm-fader-strip').length)).toEqual([
+      32, 32, 0, 0,
+    ]);
+    expect(button('Sounds 1 to 64')).toBeTruthy();
+
+    // the next page of effects is the next four rows
+    await press(button('Effects 129 to 256'));
+    expect(store.firstEffect()).toBe(129);
+    const keys = effects.querySelectorAll('lm-fader-strip .number');
+    expect([keys[0], keys[32], keys[127]].map((key) => key.textContent?.trim())).toEqual(['129', '161', '256']);
+  });
+
+  it('Settings can leave the channel faders out of Main: a page of channels is then one row, for the keys that turn pages', async () => {
+    await show('/settings');
+    const channelRows = page.querySelector<HTMLSelectElement>('#channel-rows')!;
+    channelRows.value = '0';
+    channelRows.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await show('/');
+    expect(page.querySelector('lm-channel-section')).toBeNull();
+    expect(page.querySelector('lm-memory-section')).toBeTruthy();
+    expect(store.channelsPerPage()).toBe(32);
+
+    // with no faders of any kind, Main says where to choose them
+    expect(page.querySelector('lm-main-view .no-faders')).toBeNull();
+    TestBed.inject(DeskSettings).setMemoryRows(0);
+    await fixture.whenStable();
+    expect(page.querySelector('lm-main-view .no-faders')?.textContent).toContain('Settings, General, Main view');
+  });
+
+  it('↺ of the Main view sets its fields back to how they are at first, and nothing else', async () => {
+    await show('/settings');
+    const panel = page.querySelector('lm-main-view-panel')!;
+    const reset = panel.querySelector<HTMLButtonElement>('.head button')!;
+    expect(reset.getAttribute('aria-label')).toBe('The usual main view');
+    expect(reset.textContent?.trim()).toBe('↺');
+    expect(reset.disabled).toBe(true); // as at first: nothing to do
+
+    const settings = TestBed.inject(DeskSettings);
+    settings.setChannelSize(16);
+    settings.setChannelRows(4);
+    settings.setMemoryRows(0);
+    settings.setEffectRows(2);
+    settings.setSoundRows(1);
+    settings.setMemoryCount(512);
+    settings.setWheelSize(3);
+    settings.setChannelKeys(4);
+    settings.setEffectKeys(6);
+    settings.stepZoom(1);
+    await fixture.whenStable();
+    expect(reset.disabled).toBe(false);
+
+    await press(reset);
+    expect(settings.mainViewUsual()).toBe(true);
+    expect(reset.disabled).toBe(true);
+    expect({
+      size: settings.channelSize(),
+      rows: [settings.channelRows(), settings.memoryRows(), settings.effectRows(), settings.soundRows()],
+      shown: [settings.memoryCount(), settings.effectCount(), settings.soundCount()],
+      wheel: settings.wheelSize(),
+      keys: [settings.channelKeys(), settings.memoryKeys(), settings.effectKeys(), settings.soundKeys()],
+    }).toEqual({ size: 'auto', rows: [2, 1, 0, 0], shown: [128, 64, 64], wheel: 7, keys: [10, 10, 0, 0] });
+    // the zoom has a Reset of its own, and stays
+    expect(settings.zoom()).toBe(1.1);
+    expect((panel.querySelector('#channel-rows') as HTMLSelectElement).value).toBe('2');
   });
 });

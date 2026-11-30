@@ -2,8 +2,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DeskStore } from '../../desk/desk-store';
 import { SoundTime, StackStep, TimedStep } from '../../desk/desk-types';
-import { MAX_EFFECTS } from '../../effects/effects';
-import { MAX_SOUNDS, tracksPlaylist } from '../../sounds/sounds';
+import { tracksPlaylist } from '../../sounds/sounds';
 import { StepChoices, channelChoices, effectChoices, lightChoices, soundChoices, stepChoices } from '../step-choices';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { MasterSection } from '../../main/master-section/master-section';
@@ -89,10 +88,10 @@ export class StackView {
     channel: channelChoices(this.store.channelNames()),
     memory: stepChoices(this.store.memoryNotes(), (memory) => this.store.memoryStored()[memory - 1]),
     ...lightChoices(this.store.stage()),
-    effect: effectChoices(this.store.effects(), MAX_EFFECTS),
+    effect: effectChoices(this.store.effects(), this.store.shownEffects()),
     sound: soundChoices(
       this.store.sounds(),
-      MAX_SOUNDS,
+      this.store.shownSounds(),
       this.store.playlistTracks(),
       this.store.mixer().state === 'connected' ? tracksPlaylist(this.store.mixer()) : '',
     ),
@@ -108,9 +107,11 @@ export class StackView {
     const count = this.steps().length;
     if (count === 0) return 'The stack is empty. Add cue puts in the first cue.';
 
-    const size = `The stack has ${count} ${count === 1 ? 'cue' : 'cues'}.`;
+    // while a timecode comes in (Settings, MIDI), the stack's cues can come at its times: its time leads
+    const timecode = this.store.playback().timecode;
+    const size = `${timecode ? `Timecode ${timecode}. ` : ''}The stack has ${count} ${count === 1 ? 'cue' : 'cues'}.`;
     if (this.learning()) {
-      return `${size} Learn is on: each GO stores where the sound that plays is into the cue it goes to.`;
+      return `${size} Learn is on: each GO stores where the sound that plays is (or the time of the timecode) into the cue it goes to.`;
     }
     return this.live()
       ? `${size} It is live: nothing that is stored can be changed until Stack is pressed again.`

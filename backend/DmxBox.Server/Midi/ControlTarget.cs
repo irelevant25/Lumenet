@@ -69,8 +69,8 @@ internal enum FaderKind
 /// <param name="Slot">True for a slot of the page shown.</param>
 internal readonly partial record struct ControlTarget(string Name, FaderKind? Fader, int Number, bool Slot)
 {
-    /// <summary>The most a fader can be numbered: the channels of 8 universes.</summary>
-    private const int MaxNumber = 4096;
+    /// <summary>The most a fader can be numbered: the channels of all universes there can be.</summary>
+    private const int MaxNumber = Desk.MaxChannels;
 
     /// <summary>True for a key of the desk, which the page presses.</summary>
     public bool IsKey => Fader is null;

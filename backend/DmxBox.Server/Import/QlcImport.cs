@@ -1244,7 +1244,7 @@ internal static partial class QlcImport
         {
             if (_lights.Count == 0)
             {
-                report.Add("The workspace has no fixtures in universes 1 to 8, so the stage is empty.");
+                report.Add($"The workspace has no fixtures in universes 1 to {Desk.MaxUniverses}, so the stage is empty.");
             }
             else
             {

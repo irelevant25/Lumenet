@@ -2264,7 +2264,7 @@
 				)
 			)
 		)
-		(property "Value" "ST485BDR"
+		(property "Value" "THVD2410DR"
 			(at 271.14 87.63 0)
 			(effects
 				(font
@@ -2282,7 +2282,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C91197"
+		(property "LCSC" "C1849398"
 			(at 269.24 101.6 0)
 			(hide yes)
 			(effects
@@ -2300,7 +2300,7 @@
 				)
 			)
 		)
-		(property "Description" "RS-485 receiver of DMX IN (ST485B; DE and /RE low: it only listens)"
+		(property "Description" "RS-485 receiver of DMX IN (THVD2410, up to 70 V on A and B; DE and /RE low: it only listens)"
 			(at 269.24 101.6 0)
 			(hide yes)
 			(effects

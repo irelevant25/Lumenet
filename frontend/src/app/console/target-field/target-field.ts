@@ -1,8 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { MAX_LEVEL, MEMORY_COUNT } from '../../desk/desk-types';
-import { MAX_EFFECTS } from '../../effects/effects';
-import { MAX_SOUNDS } from '../../sounds/sounds';
+import { MAX_LEVEL } from '../../desk/desk-types';
 import { noteInOneLine } from '../../desk/notes';
 import { channelLabel } from '../../desk/universes';
 import { KEY_TARGETS, target as makeTarget, TargetKind, UNNUMBERED } from '../console';
@@ -45,13 +43,13 @@ export class TargetField {
   );
   protected readonly listed = computed(() => this.target().kind !== 'channel');
 
-  /** The ones of the kind to choose from. */
+  /** The ones of the kind to choose from: of memories, effects and sounds as many as this device shows (Settings), and the one chosen. */
   protected readonly choices = computed<readonly Choice[]>(() => {
     const store = this.store;
     switch (this.target().kind) {
       case 'memory':
       case 'sequence':
-        return range(MEMORY_COUNT).map((number) => ({
+        return range(Math.max(store.shownMemories(), this.target().number)).map((number) => ({
           value: String(number),
           text: `${number}  ${noteInOneLine(store.memoryNotes()[number - 1] ?? '')}`.trimEnd(),
         }));
@@ -77,12 +75,12 @@ export class TargetField {
       case 'effect-speed':
       case 'effect-size':
       case 'effect-spread':
-        return range(MAX_EFFECTS).map((number) => ({
+        return range(Math.max(store.shownEffects(), this.target().number)).map((number) => ({
           value: String(number),
           text: `${number}  ${store.effectsByNumber().get(number)?.name ?? '(none yet)'}`,
         }));
       case 'sound':
-        return range(MAX_SOUNDS).map((number) => ({
+        return range(Math.max(store.shownSounds(), this.target().number)).map((number) => ({
           value: String(number),
           text: `${number}  ${store.soundsByNumber().get(number)?.name ?? '(none yet)'}`,
         }));

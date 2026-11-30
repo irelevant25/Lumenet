@@ -381,9 +381,9 @@ public sealed class PlaybackHubTests
 
     [Theory]
     [InlineData("""  "sequences": [ { "number": 4, "loop": false, "steps": [] } ]  """, "lists memory 4 twice")]
-    [InlineData("""  "sequences": [ { "number": 200, "steps": [] } ]  """, "from 1 to 128")]
+    [InlineData("""  "sequences": [ { "number": 600, "steps": [] } ]  """, "from 1 to 512")]
     [InlineData("""  "sequences": [ { "number": 5 } ]  """, "has no steps list")]
-    [InlineData("""  "sequences": [ { "number": 5, "steps": [ { "target": "channel", "number": 5000, "value": 1 } ] } ]  """, "Step 1 of the sequence of memory 5")]
+    [InlineData("""  "sequences": [ { "number": 5, "steps": [ { "target": "channel", "number": 9000, "value": 1 } ] } ]  """, "Step 1 of the sequence of memory 5")]
     [InlineData("""  "sequences": [ { "number": 5, "steps": [ { "target": "channel", "number": 600, "value": 1 } ] } ]  """, "The project has 1 universe, but step 1 of the sequence of memory 5 is on channel 88 (U2).")]
     [InlineData("""  "sequences": [ { "number": 5, "speed": 0.05, "steps": [] } ]  """, "The speed of a sequence must be from 0.1 to 10")]
     [InlineData("""  "stack": [ { "cue": "1.0", "target": "channel", "number": 1, "value": 1 }, { "cue": "1", "target": "channel", "number": 2, "value": 1 } ]  """, "cue 1.0 of the stack twice")]

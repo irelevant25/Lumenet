@@ -20,8 +20,11 @@ namespace DmxBox.Server.Sounds;
 /// <param name="Hash">What the desk program keeps the file under: the start of its SHA-256, 32 hex digits.</param>
 public sealed record Sound(int Number, string Name, string File, string Hash)
 {
-    /// <summary>The most sounds a project can have.</summary>
-    public const int MaxSounds = 64;
+    /// <summary>
+    /// The most sounds a project can have. A page shows as many as its settings say (64 at first).
+    /// Up to version 13 of the project files there were 64.
+    /// </summary>
+    public const int MaxSounds = 512;
 
     /// <summary>The longest name a sound can have.</summary>
     public const int MaxNameLength = 24;

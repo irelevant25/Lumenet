@@ -15,8 +15,8 @@ import type { FaderMark } from '../shared/fader/fader';
  * adds its own level and its fader on top (UiTrackPlayer.cs).
  */
 
-/** The most sounds a project can have. */
-export const MAX_SOUNDS = 64;
+/** The most sounds a project can have; a device shows as many as its Settings say (64 at first). */
+export const MAX_SOUNDS = 512;
 /** The sound keys of the independents: each starts and stops a sound. */
 export const SOUND_INDEPENDENT_COUNT = 32;
 /** The longest name. */

@@ -342,7 +342,7 @@ internal static class ShowImport
             }
 
             foreach ((int dimmer, AsciiPatch patch) in show.Patch)
-                _addresses[dimmer - 1] = patch;   // the reader keeps dimmers 1 to 4096 only
+                _addresses[dimmer - 1] = patch;   // the reader keeps dimmers 1 to 8192 only
 
             // As many universes as the highest address needs: of the patch, or without one, of the
             // highest channel any look of the show gives a level (channel and address are one then).

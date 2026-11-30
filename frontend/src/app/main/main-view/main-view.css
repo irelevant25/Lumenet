@@ -1,34 +1,61 @@
-/* Channels (two rows of faders) above memories (one row), or as many rows as Settings says: the
-   two sections share the height in the proportion of their rows (--channel-share and
-   --memory-share, set by main-view.ts). At the right, over the whole height: the stack across the
-   top, and under it four columns: the master section over the record keys, the general section,
+/* At the left the column of faders: a section under another for each kind Settings shows rows of
+   (channels, memories, effects, sounds), each with its share of the height by its rows (--rows, set
+   by main-view.ts) and never less than its rows need at their lowest (below); when the sections
+   cannot all have that, the column scrolls. At the right, over the whole height: the stack across
+   the top, and under it four columns: the master section over the record keys, the general section,
    the sound section, and the independents at the right edge, unless Settings shows none of their
    keys. */
 :host {
-  --rows: minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr));
-
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: var(--rows);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--gap);
   min-width: 0;
   min-height: 0;
 }
 
-/* the row of effect faders under the memories, and the row of sound faders under them: each as high
-   as one row of memories. They set only the rows, so that the one column of the mobile layout below
-   takes the place of all of them alike. */
-:host(.with-effects),
-:host(.with-sounds) {
-  --rows:
-    minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr))
-    minmax(0, 1fr);
+.faders {
+  /* A row of faders at its lowest: the level, a fader of 50 pixels, the key, the two lines of the
+     note and the gaps between them (fader-strip.css). */
+  --fader-row-min: calc(var(--readout) + 50px + var(--key-h) + 32px + 12px);
+
+  display: grid;
+  grid-template-rows: var(--rows);
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
 }
 
-:host(.with-effects.with-sounds) {
-  --rows:
-    minmax(0, var(--channel-share, 2fr)) minmax(0, var(--memory-share, 1fr))
-    minmax(0, 1fr) minmax(0, 1fr);
+/* A section at its lowest (--fader-rows, set by main-view.html): its title, or the U keys beside it
+   (as high as a key), the gap under it, its rows at their lowest and the gaps between them (10
+   pixels). Every row after the first has a line at its top with room above it (11 pixels) inside its
+   share, and the rows share the height alike: with several rows each gets that room. Its frame comes
+   on top. */
+.faders > :is(lm-channel-section, lm-memory-section, lm-effect-section, lm-sound-section) {
+  --n: var(--fader-rows, 1);
+
+  min-height: calc(
+    var(--head, 12px) + 8px + var(--n) * var(--fader-row-min) + (var(--n) - 1) * 10px +
+      min(var(--n) - 1, 1) * var(--n) * 11px
+  );
+}
+
+.faders > lm-channel-section.with-universes {
+  --head: var(--key-h);
+}
+
+/* no faders at all (Settings: None of each kind): where to choose them */
+.no-faders {
+  align-self: center;
+  justify-self: center;
+  max-width: 50ch;
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 /* The stack (its title, and its five keys or the wheel of steps, --wheel-size of them, whichever
@@ -88,14 +115,19 @@ lm-stack-section {
 
 /* ---- mobile: one column. The master section, the general section and the stack lie across
    the top, so that Blackout, Clear and the stack are at hand at once; then channels, memories,
-   independents, record. */
+   independents, record. The page scrolls, and a fader has a height of its own there
+   (fader-strip.css), so a section is as high as its rows. */
 :host-context(.mobile) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
 }
 
-:host-context(.mobile) :is(.side, .first) {
+:host-context(.mobile) :is(.faders, .side, .first) {
   display: contents; /* the sections take places of their own */
+}
+
+:host-context(.mobile) .faders > * {
+  min-height: 0;
 }
 
 :host-context(.mobile) lm-stack-section {

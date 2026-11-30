@@ -36,7 +36,7 @@ public sealed class OutputPlanTests
     [InlineData("artnet", "239.255.0.1", 1, 0, "is no address of a node")]
     [InlineData("artnet", "255.255.255.255", 1, 0, "is no address of a node")]
     [InlineData("artnet", "192.168.1.5", 1, 32768, "a Port-Address is 0 to 32767")]
-    [InlineData("artnet", "192.168.1.5", 9, 0, "universe 1 to 8, or none (0)")]
+    [InlineData("artnet", "192.168.1.5", 17, 0, "universe 1 to 16, or none (0)")]
     [InlineData("sacn", "broadcast", 1, 1, "nor multicast")]
     [InlineData("sacn", "multicast", 1, 0, "an sACN universe is 1 to 63999")]
     [InlineData("sacn", "multicast", 1, 64000, "an sACN universe is 1 to 63999")]

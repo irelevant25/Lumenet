@@ -117,7 +117,11 @@ interface Dragged {
  * change while the stack is live.
  */
 @Component({
-  host: { '[class.editing]': 'editing()', '[class.no-panel]': '!panelShown()' },
+  host: {
+    '[class.editing]': 'editing()',
+    '[class.no-panel]': '!panelShown()',
+    '[class.no-stack]': '!settings.stageStack()',
+  },
   imports: [LampButton, StagePanel, StageStack],
   selector: 'lm-stage-view',
   styleUrl: './stage-view.css',

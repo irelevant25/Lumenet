@@ -96,6 +96,8 @@ export interface DeskSettingsData {
   readonly viewOrder: readonly ViewName[];
   /** The panel of the light at the right of the Stage view: shown (at first), or hidden for a bigger plan. */
   readonly stagePanel: boolean;
+  /** The stack at the left of the Stage view: shown (at first), or hidden for a bigger plan. */
+  readonly stageStack: boolean;
 }
 
 /**
@@ -121,6 +123,7 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   hiddenViews: DEFAULT_HIDDEN_VIEWS,
   viewOrder: DEFAULT_VIEW_ORDER,
   stagePanel: true,
+  stageStack: true,
 };
 
 /** The settings of the Settings view, as Export writes them: all but the shortcuts, which Keyboard has. */
@@ -144,6 +147,7 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     hiddenViews: settings.hiddenViews,
     viewOrder: settings.viewOrder,
     stagePanel: settings.stagePanel,
+    stageStack: settings.stageStack,
   };
 }
 
@@ -191,6 +195,8 @@ export function settingsOf(raw: unknown): DeskSettingsData {
     viewOrder: viewOrderOf(kept['viewOrder']),
     stagePanel:
       typeof kept['stagePanel'] === 'boolean' ? kept['stagePanel'] : DEFAULT_SETTINGS.stagePanel,
+    stageStack:
+      typeof kept['stageStack'] === 'boolean' ? kept['stageStack'] : DEFAULT_SETTINGS.stageStack,
   };
 }
 
@@ -275,6 +281,7 @@ export class DeskSettings {
   readonly hiddenViews = computed(() => this.data().hiddenViews);
   readonly viewOrder = computed(() => this.data().viewOrder);
   readonly stagePanel = computed(() => this.data().stagePanel);
+  readonly stageStack = computed(() => this.data().stageStack);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
   readonly settingsPart = computed(() => settingsPart(this.data()));
 
@@ -400,6 +407,11 @@ export class DeskSettings {
   /** The panel of the light at the right of the Stage view: shown, or hidden for a bigger plan. */
   setStagePanel(shown: boolean): void {
     this.change({ stagePanel: shown });
+  }
+
+  /** The stack at the left of the Stage view: shown, or hidden for a bigger plan. */
+  setStageStack(shown: boolean): void {
+    this.change({ stageStack: shown });
   }
 
   setSoundRows(rows: EffectRowCount): void {

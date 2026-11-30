@@ -361,17 +361,34 @@ describe('the desk page: the Stage view', () => {
     expect(textOf('lm-stage-view .nothing')).toBe('No lights yet. Edit, then Add light.');
   });
 
-  it('the Stage view hides the panel of the light with its key Light, and Edit shows it again', async () => {
+  it('the Stage view hides the stack with its key Left panel, and the plan takes its room', async () => {
+    await show('/stage');
+    expect(page.querySelector('lm-stage-stack')).toBeTruthy();
+    await press(button('Left panel'));
+    expect(page.querySelector('lm-stage-stack')).toBeNull();
+    expect(page.querySelector('lm-stage-view')?.classList).toContain('no-stack');
+    expect(TestBed.inject(DeskSettings).stageStack()).toBe(false);
+    expect(button('Left panel').getAttribute('aria-pressed')).toBe('false');
+
+    // both hidden: the plan alone; the stack comes back with a press
+    await press(button('Right panel'));
+    expect(page.querySelector('lm-stage-view')?.classList).toContain('no-panel');
+    await press(button('Left panel'));
+    expect(page.querySelector('lm-stage-stack')).toBeTruthy();
+    expect(page.querySelector('lm-stage-view')?.classList).not.toContain('no-stack');
+  });
+
+  it('the Stage view hides the panel of the light with its key Right panel, and Edit shows it again', async () => {
     await show('/stage');
     expect(page.querySelector('lm-stage-panel')).toBeTruthy();
-    await press(button('Light panel'));
+    await press(button('Right panel'));
     expect(page.querySelector('lm-stage-panel')).toBeNull();
     expect(page.querySelector('lm-stage-view')?.classList).toContain('no-panel');
     expect(TestBed.inject(DeskSettings).stagePanel()).toBe(false);
     await press(button('Edit the plan'));
     expect(page.querySelector('lm-stage-panel')).toBeTruthy();
     await press(button('Edit the plan'));
-    await press(button('Light panel'));
+    await press(button('Right panel'));
     expect(page.querySelector('lm-stage-panel')).toBeTruthy();
   });
 });

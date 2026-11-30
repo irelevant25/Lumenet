@@ -592,6 +592,44 @@ public sealed class HubTests
     }
 
     [Fact]
+    public async Task ImportedWorkspaceOfQlcGetsTheKindsThePageFound()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        // As the page sends the kind it found in QLC+'s library: the fields it leaves out are not needed.
+        var spot = new
+        {
+            manufacturer = "Maker",
+            model = "Spot",
+            mode = "4 Channel",
+            type = new
+            {
+                id = 0,
+                maker = "Maker",
+                model = "Spot",
+                mode = "4 Channel",
+                source = "qlcplus:Maker/Maker-Spot.qxf",
+                channels = new object[]
+                {
+                    new { name = "Pan", code = "P" },
+                    new { name = "Tilt", code = "T" },
+                    new { name = "Dimmer", code = "D", ranges = new[] { new { from = 0, to = 255, label = "Dim" } } },
+                    new { name = "Color", code = "X" },
+                },
+            },
+        };
+
+        JsonElement answer = await ui.InvokeAsync("ImportQlcWorkspace", "Club night.qxw", QlcWorkspaceFile.Club, new[] { spot });
+
+        Assert.Equal("""{"name":"Club night","path":null,"unsaved":true}""", answer.GetProperty("project").GetRawText());
+        Assert.StartsWith("Club night.qxw, from QLC+ 4.12.7: 6 fixtures", Texts(answer.GetProperty("report"))[0], StringComparison.Ordinal);
+        JsonElement stage = await ui.InvokeAsync("GetStage");
+        Assert.Equal("PTDX", stage.GetProperty("types")[0].GetProperty("codes").GetString());
+        Assert.Equal(1, stage.GetProperty("lights")[0].GetProperty("type").GetInt32());
+        Assert.Equal(4, (await ui.InvokeAsync("GetConsole")).GetProperty("pages").GetArrayLength());
+    }
+
+    [Fact]
     public async Task ImportIsRefusedForAFileWithoutCuesAndWhileTheStackIsLive()
     {
         await using TestServer server = await TestServer.StartAsync();

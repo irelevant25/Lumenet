@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text;
+using static DmxBox.Server.Import.ImportText;
 
 namespace DmxBox.Server.Import;
 
@@ -41,13 +41,6 @@ internal static class ShowImport
     // The stack stays on a step whose wait is 0; this is the shortest wait that goes on by itself.
     private const double ShortestWait = 0.1;
 
-    // A note under a fader has two lines of up to 11 characters, with this character between them.
-    private const int NoteLineLength = 11;
-    private const char NoteLineSeparator = (char)0x2028;
-
-    // How many numbers a sentence of the report names before it says "and 3 more".
-    private const int NamedNumbers = 5;
-
     // A SmartFade has 48 channels. Channels 49 and 50 of its patch are its independents IND 1 and IND 2.
     private const int SmartFadeChannels = 48;
 
@@ -76,53 +69,6 @@ internal static class ShowImport
         return number.ToString("0.##########", CultureInfo.InvariantCulture);
     }
 
-    // The note under a fader: the first line, and the second one if it has something.
-    private static string NoteOf(string first, string second)
-    {
-        first = Fit(first);
-        second = Fit(second);
-        return Note.Clean(second.Length == 0 ? first : first + NoteLineSeparator + second);
-    }
-
-    // A name over both lines of a note, broken between two words where it can be.
-    private static string TwoLines(string text)
-    {
-        string whole = Tidy(text);
-        string first = Fit(whole);
-        return NoteOf(first, whole[first.Length..]);
-    }
-
-    // A text made fit for one line of a note: single spaces, no control characters, and at most
-    // 11 characters, cut between two words where there is a space far enough on.
-    private static string Fit(string text)
-    {
-        string line = Tidy(text);
-        if (line.Length <= NoteLineLength)
-            return line;
-
-        int space = line.LastIndexOf(' ', NoteLineLength);
-        int cut = space >= NoteLineLength / 2 ? space : NoteLineLength;
-        if (char.IsHighSurrogate(line[cut - 1]))
-            cut--;   // a character beyond the first 65536 is two in a text: they stay together
-
-        return line[..cut].TrimEnd();
-    }
-
-    // Single spaces between words, none at the ends; control characters and line breaks are spaces.
-    private static string Tidy(string text)
-    {
-        var tidy = new StringBuilder(text.Length);
-        foreach (char character in text)
-        {
-            if (!char.IsWhiteSpace(character) && !char.IsControl(character))
-                tidy.Append(character);
-            else if (tidy.Length > 0 && tidy[^1] != ' ')
-                tidy.Append(' ');
-        }
-
-        return tidy.ToString().TrimEnd();
-    }
-
     // The step number a cue number is, if the stack can have it: up to 999.9, one digit after the dot.
     private static CueNumber? Fitting(decimal number)
     {
@@ -139,34 +85,6 @@ internal static class ShowImport
         return number.Minor < CueNumber.MaxMinor
             ? new CueNumber(number.Major, number.Minor + 1)
             : new CueNumber(number.Major + 1, 0);
-    }
-
-    // "1 cue", "3 cues".
-    private static string Counted(int count, string thing)
-    {
-        return Counted(count, thing, thing + "s");
-    }
-
-    // "1 memory", "3 memories".
-    private static string Counted(int count, string thing, string things)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? thing : things)}");
-    }
-
-    // "a", "a and b", "a, b and c".
-    private static string Join(IReadOnlyList<string> parts)
-    {
-        return parts.Count < 2 ? string.Concat(parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
-    }
-
-    // "line 12", "lines 12, 40 and 41", "lines 12, 40, 41, 50, 60 and 3 more".
-    private static string Named(IReadOnlyCollection<int> numbers, string thing)
-    {
-        var shown = numbers.Take(NamedNumbers).Select(number => number.ToString(CultureInfo.InvariantCulture)).ToList();
-        if (numbers.Count > shown.Count)
-            shown.Add(string.Create(CultureInfo.InvariantCulture, $"{numbers.Count - shown.Count} more"));
-
-        return (numbers.Count == 1 ? thing : thing + "s") + " " + Join(shown);
     }
 
     // Puts a show together, and notes on the way what the report has to tell.

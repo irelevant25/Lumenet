@@ -185,7 +185,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
 
   { id: 'stage.edit', group: 'Stage view', label: 'Edit (stage plan)', run: null },
   { id: 'stage.add', group: 'Stage view', label: 'Add light', run: null },
-  { id: 'stage.panel', group: 'Stage view', label: 'Light (show or hide the panel)', run: null },
+  { id: 'stage.stack', group: 'Stage view', label: 'Left panel (show or hide the stack)', run: null },
+  { id: 'stage.panel', group: 'Stage view', label: 'Right panel (show or hide the light)', run: null },
   // (The Stage view's Clear is the Clear of General: master.clear.)
   { id: 'fixtures.group', group: 'Stage view', label: 'New group (Fixtures view)', run: null },
 

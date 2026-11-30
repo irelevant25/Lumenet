@@ -5,6 +5,7 @@ import { DeskStore } from '../../desk/desk-store';
 import { IMPORT_LIMIT_BYTES } from '../../desk/desk-types';
 import type { MidiSetup } from '../../midi/midi';
 import { readShowFile } from '../show-file';
+import { QlcFixtureFile, QlcKindsFound, QlcWorkspaceView, findQlcKinds, qlcKindName, qlcWorkspaceOf } from '../qlc-workspace';
 import { unpackImport } from '../../sounds/sound-files';
 import {
   ImportKind,
@@ -26,8 +27,9 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * the settings of this device, its keyboard shortcuts and (on the PC) the MIDI controllers, each with
  * a checkbox, none checked at first; a part the file does not have cannot be checked. A ZIP goes to
  * the desk program as it is chosen, which takes its sounds and gives back its parts. The show file
- * of a theatre console (.asc, .txt: USITT ASCII) is taken whole. Once it is done the window says what
- * became of the file.
+ * of a theatre console (.asc, .txt: USITT ASCII) is taken whole, and so is a workspace of QLC+ (.qxw),
+ * once the kinds of its fixtures are looked for in QLC+'s fixture library and in fixture files (.qxf)
+ * the user adds. Once it is done the window says what became of the file.
  */
 @Component({
   imports: [DialogDismiss, LampButton],
@@ -42,6 +44,7 @@ export class ImportDialog {
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
+  private readonly fixturePicker = viewChild.required<ElementRef<HTMLInputElement>>('fixturePicker');
   private readonly okKey = viewChild('ok', { read: ElementRef<HTMLButtonElement> });
 
   protected readonly parts = TRANSFER_PARTS;
@@ -51,8 +54,10 @@ export class ImportDialog {
   protected readonly kind = signal<ImportKind | null>(null);
   /** The parts the file has to offer, once it is read; null before, and for the show of a console. */
   protected readonly source = signal<ImportSource | null>(null);
-  /** True while the file is read (a ZIP: while the desk program unpacks it). */
+  /** True while the file is read (a ZIP: while the desk program unpacks it; a workspace: while its fixtures are looked for). */
   protected readonly reading = signal(false);
+  /** What the window says while it reads. */
+  protected readonly readingText = signal('Reading the file…');
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   /** What became of the file, sentence by sentence; null until it is imported. */
@@ -60,6 +65,37 @@ export class ImportDialog {
 
   /** The files of a ZIP that are no sounds the desk program can play. */
   private leftOut: readonly string[] = [];
+
+  /** A workspace of QLC+: its fixtures by kind; null for any other file. */
+  protected readonly qlc = signal<QlcWorkspaceView | null>(null);
+  /** What was found for the kinds of its fixtures; null while they are looked for. */
+  protected readonly qlcFound = signal<QlcKindsFound | null>(null);
+  /** The fixture files (.qxf) the user added for kinds that QLC+'s library does not have. */
+  protected readonly fixtureFiles = signal<readonly QlcFixtureFile[]>([]);
+  /** The workspace as text, read when it was chosen. */
+  private qlcText = '';
+
+  /** A workspace of QLC+, taken whole. */
+  protected readonly qxw = computed(() => this.kind() === 'qxw');
+
+  /** "Kinds of its fixtures found: 3 of 4.": what the window says of the fixtures of a workspace. */
+  protected readonly qlcSummary = computed(() => {
+    const workspace = this.qlc();
+    const found = this.qlcFound();
+    if (!workspace || !found) return '';
+    const fixtures = `${workspace.fixtures} ${workspace.fixtures === 1 ? 'fixture' : 'fixtures'}`;
+    if (workspace.kinds.length === 0) return `${fixtures}, all of them dimmers or RGB panels that QLC+ makes itself.`;
+    return `${fixtures}. Kinds found in QLC+'s fixture library or in the files added: ${found.found.length} of ${workspace.kinds.length}.`;
+  });
+
+  /** The kinds of fixtures not found, by name; empty when all were. */
+  protected readonly qlcMissing = computed(() => (this.qlcFound()?.missing ?? []).map(qlcKindName).join(', '));
+
+  /** "2 files added", or "No fixture files". */
+  protected readonly fixtureFilesText = computed(() => {
+    const count = this.fixtureFiles().length;
+    return count === 0 ? 'No fixture files' : `${count} ${count === 1 ? 'file' : 'files'} added`;
+  });
 
   /** The show file of a theatre console, taken whole. */
   protected readonly asc = computed(() => this.kind() === 'asc');
@@ -72,7 +108,7 @@ export class ImportDialog {
 
   /** A project or a show in place of the open project throws away what was changed and not saved. */
   protected readonly losesChanges = computed(
-    () => (this.asc() || this.chosen().has('project')) && this.store.project().unsaved,
+    () => (this.asc() || this.qxw() || this.chosen().has('project')) && this.store.project().unsaved,
   );
 
   /** A file larger than the desk takes in one go; a ZIP brings its sounds, and the desk program takes it in pieces. */
@@ -86,7 +122,7 @@ export class ImportDialog {
       !this.tooLarge() &&
       !this.reading() &&
       !this.busy() &&
-      (this.asc() || this.chosen().size > 0),
+      (this.asc() || (this.qxw() && this.qlcFound() !== null) || this.chosen().size > 0),
   );
 
   /** Opens the window with no file. */
@@ -96,6 +132,7 @@ export class ImportDialog {
     this.kind.set(null);
     this.source.set(null);
     this.leftOut = [];
+    this.resetWorkspace();
     this.reading.set(false);
     this.error.set('');
     this.busy.set(false);
@@ -137,6 +174,7 @@ export class ImportDialog {
     this.source.set(null);
     this.chosen.set(new Set());
     this.leftOut = [];
+    this.resetWorkspace();
     this.error.set('');
     if (this.tooLarge()) {
       this.error.set(
@@ -145,7 +183,12 @@ export class ImportDialog {
       return;
     }
     if (kind === 'asc') return; // read when it is imported
+    if (kind === 'qxw') {
+      await this.readWorkspace(file);
+      return;
+    }
 
+    this.readingText.set('Reading the file…');
     this.reading.set(true);
     try {
       const unpacked = kind === 'zip' ? await unpackImport(file) : null;
@@ -169,9 +212,11 @@ export class ImportDialog {
     try {
       const source = this.source();
       this.report.set(
-        this.asc() || !source
-          ? await this.store.importShow(file.name, await readShowFile(file))
-          : await this.importParts(source),
+        this.qxw()
+          ? await this.store.importQlcWorkspace(file.name, this.qlcText, this.qlcFound()?.found ?? [])
+          : this.asc() || !source
+            ? await this.store.importShow(file.name, await readShowFile(file))
+            : await this.importParts(source),
       );
       // The Import key is gone with the question; the key that closes the window takes the focus.
       afterNextRender(() => this.okKey()?.nativeElement.focus(), { injector: this.injector });
@@ -184,6 +229,66 @@ export class ImportDialog {
 
   protected close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  /** Opens the system's window for the fixture files (.qxf) of a workspace. */
+  protected chooseFixtures(): void {
+    const picker = this.fixturePicker().nativeElement;
+    picker.value = '';
+    picker.click();
+  }
+
+  /** Takes the fixture files chosen, beside those added before (a file of the same name in place of the older), and looks again. */
+  protected async onFixturesPicked(event: Event): Promise<void> {
+    const file = this.file();
+    const chosen = Array.from((event.target as HTMLInputElement).files ?? []);
+    if (!file || chosen.length === 0) return;
+
+    const added = await Promise.all(chosen.map(async (each) => ({ name: each.name, text: await readShowFile(each) })));
+    if (this.file() !== file) return;
+    const names = new Set(added.map((each) => each.name));
+    this.fixtureFiles.set([...this.fixtureFiles().filter((each) => !names.has(each.name)), ...added]);
+    this.error.set('');
+    this.reading.set(true);
+    try {
+      await this.lookUp(file);
+    } finally {
+      if (this.file() === file) this.reading.set(false);
+    }
+  }
+
+  // A workspace of QLC+: read, and the kinds of its fixtures looked for.
+  private async readWorkspace(file: File): Promise<void> {
+    this.readingText.set('Reading the file…');
+    this.reading.set(true);
+    try {
+      const text = await readShowFile(file);
+      if (this.file() !== file) return;
+      this.qlcText = text;
+      this.qlc.set(qlcWorkspaceOf(text, file.name));
+      await this.lookUp(file);
+    } catch (error) {
+      if (this.file() === file) this.error.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (this.file() === file) this.reading.set(false);
+    }
+  }
+
+  // The kinds of the workspace's fixtures, in the fixture files added and in QLC+'s library.
+  private async lookUp(file: File): Promise<void> {
+    const workspace = this.qlc();
+    if (!workspace) return;
+    this.qlcFound.set(null);
+    this.readingText.set("Looking for its fixtures in QLC+'s fixture library…");
+    const found = await findQlcKinds(workspace.kinds, this.fixtureFiles());
+    if (this.file() === file) this.qlcFound.set(found);
+  }
+
+  private resetWorkspace(): void {
+    this.qlc.set(null);
+    this.qlcFound.set(null);
+    this.fixtureFiles.set([]);
+    this.qlcText = '';
   }
 
   /** Why a part of the PC cannot be checked here: on a phone, or with a desk program without MIDI; empty when it can. */

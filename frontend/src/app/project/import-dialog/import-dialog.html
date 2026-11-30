@@ -1,6 +1,8 @@
 <dialog #dialog lmDialog aria-labelledby="import-dialog-title" (dismiss)="close()">
   <!-- the system's own window for choosing a file, opened by the File key -->
-  <input #picker type="file" hidden accept=".zip,.json,.asc,.txt" (change)="onPicked($event)" />
+  <input #picker type="file" hidden accept=".zip,.json,.asc,.txt,.qxw" (change)="onPicked($event)" />
+  <!-- the fixture files (.qxf) of a workspace of QLC+, for kinds its library does not have -->
+  <input #fixturePicker type="file" hidden multiple accept=".qxf" (change)="onFixturesPicked($event)" />
 
   <form (submit)="confirm($event)">
     @if (report(); as lines) {
@@ -15,7 +17,10 @@
       </div>
     } @else {
       <h2 id="import-dialog-title">Import</h2>
-      <p class="hint">A file that Export made, a backup, a project file, or the show file of a theatre console (.ASC).</p>
+      <p class="hint">
+        A file that Export made, a backup, a project file, the show file of a theatre console (.ASC) or a workspace of
+        QLC+ (.QXW).
+      </p>
 
       <div class="file">
         <button lmLamp type="button" tone="system" aria-label="Choose a file" (click)="choose()">File</button>
@@ -23,7 +28,30 @@
       </div>
 
       @if (reading()) {
-        <p class="hint" role="status">Reading the file…</p>
+        <p class="hint" role="status">{{ readingText() }}</p>
+      } @else if (qlcFound() && !error()) {
+        <p class="hint">
+          A workspace of QLC+: its fixtures become the lights of the stage, its scenes memories, its chasers and
+          sequences sequences, its EFX and RGB matrices effects, and its virtual console the console.
+        </p>
+        <p class="hint" role="status">{{ qlcSummary() }}</p>
+        @for (problem of qlcFound()?.problems ?? []; track problem) {
+          <p class="hint">{{ problem }}</p>
+        }
+        @if (qlcMissing()) {
+          <p class="hint">
+            Not found: {{ qlcMissing() }}. Their lights keep their channels, without a kind. Add their fixture files
+            (.qxf): QLC+ keeps them in its fixtures folder, and often beside the workspace.
+          </p>
+        }
+        @if (qlcMissing() || fixtureFiles().length > 0) {
+          <div class="file">
+            <button lmLamp class="wide" type="button" tone="system" aria-label="Add fixture files" (click)="chooseFixtures()">
+              Fixture files
+            </button>
+            <span class="file-name">{{ fixtureFilesText() }}</span>
+          </div>
+        }
       } @else if (asc() && !error()) {
         <p class="hint">
           The show of a theatre console (USITT ASCII), as ETC Eos, Ion, SmartFade and others write it: its looks

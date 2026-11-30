@@ -236,7 +236,7 @@ export class FakeConnection {
     if (method === 'GetPlayback') return this.playback;
     if (method === 'GetLanAccess') return this.lan;
     if (method === 'NewProject') return { name: 'Untitled', path: null, unsaved: false };
-    if (method === 'ImportProject') {
+    if (method === 'ImportProject' || method === 'ImportQlcWorkspace') {
       if (this.importRefusal) throw new Error(this.importRefusal);
       return this.importAnswer;
     }

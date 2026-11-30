@@ -203,6 +203,26 @@ internal partial class DeskHub
         return new ImportAnswer(project, show.Report);
     }
 
+    /// <summary>
+    /// Makes a project out of a workspace of QLC+ (".qxw"), see <see cref="QlcImport"/>, and opens it
+    /// in place of the open one, as loading does: all memory faders go to 0. Nothing is saved.
+    /// </summary>
+    /// <param name="fileName">The name of the file; the project is called after it.</param>
+    /// <param name="text">What the file holds.</param>
+    /// <param name="kinds">
+    /// The kinds of lights the page found for the workspace's fixtures, in QLC+'s fixture library or in
+    /// files of fixtures the user added; a fixture of a kind not among them keeps its channels without a kind.
+    /// </param>
+    /// <returns>The project, and what the import made of the file, for the user to read.</returns>
+    public async Task<ImportAnswer> ImportQlcWorkspace(string fileName, string text, QlcKind[] kinds)
+    {
+        ImportedShow show = QlcImport.Read(fileName, text, kinds ?? []);
+        ProjectInfo project = _projects.Import(show.Name, show.Content);
+        _history.Clear();
+        await TellDeskAsync();
+        return new ImportAnswer(project, show.Report);
+    }
+
     // The project goes out only when its name, file or "unsaved" mark really changed, and what
     // undo and redo would do only when that changed.
     private async Task TellProjectAsync()

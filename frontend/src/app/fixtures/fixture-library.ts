@@ -96,6 +96,11 @@ export async function libraryIndex(fetcher: typeof fetch = fetch, now = Date.now
   return { entries, problems };
 }
 
+/** The lights of one library: the browser's copy of its list, or fetched and kept. Throws when it cannot be reached. */
+export function libraryList(library: LibraryName, fetcher: typeof fetch = fetch, now = Date.now()): Promise<LibraryEntry[]> {
+  return listOf(library, fetcher, now, false);
+}
+
 // The list of one library: the browser's copy, or fetched and kept.
 async function listOf(library: LibraryName, fetcher: typeof fetch, now: number, refresh: boolean): Promise<LibraryEntry[]> {
   if (!refresh) {

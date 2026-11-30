@@ -117,7 +117,7 @@ describe('the desk page: the project', () => {
     expect(button('Import the file').disabled).toBe(true);
     expect(
       page.querySelector<HTMLInputElement>('lm-import-dialog input[type="file"]')?.accept,
-    ).toBe('.zip,.json,.asc,.txt');
+    ).toBe('.zip,.json,.asc,.txt,.qxw');
 
     // .ASC is a file of its own: taken whole
     await pick(new File(['Cue 1\nChan 1 FL\n'], 'Hamlet.asc'));
@@ -151,6 +151,78 @@ describe('the desk page: the project', () => {
     // saving offers the name of the show file
     await press(button('Save project'));
     expect(page.querySelector<HTMLInputElement>('#project-name')?.value).toBe('Hamlet');
+  });
+
+  it('import: a workspace of QLC+ finds its kinds of fixtures in the library and in files added, then becomes the project', async () => {
+    const library = 'https://raw.githubusercontent.com/mcallegari/qlcplus/master/resources/fixtures';
+    const answers: Record<string, string> = {
+      [`${library}/FixturesMap.xml`]: '<FixturesMap><M n="Maker"><F n="Maker-Spot" m="Spot"/></M></FixturesMap>',
+      [`${library}/Maker/Maker-Spot.qxf`]: `<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
+          <Manufacturer>Maker</Manufacturer><Model>Spot</Model><Type>Moving Head</Type>
+          <Channel Name="Pan" Preset="PositionPan"/><Channel Name="Tilt" Preset="PositionTilt"/>
+          <Channel Name="Dimmer" Preset="IntensityDimmer"/>
+          <Mode Name="3 Channel"><Channel Number="0">Pan</Channel><Channel Number="1">Tilt</Channel><Channel Number="2">Dimmer</Channel></Mode>
+        </FixtureDefinition>`,
+    };
+    const workspace = `<?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE Workspace>
+      <Workspace xmlns="http://www.qlcplus.org/Workspace">
+       <Engine>
+        <Fixture><Manufacturer>Maker</Manufacturer><Model>Spot</Model><Mode>3 Channel</Mode><ID>0</ID><Name>Spot</Name><Universe>0</Universe><Address>0</Address><Channels>3</Channels></Fixture>
+        <Fixture><Manufacturer>Other</Manufacturer><Model>Hazer</Model><Mode>2ch</Mode><ID>1</ID><Name>Hazer</Name><Universe>0</Universe><Address>9</Address><Channels>2</Channels></Fixture>
+        <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>1 Channel</Mode><ID>2</ID><Name>Par</Name><Universe>0</Universe><Address>19</Address><Channels>1</Channels></Fixture>
+       </Engine>
+      </Workspace>`;
+    const hazer = `<FixtureDefinition><Manufacturer>Other</Manufacturer><Model>Hazer</Model>
+        <Channel Name="Fog"><Group Byte="0">Effect</Group></Channel><Channel Name="Fan"><Group Byte="0">Speed</Group></Channel>
+        <Mode Name="2ch"><Channel Number="0">Fog</Channel><Channel Number="1">Fan</Channel></Mode></FixtureDefinition>`;
+    localStorage.clear();
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: url in answers,
+      status: url in answers ? 200 : 404,
+      text: async () => answers[url],
+    }));
+    try {
+      await press(button('Import'));
+      await pick(new File([workspace], 'Club.qxw'));
+      await until(() => textOf('lm-import-dialog .hint[role="status"]')?.includes('Kinds found') === true);
+
+      // The spot is in the library; the hazer is not, and its file can be added.
+      expect(textOf('lm-import-dialog .hint[role="status"]')).toBe(
+        "3 fixtures. Kinds found in QLC+'s fixture library or in the files added: 1 of 2.",
+      );
+      expect(page.querySelector('lm-import-dialog')?.textContent).toContain('Not found: Other Hazer (2ch).');
+      expect(button('Import the file').disabled).toBe(false);
+
+      const files = page.querySelector<HTMLInputElement>('lm-import-dialog input[type="file"][multiple]')!;
+      expect(files.accept).toBe('.qxf');
+      await press(button('Add fixture files'));
+      Object.defineProperty(files, 'files', { value: [new File([hazer], 'Other-Hazer.qxf')], configurable: true });
+      files.dispatchEvent(new Event('change'));
+      await until(() => textOf('lm-import-dialog .hint[role="status"]')?.includes('2 of 2') === true);
+      expect(page.querySelector('lm-import-dialog')?.textContent).not.toContain('Not found');
+      expect(page.querySelector('lm-import-dialog')?.textContent).toContain('1 file added');
+
+      await press(button('Import the file'));
+      await until(() => page.querySelector('lm-import-dialog .report') !== null);
+    } finally {
+      vi.unstubAllGlobals();
+      localStorage.clear();
+    }
+
+    const [name, text, kinds] = connection.last('ImportQlcWorkspace') as unknown as [
+      string,
+      string,
+      { manufacturer: string; type: { source: string; channels: { code: string }[] } }[],
+    ];
+    expect([name, text]).toEqual(['Club.qxw', workspace]);
+    expect(kinds.map((kind) => [kind.manufacturer, kind.type.source, kind.type.channels.map((channel) => channel.code).join('')])).toEqual([
+      ['Other', 'qxf:Other-Hazer.qxf', 'XX'],
+      ['Maker', 'qlcplus:Maker/Maker-Spot.qxf', 'PTD'],
+    ]);
+    expect([...page.querySelectorAll('lm-import-dialog .report p')].map((line) => line.textContent?.trim())).toEqual(
+      connection.importAnswer.report,
+    );
   });
 
   it('import says why the desk refused a file, and another one can be tried', async () => {

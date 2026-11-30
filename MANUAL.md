@@ -289,8 +289,9 @@ the top, one line each.
     than its room, it follows the stack: when the step that comes on or the next one is out of sight, the
     list scrolls so that the step before it stands at the top. Nothing about the steps can be changed there:
     the Stack view does that. The panel at the right is as wide as the stack, so the plan stands in the
-    middle. **Light** (top right) hides the panel, and the plan takes its room; pressed again it is back.
-    While Edit is lit the panel is there anyway, as Edit works in it. This device keeps the choice.
+    middle. **Left panel** and **Right panel** (top right) hide the stack and the panel of the light, and the
+    plan takes their room; pressed again they are back. While Edit is lit the panel of the light is there
+    anyway, as Edit works in it. This device keeps the choice.
   * **Shutter and strobe:** a light whose shutter is closed is dark. A light that strobes flashes, as its
     strobe channel (S) says: a strobe flashes, a pulse swells and fades, a ramp rises or falls, and a random
     strobe flashes at uneven moments. A light of a library says in which range of its strobe channel it
@@ -555,6 +556,46 @@ the top, one line each.
     written by hand to show all of this: a patch, a blackout, a cue in two parts with a delay, a storm whose
     cues follow on by themselves, a fade of 1:30, submasters and groups. Import it from the `examples` folder
     with .ASC checked.
+* **A workspace of QLC+** (the open lighting desk; `.qxw`, up to 8 MB) is taken whole as well. Chosen, it is
+  read at once: the window looks for the kinds of its fixtures (a workspace names them only by maker, model
+  and mode) in QLC+'s fixture library, which the Stage view reads too, and says how many it found. For a kind
+  the library does not have, **Fixture files** adds its `.qxf` file: QLC+ keeps such files in its own fixtures
+  folder, and often beside the workspace. **Import** then makes the project, in place of the open one as with
+  Load, and the window says what came across and what was left out.
+  * **Fixtures** become lights of the stage at their addresses, of their kind; universe 1 of QLC+ is universe 1
+    here, up to 8. A pack of dimmers that QLC+ makes itself is a light for each channel, one of its RGB panels a
+    light of its cells. A fixture of a kind not found keeps its channels without a kind (X), and shows no light;
+    Edit on the Stage view gives it its kind later. The lights stand where QLC+'s 2D monitor has them, scaled to
+    the stage (a light without colors of its own in the color of its gel there); without a monitor, in rows.
+    The groups of fixtures become groups of lights.
+  * **Functions** take memories and effects, first those the virtual console plays, then the others in the
+    order of the file. A scene is a memory with its look. A chaser and a sequence are memories with sequences,
+    with the times of their speed modes (common, per step, or the step's function's own); backward runs the
+    other way, ping-pong there and back, single shot once. A step of a sequence of QLC+ plays a memory of its
+    own look, or the memory that has that look already. A step that waits for a press in QLC+ waits 999.9
+    seconds, as long as a step can. A collection of scenes is one memory with all their looks, a collection of
+    more a sequence that brings its parts up together. An EFX is a movement (a circle, a figure eight, a line,
+    a pan or a tilt; any other shape a circle), an RGB matrix the effect nearest to its pattern: a plain color
+    a color fade, Fill, Marquee and Even/Odd a chase, Waves a ripple, Plasma plasma, Gradient a gradient,
+    Stripes and Vertical fall bars, Noise and the random ones sparkles, Strobe a pulse. A sequence does not play
+    a sequence: a step of a chaser that plays a chaser is left out. When the 128 memories do not do for all,
+    scenes with the same levels share one.
+  * **The first cue list** of the virtual console becomes the stack: a cue for each step of its chaser, with
+    its times. A step that waits for a press waits for GO, one with a hold goes on after it.
+  * **The virtual console** becomes the console: a page for the widgets outside frames, for each frame, and for
+    each page of a frame with pages, named after them. 50 pixels of QLC+ are a square, the size of its
+    buttons, so blocks of buttons keep their shape; empty space shrinks to a square, and what does not fit a
+    page goes on the next. Buttons play their functions, toggled or flashed (Blackout and Stop all press Black
+    out and Clear), and the buttons of a solo frame are a group; sliders and knobs move the fader of their
+    function, a channel, the intensity of the lights whose channels they move, or the master; XY pads point
+    their heads; clocks and labels stay what they are; a speed dial is a knob of the rate; the first cue list
+    is the keys Stack, Back and GO. Keyboard keys and MIDI controls of the widgets are not taken: Lumenet keeps
+    them for each device.
+  * **Outputs** to Art-Net and sACN come along. A DMX USB interface is only told, as the workspace does not say
+    its port: add it in Settings, Outputs.
+  * **Not taken over:** shows (timelines), audio functions, scripts and videos, RGB matrices of text, images or
+    sound, groups of channels, sliders of submasters, audio triggers and the animation widget. The window
+    names what it left out.
 * **LAN** (top left, beside the name) lets a phone or a tablet in the same network use the desk; see below.
 
 ## Universes and outputs

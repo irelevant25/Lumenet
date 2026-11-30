@@ -39,25 +39,41 @@
     >
       Add<br />light
     </button>
-    <!-- the panel of the light at the right: hidden, the plan gets its room (Edit shows it) -->
+    <!-- the stack at the left and the panel of the light at the right: hidden, the plan gets their
+         room (Edit shows the panel of the light all the same) -->
+    <button
+      lmLamp
+      type="button"
+      tone="stage-stack"
+      aria-label="Left panel"
+      data-action="stage.stack"
+      title="Shows or hides the stack at the left; hidden, the plan is bigger"
+      [level]="settings.stageStack() ? 3 : 1"
+      [attr.aria-pressed]="settings.stageStack()"
+      (click)="settings.setStageStack(!settings.stageStack())"
+    >
+      Left<br />panel
+    </button>
     <button
       lmLamp
       type="button"
       tone="stage-panel"
-      aria-label="Light panel"
+      aria-label="Right panel"
       data-action="stage.panel"
       title="Shows or hides the panel of the light at the right; hidden, the plan is bigger"
       [level]="settings.stagePanel() ? 3 : 1"
       [attr.aria-pressed]="settings.stagePanel()"
       (click)="settings.setStagePanel(!settings.stagePanel())"
     >
-      Light
+      Right<br />panel
     </button>
   </div>
 </header>
 
 <!-- At the left: the stack, to run a show while the plan shows its lights (nothing changes there). -->
-<lm-stage-stack />
+@if (settings.stageStack()) {
+  <lm-stage-stack />
+}
 
 <!-- The plan keeps the shape of the stage and the room around it, as big as the window allows. -->
 <div class="room">

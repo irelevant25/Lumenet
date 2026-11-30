@@ -97,13 +97,14 @@ export function exportFileName(chosen: ReadonlySet<TransferPart>, projectName: s
   return `${base} - ${parts.join(', ')}.zip`;
 }
 
-/** What a file brought for Import holds, by kind: a ZIP of Export, a JSON file, or the show of a theatre console. */
-export type ImportKind = 'zip' | 'json' | 'asc';
+/** What a file brought for Import holds, by kind: a ZIP of Export, a JSON file, the show of a theatre console, or a workspace of QLC+. */
+export type ImportKind = 'zip' | 'json' | 'asc' | 'qxw';
 
-/** What a file is, by its name: a ZIP, the show of a theatre console (.asc, .txt), else JSON. */
+/** What a file is, by its name: a ZIP, the show of a theatre console (.asc, .txt), a workspace of QLC+ (.qxw), else JSON. */
 export function importKind(fileName: string): ImportKind {
   if (/\.zip$/i.test(fileName)) return 'zip';
   if (/\.(asc|txt)$/i.test(fileName)) return 'asc';
+  if (/\.qxw$/i.test(fileName)) return 'qxw';
   return 'json';
 }
 

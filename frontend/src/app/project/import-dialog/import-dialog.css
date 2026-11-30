@@ -93,6 +93,14 @@ input[type='checkbox'] {
   min-width: 0;
 }
 
+/* a key of two words, as wide as they are */
+.wide {
+  --key-w: auto;
+  flex: none;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
 .file-name {
   overflow: hidden;
   font-size: 15px;

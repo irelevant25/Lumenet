@@ -47,7 +47,7 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
 | `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lumenet desk, `Lumenet.exe` (`backend/Lumenet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
-| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of other desks). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
+| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
 | `frontend/` | Angular: the page of the Lumenet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
 | `run.cmd` | Starts the Lumenet desk: backend and frontend together. |
@@ -664,6 +664,20 @@ state as soon as a box answers.
   never another file. The page on the PC asks for it (`POST /api/backup?name=`, from the PC only), with Back up
   now and after a Save (`DeskBackups.afterSave`). Google Drive for desktop is found as `<drive>:\My Drive`, or
   `My Drive` or `Google Drive` in the user's folder.
+* **Workspaces of QLC+** (`Import/QlcWorkspace.cs`, `QlcImport.cs`, `QlcImport.Console.cs`): the file has no
+  schema; the reader follows what QLC+ 4.0 to 5 write (its classes Doc, Fixture, Scene, Chaser, EFX, RGBMatrix,
+  the VC widgets), by local names, so the namespace of 4.12 and later does not matter, with DTDs ignored and
+  nothing read from outside. A workspace names a fixture's kind only by maker, model and mode, and the kinds
+  are what the page reads anyway: `project/qlc-workspace.ts` lists the kinds, finds them in QLC+'s library
+  (`libraryList('qlcplus')`, then the fixture's file) or in `.qxf` files the user adds (source `qxf:<file>`),
+  and sends them with the text (`ImportQlcWorkspace(fileName, text, kinds)`); a kind with another number of
+  channels is not used. The builder gives memories and effects in the order the virtual console plays the
+  functions, then the file's; scenes with the same levels share a memory only when a first build ran out of
+  memories (a second build then shares). The stage takes the 2D monitor's places (meters, X and Y, or X and Z
+  where QLC+ 5 uses a third dimension), scaled so that neighbours stand about a square apart; heads it does
+  not place go to the nearest free half squares. The console: a panel for the loose widgets, each top frame
+  and each page of a frame with pages; 50 pixels a square, runs of empty columns and rows squeezed to one,
+  16 by 10 tiles, and the nearest free place for a widget whose squares are taken.
 * **Updates** (`Update/AppUpdate.cs`): `CheckUpdate` asks `api.github.com/repos/<Update:Repository>/releases/latest`
   (User-Agent "Lumenet/<version>" and nothing else; an answer counts for 2 minutes), and `InstallUpdate`
   downloads its `Lumenet.exe`, checks the size and the `sha256:` digest that GitHub gives, and hands it to
@@ -1290,7 +1304,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1036 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
+`dotnet test backend/DmxBox.sln` (1057 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
 built by `make -C firmware/sim` and ALSA's library for the sound: Linux's ALSA devices from a pretend
 /proc/asound of a Raspberry Pi 4 with a USB sound card, a tone played through ALSA's file device and silence
 heard from its null device, what the desk plays heard by sound to light, MP3 by NLayer (its format, length and
@@ -1317,7 +1331,13 @@ through the client (the lights the simulator finds, GET and SET, refusals, a lig
 that come later over a line that loses packets) and through the hub with a simulated dmxbox 4, the
 desk, solo, sequences and the stack with a clock the tests set by hand, the rate and its tempo, undo and the autosave, the
 stage plan and its picture, fixtures, their attributes (a position and a color from two memories together), their steps and their notes, the notes, the
-universes, project files with Export and Import, the examples, the import of show files, the links to the
+universes, project files with Export and Import, the examples, the import of show files and of workspaces of QLC+
+(`QlcWorkspaceFile`: fixtures with the kinds the page found, packs of dimmers and RGB panels, the 2D monitor
+scaled and rows without it, scenes through the patch, chasers by their speed modes, backward and ping-pong,
+sequences whose steps share looks, collections, EFX and RGB matrices as effects, the first cue list as the
+stack, the virtual console in pages with the groups of solo frames, Art-Net and sACN outputs, scenes sharing a
+memory only when the memories run out, QLC 3's levels, files that are no workspace, and a DOCTYPE that reads
+nothing from outside), the links to the
 boxes and their wiring with the blackout button, the hub, LAN with a pretend PC and a pretend phone, the
 crossfades of sequences and the stack, steps of the stack and of sequences that add and releases, at random
 in the order of each round, effects played by sequences, project files of version 8, a level of a memory changed
@@ -1350,7 +1370,8 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (364 tests of the page; Sound to light on the console (what its input hears, the
+`npm test -- --watch=false` (370 tests of the page; the Import of a workspace of QLC+, its kinds looked for in
+a pretend library of QLC+ and in a fixture file added, and the rules of that search (`qlc-workspace.spec.ts`); Sound to light on the console (what its input hears, the
 lamp on each beat, a press that switches its input off, an input that is not there, an output, 16 bars of the
 bands) and its settings (the inputs and the outputs of the PC, one that is not there, the bars, the tempo),
 the bands as 8, 16 or 32 bars, and the lamp of its key; a button of the beat lit and flashed by the desk
@@ -1619,6 +1640,19 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Import of workspaces of QLC+ (2026-11-30):** at the owner's word (no export, of any format). The format
+  comes from QLC+'s own source (engine and virtual console, read for this) and from 10 public workspaces, QLC+
+  4.0.2 to 5.2.2: QLC+'s own Sample.qxw and nine of users on GitHub (a club with RGB matrices and collections,
+  a show with 21 timelines and 58 audio functions, a pixel panel, cue lists with scripts and others), which
+  stay out of the repository. All ten import and the desk takes each project; what they held
+  showed what to do about memories (shared looks only when they run out), page names and the stage's scale.
+  The backend's 1057 tests pass, with the page's 370. On a test copy (port 5081) in Edge, through the Import
+  window and the real library of QLC+ on GitHub: QLC+'s Sample.qxw found its 3 kinds of fixtures and became 26
+  lights, 109 memories, 5 effects and 4 pages of console with the colors and labels of its buttons; a workspace
+  of 4.12.7 with 216 RGB matrices found 4 of its 7 kinds (the other three are not in the library) and placed
+  its 32 lights as its 2D monitor has them, with 17 pages of console; the club's (5.2.2) found 1 of 3 kinds in
+  the library and the other two in the `.qxf` files that come with it, added with Fixture files. Not tried: a
+  show played on real lights after its import.
 * **Lumenet for Linux and a Raspberry Pi (2026-11-29):** the owner's part 3, at their word: the Linux build and
   its install first (the ready image later), sounds, sound to light and MIDI through ALSA, and the desk on the
   Pi's own screen. The backend's 1036 tests pass on Windows and on Linux (Microsoft's .NET SDK container with gcc

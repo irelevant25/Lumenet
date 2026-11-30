@@ -8,6 +8,7 @@ import {
   ProjectList,
   StagePlan,
 } from '../desk-types';
+import type { QlcKindSent } from '../hub-contract';
 import { IDLE } from '../function-mode';
 import { RECOVERED_NOTICE_MS } from './desk-store-helpers';
 import { DeskStoreStack } from './desk-store-stack';
@@ -261,6 +262,17 @@ export abstract class DeskStoreProject extends DeskStoreStack {
   async importShow(fileName: string, text: string): Promise<string[]> {
     this.mode.set(IDLE);
     const answer = await this.connection.invoke('ImportProject', fileName, text);
+    this.project.set(answer.project);
+    return answer.report;
+  }
+
+  /**
+   * Opens a workspace of QLC+ (.qxw) as a project in place of the open one, as loading does, with
+   * the kinds of lights the page found for its fixtures. Gives back what the desk made of it, sentence by sentence.
+   */
+  async importQlcWorkspace(fileName: string, text: string, kinds: readonly QlcKindSent[]): Promise<string[]> {
+    this.mode.set(IDLE);
+    const answer = await this.connection.invoke('ImportQlcWorkspace', fileName, text, kinds);
     this.project.set(answer.project);
     return answer.report;
   }

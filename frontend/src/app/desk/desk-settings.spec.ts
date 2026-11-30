@@ -29,6 +29,7 @@ describe('the settings this browser keeps', () => {
       hiddenViews: ['notes'], // Notes is shown with a tick in Settings, for a show whose notes are written there
       viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
       stagePanel: true,
+      stageStack: true,
     });
     // a device that chose its views keeps them, Notes among them; one that never did has those of the start
     expect(parseSettings(JSON.stringify({ hiddenViews: [] })).hiddenViews).toEqual([]);
@@ -212,10 +213,13 @@ describe('the settings this browser keeps', () => {
       hiddenViews: ['notes'], // never chosen: those of the start
       viewOrder: DEFAULT_SETTINGS.viewOrder,
       stagePanel: true,
+      stageStack: true,
     });
     expect(parseSettings(JSON.stringify({ channelSize: 12 })).channelSize).toBe('auto');
     expect(parseSettings(JSON.stringify({ stagePanel: false })).stagePanel).toBe(false);
     expect(parseSettings(JSON.stringify({ stagePanel: 'no' })).stagePanel).toBe(true);
+    expect(parseSettings(JSON.stringify({ stageStack: false })).stageStack).toBe(false);
+    expect(parseSettings(JSON.stringify({ stageStack: 1 })).stageStack).toBe(true);
     expect(parseSettings(JSON.stringify({ wheelSize: 9 })).wheelSize).toBe(9);
   });
 

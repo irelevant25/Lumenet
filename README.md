@@ -71,8 +71,14 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   lights.
 * **Stage:** a plan of the rig with every light in its live color, a strobe flashing too.
 * **Projects** in files, with notes for the show, undo and redo, an autosave, and backups into a folder that
-  Google Drive, OneDrive or Dropbox syncs; export and import as one ZIP, and import of the show files of
-  theatre consoles (USITT ASCII).
+  Google Drive, OneDrive or Dropbox syncs.
+* **Import and export:** Lumenet's own files: Export puts the project with its sounds, the stage, the settings,
+  the shortcuts and the MIDI into one ZIP, and Import takes them back, here or on another device, also from a
+  backup or a project file. Import also takes the shows of theatre consoles in USITT ASCII (`.asc`), as ETC Eos,
+  Ion and Express, the ETC (AVAB) SmartFade and Strand consoles write them: their patch, cues, sequences,
+  submasters and groups become the project. And it takes workspaces of QLC+ (`.qxw`): their fixtures with
+  their kinds from QLC+'s library, scenes, chasers, EFX, RGB matrices, cue list and virtual console (see the
+  [manual](MANUAL.md#what-is-on-the-page)).
 * **Phones and tablets** in the same network can use the desk as well, with a password.
 * **MIDI controllers** play the desk: their keys press its keys, their faders and knobs move its faders, and
   the desk lights their keys and moves their motorized faders. Learn maps a control in two presses; the Akai

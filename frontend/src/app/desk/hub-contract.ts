@@ -56,6 +56,7 @@ export interface DeskHubMethods {
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
   ImportProjectFile(name: string, text: string): ProjectInfo;
+  ImportQlcWorkspace(fileName: string, text: string, kinds: readonly QlcKindSent[]): ImportAnswer;
   ImportStage(text: string): void;
   KeepEffect(number: number): void;
   LearnMidi(target: string | null): MidiState;
@@ -742,6 +743,13 @@ export interface ProjectList {
   readonly folder: string;
   readonly projects: ProjectEntry[];
   readonly examples: string[];
+}
+
+export interface QlcKindSent {
+  readonly manufacturer: string;
+  readonly model: string;
+  readonly mode: string;
+  readonly type: FixtureTypeSent;
 }
 
 export interface RdmBoxView {

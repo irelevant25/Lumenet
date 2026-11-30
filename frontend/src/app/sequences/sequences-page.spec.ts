@@ -1,7 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import { App } from '../app';
 import { DeskStore } from '../desk/desk-store';
-import { Sequence, UNIVERSE_SIZE } from '../desk/desk-types';
+import { Sequence } from '../desk/desk-types';
 import { deskPageHelpers, FakeConnection, startDeskPage, step } from '../testing/desk-page.testing';
 
 describe('the desk page: sequences', () => {
@@ -69,9 +69,9 @@ describe('the desk page: sequences', () => {
 
   it('a running sequence moves the channel faders it uses', async () => {
     const channel5 = page.querySelector<HTMLElement>('lm-fader[aria-label="Channel 5 (U1)"]');
-    const levels = new Array<number>(UNIVERSE_SIZE).fill(0);
-    levels[4] = 77;
-    connection.emit('PlaybackChanged', { ...connection.playback, levels, sequenceSteps: { 3: 1 } });
+    // only the channels the sequences light come
+    const sequenceLevels = { channels: [5], levels: [77] };
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceLevels, sequenceSteps: { 3: 1 } });
     await fixture.whenStable();
 
     expect(channel5?.getAttribute('aria-valuenow')).toBe('77');

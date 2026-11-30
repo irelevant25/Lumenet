@@ -1,4 +1,4 @@
-import { Playback, StackStep } from '../desk-types';
+import { ChannelLevels, Playback, StackStep } from '../desk-types';
 import { EffectPlayback } from '../../effects/effects';
 
 // What the layers of DeskStore share: its constants, two of its types and small helpers.
@@ -43,10 +43,18 @@ export const SOUND_SEND_MS = 60;
 
 /** Nothing runs: no sequence gives anything, and no step of the stack is on. */
 export const NO_PLAYBACK: Playback = {
-  levels: [],
   sequenceSteps: {},
   stack: { currentId: null, nextId: null, state: 'idle', paused: false, remaining: 0 },
 };
+
+/** A level for each of `count` channels, channel 1 first: those of `lit`, 0 for the others. */
+export function levelsOf(lit: ChannelLevels | null | undefined, count: number): number[] {
+  const levels = new Array<number>(count).fill(0);
+  lit?.channels.forEach((channel, index) => {
+    if (channel >= 1 && channel <= count) levels[channel - 1] = lit.levels[index] ?? 0;
+  });
+  return levels;
+}
 
 /** The playback of an effect that has never run: out, its fader at zero. */
 export function emptyPlayback(number: number): EffectPlayback {

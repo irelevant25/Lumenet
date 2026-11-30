@@ -35,9 +35,13 @@ h2 {
   text-transform: uppercase;
 }
 
-/* the faders take the whole width, the page keys stand at the right edge */
+/* The faders take the whole width, the page keys stand at the right edge. The rows lie over their
+   column, out of the grid's flow: a fader that moves then lays out only the rows it is in, not every
+   strip of the section again on every frame (about 7 ms of each move on Main; well under 1 now). */
 .body {
+  position: relative; /* the rows' grid area holds them */
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--gap);
   min-height: 0;
@@ -48,6 +52,9 @@ h2 {
    to the width of the rows): with a channel size chosen in Settings that the window is far too
    narrow for. The memories scroll on their own. */
 .rows {
+  position: absolute;
+  inset: 0;
+  grid-area: 1 / 1 / 2 / 2; /* every line given: an end left out would be the edge of the body */
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
   gap: 10px;
@@ -82,6 +89,7 @@ h2 {
    the lit key in sight (shared/pressed-in-sight.ts). Its scrollbar is hidden: it would widen the
    column, and the faders are made for a column one key wide. */
 .rail {
+  grid-area: 1 / 2;
   display: grid;
   grid-template-columns: var(--key-w);
   grid-auto-rows: var(--key-h);
@@ -95,10 +103,12 @@ h2 {
 /* ---- mobile: the page keys lie under the title, in the columns of the faders, and go on in
    another line when one line cannot hold them. The faders follow under them. */
 :host-context(.mobile) .body {
+  grid-template-rows: none;
   grid-template-columns: minmax(0, 1fr);
 }
 
 :host-context(.mobile) .rail {
+  grid-area: auto;
   order: -1;
   grid-auto-flow: row;
   grid-template-columns: repeat(var(--fit-line), var(--strip));
@@ -109,7 +119,10 @@ h2 {
   overflow: visible;
 }
 
+/* in the flow again: the section is as high as its rows, and the page scrolls */
 :host-context(.mobile) .rows {
+  position: static;
+  grid-area: auto;
   grid-auto-rows: auto;
 }
 

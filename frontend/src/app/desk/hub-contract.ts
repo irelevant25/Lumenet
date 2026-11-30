@@ -236,6 +236,11 @@ export interface BoxView {
   readonly model: number | null;
 }
 
+export interface ChannelLevels {
+  readonly channels: number[];
+  readonly levels: number[];
+}
+
 export interface ConsoleClock {
   readonly id: number;
   readonly seconds: number;
@@ -727,9 +732,9 @@ export interface OutputView {
 }
 
 export interface Playback {
-  readonly levels: number[];
   readonly sequenceSteps: Record<number, number>;
   readonly stack: StackPlayback;
+  readonly sequenceLevels?: ChannelLevels | null;
   readonly sequenceOn: Record<number, number[]>;
   readonly crossfade?: StackCrossfade | null;
   readonly effects: EffectPlayback[];

@@ -68,6 +68,7 @@ import {
 } from '../../sounds/sounds';
 import {
   allFalse,
+  levelsOf,
   lookChannels,
   NO_PLAYBACK,
   noNotes,
@@ -200,6 +201,11 @@ export abstract class DeskStoreState {
   /** What undo and redo would do now. */
   readonly history = signal<HistoryState>(NO_HISTORY);
 
+  /** What the running sequences give each channel right now, channel 1 first; 0 where they give nothing. */
+  protected readonly sequenceLevels = computed(() =>
+    levelsOf(this.playback().sequenceLevels, this.channelCount()),
+  );
+
   /**
    * What each channel fader shows: its own level, or what the memories whose faders are up
    * give the channel, whichever is higher. A look gives a fixed level; a running sequence
@@ -232,7 +238,7 @@ export abstract class DeskStoreState {
       });
     }
 
-    const running = this.playback().levels;
+    const running = this.sequenceLevels();
     for (let index = 0; index < running.length; index++) {
       if (running[index] > (shown ?? own)[index]) {
         shown ??= own.slice();
@@ -279,7 +285,7 @@ export abstract class DeskStoreState {
     const looks = this.memoryLooks();
     const memoryClaims = this.memoryClaims();
     const channelClaims = this.channelClaims();
-    const running = this.playback().levels;
+    const running = this.sequenceLevels();
     for (const part of this.roles().attributeParts) {
       const latest = this.latestHolding(part);
       for (const channel of part) {

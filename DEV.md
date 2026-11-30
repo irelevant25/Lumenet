@@ -748,6 +748,11 @@ state as soon as a box answers.
     browser work out the style of every strip again, several times on every frame of a fader that moves),
     and code that turns rectangles (window pixels) into lengths of the page divides by `pageZoom()`
     (`shared/zoom.ts`). The pointer and the rectangles agree in every zoom, so faders and drags need nothing.
+  * **Faders that move cheaply:** the rows of a fader section lie over their column, out of the section's
+    grid (`position: absolute` with `grid-area: 1 / 1 / 2 / 2`, `channel-section.css`, `memory-section.css`;
+    in the flow on the mobile layout). In the grid, every change of a fader (its level's number, its lit
+    slot) made the browser lay out every strip of the section again, about 8 ms a frame on Main; out of it,
+    under half a millisecond.
   * **Windows** are `<dialog>`s opened with `showModal`. Each has `lmDialog` (`desk/dialog-dismiss.ts`),
     which asks the component to close it (`dismiss`) on a press that begins and ends outside the window, and
     a ✕ of the class `dialog-close` (styles.css) at its top right; Esc closes it as the browser does.
@@ -903,9 +908,12 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   either plays it (`EffectRun.Plays`): its key on the pages is lit, and `EffectPlayback.Played` says how much
   the sequences give. The key and the `toggle` of `SetEffectControl` still work the fader alone.
 * **The pages** get the playback of each effect in `Playback.Effects` (on every round of `DeskClock` while
-  something moves, about 30 times a second), and in `Playback.EffectLevels` the channels the effects change, at what the effects make of them before
-  solo, the limits, the master and Black out. The page lays these over the faders it shows; the Stage view
-  takes them for the lights. `PreviewEffect` gives one cycle in 48 frames (where the heads point, the level
+  something moves, about 30 times a second), and in `Playback.EffectLevels` the channels the effects change,
+  at what the effects make of them before solo, the limits, the master and Black out. The page lays these
+  over the faders it shows; the Stage view takes them for the lights. What the sequences give comes the same
+  way, only the channels they light (`Playback.SequenceLevels`, a `ChannelLevels`); `Playback.Levels`, with
+  every channel, stays in the desk program (`JsonIgnore`), and the page makes its own list of every channel
+  from it (`DeskStore.sequenceLevels`). `PreviewEffect` gives one cycle in 48 frames (where the heads point, the level
   and color of every light or cell) for the preview of the Effects view, which shows it at no more than 2.5
   flashes a second. On the Stage view a change of a light in an effect shows at once and then stays at least
   167 ms (the time starts at a change, so that a short flash is never lost between two looks); while the
@@ -1427,7 +1435,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1108 tests; the way back into a show: the start options and the last
+`dotnet test backend/DmxBox.sln` (1110 tests; only the channels the sequences light going to the pages; the way back into a show: the start options and the last
 project, the live state taken and put back through JSON (the stack, a fade that goes on, effects, clocks,
 sounds coming in or staying off, paused ones), the recovery asking, continuing by itself, starting clean,
 opening its project or saying it is gone, the box's uptime and the light coming back in, the hub's whole round
@@ -1800,13 +1808,21 @@ receivers listen at 5568 and the desk sends from a port of its own.
   again, about 13.5 ms a move in all (v0.1.54: 12), and the strips are as wide as before to the hundredth
   of a pixel (Main, Effects and Sounds, six window sizes from 2560 x 1440 to a phone, zoom 1 and 1.25). The
   console's grid had the same, smaller (4.7 ms of style a move): 0.2 ms now, the grid the same size in 12
-  cases. What a move still costs is layout (about 8.5 ms; v0.1.54 6.7): the level's number and the lit slot
-  of the fader that moves make the browser lay the page out from the top on every frame, as before: every
-  strip again (half the strips, half the time), which neither containment nor fixed rows of the grids changed.
-  Then the faders a sequence moves: the playback went out on every third round of the clock, so on Main they
-  went in steps of 85 to 112 ms (example 2, memory 8). On every round now, as while an effect runs: 30 a
-  second, steps of 23 to 49 ms, about 1.2 KB each (one universe). The page spends about 450 ms a second on it
-  while a sequence runs (10 a second: 180), nearly all of it that layout, as for the fades of the stack.
+  cases. Then the faders a sequence moves: the playback went out on every third round of the clock, so on
+  Main they went in steps of 85 to 112 ms (example 2, memory 8). On every round now, as while an effect runs:
+  30 a second, steps of 23 to 49 ms. A message held a level for every channel, 1.2 KB in one universe and
+  16.5 KB in 16 (only 1 of the 8192 above 0); with only the channels lit it is 227 characters in both, about
+  7 KB a second to each page. What every change of a fader still cost was layout, about 8 ms on Main
+  (v0.1.54 6.7, so older than the rest): the browser laid out every strip of the section again on every
+  frame, the cost going with the strips (half of them, half the time). Containment, fixed rows of the grids
+  above, notes, keys and the scroll containers changed nothing; a fixed height on the rows box made it 0.55 ms,
+  and the rows box taken out of the section's grid (`position: absolute` in its grid area, the page keys in
+  theirs; on the mobile layout they stay in the flow, where the page grows with them) 0.38 ms. A drag is
+  about 3.7 ms a move in all now (from 13.5; v0.1.54 12), and a running sequence costs the page about 105 ms
+  a second at 30 updates (from 330 to 510). Every box of the sections stands where it stood to the hundredth
+  of a pixel (`compare-layout`: Main at five sizes from 2560 x 1440 to a phone, with 4 + 2 + 1 + 1 rows where
+  the column scrolls, Effects and Sounds). The first try took the rows over the page keys too: an absolutely
+  positioned grid item needs all four lines (`grid-area: 1 / 1 / 2 / 2`), an end left out is the grid's edge.
 * **The way back into a show (2026-11-30):** the owner's five: continue the show, no dark moment, the last
   project, Go to cue, a restart by itself with the countdown of a desk that does not respond. The backend's
   1108 tests and the page's 385 pass, with lint and the build of Lumenet.exe. On a test copy (port 5081, with

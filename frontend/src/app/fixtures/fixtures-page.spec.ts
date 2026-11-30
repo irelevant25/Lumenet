@@ -265,7 +265,10 @@ describe('the desk page: fixtures', () => {
     // a sequence with a step of the head holds its color and its shutter, not where it points
     store.sequences.set({ 6: { loop: false, steps: [step(1, 255, { target: 'fixture', color: '#ff0000' })] } });
     store.setMemoryLevel(6, 255);
-    connection.emit('PlaybackChanged', { ...connection.playback, levels: look(0, 0, 8, 8, 255) });
+    connection.emit('PlaybackChanged', {
+      ...connection.playback,
+      sequenceLevels: { channels: [3, 4, 5], levels: [8, 8, 255] },
+    });
     await fixture.whenStable();
     expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]);
   });

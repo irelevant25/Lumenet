@@ -175,8 +175,8 @@ public sealed class PlaybackHubTests
         await using HubClient ui = await server.ConnectAsync();
 
         JsonElement idle = await ui.InvokeAsync("GetPlayback");
-        Assert.Equal(["levels", "sequenceSteps", "stack", "sequenceOn", "effects", "sounds"], idle.EnumerateObject().Select(property => property.Name));
-        Assert.Equal(512, idle.GetProperty("levels").GetArrayLength());
+        // no level for every channel: only those the sequences light (sequenceLevels), left out while none runs
+        Assert.Equal(["sequenceSteps", "stack", "sequenceOn", "effects", "sounds"], idle.EnumerateObject().Select(property => property.Name));
         Assert.Equal(
             """{"currentId":null,"nextId":null,"state":"idle","paused":false,"remaining":0,"live":false,"on":[]}""",
             idle.GetProperty("stack").GetRawText());

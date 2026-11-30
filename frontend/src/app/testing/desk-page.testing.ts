@@ -123,7 +123,6 @@ export class FakeConnection {
   readonly sequences: Record<number, Sequence> = {};
   stack: StackState = { steps: [] };
   playback: Playback = {
-    levels: [],
     sequenceSteps: {},
     stack: {
       currentId: null,

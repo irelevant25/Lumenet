@@ -436,10 +436,19 @@ export interface StackCrossfade {
   levels: number[];
 }
 
-/** What changes with time, as the backend reports it several times a second while something runs. */
-export interface Playback {
-  /** What the running sequences give each channel right now (already scaled by their memory faders). */
+/** The levels of some channels: those that something lights, counted from 1 through the universes. */
+export interface ChannelLevels {
+  channels: number[];
   levels: number[];
+}
+
+/** What changes with time, as the backend reports it about 30 times a second while something runs. */
+export interface Playback {
+  /**
+   * What the running sequences give right now (already scaled by their memory faders): only the
+   * channels they light; missing while they light none. The store's sequenceLevels has every channel.
+   */
+  sequenceLevels?: ChannelLevels | null;
   /** For each memory whose sequence is running: the number of the step it played last, counted from 1. */
   sequenceSteps: Record<number, number>;
   /**

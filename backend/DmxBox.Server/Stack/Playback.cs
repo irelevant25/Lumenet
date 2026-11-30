@@ -92,16 +92,53 @@ public sealed record StackPlayback(int? CurrentId, int? NextId, string State, bo
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 public sealed record StackCrossfade(int[] Channels, int[] Memories, int[] Levels);
 
-/// <summary>What changes with time, for the UI: several times a second while something runs.</summary>
+/// <summary>The levels of some channels, for the pages: those that something lights.</summary>
+/// <param name="Channels">The channels, counted from 1 through the universes.</param>
+/// <param name="Levels">The level of each, 1-255.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record ChannelLevels(int[] Channels, int[] Levels)
+{
+    /// <summary>The channels of <paramref name="levels"/> (one for every channel) above 0; null when none is.</summary>
+    /// <param name="levels">A level for every channel, from channel 1 on.</param>
+    /// <returns>Those channels and their levels, or null.</returns>
+    public static ChannelLevels? Lit(int[] levels)
+    {
+        var channels = new List<int>();
+        var lit = new List<int>();
+        for (int index = 0; index < levels.Length; index++)
+        {
+            if (levels[index] <= 0)
+                continue;
+            channels.Add(index + 1);
+            lit.Add(levels[index]);
+        }
+
+        return channels.Count == 0 ? null : new ChannelLevels([.. channels], [.. lit]);
+    }
+}
+
+/// <summary>What changes with time, for the UI: about 30 times a second while something runs.</summary>
 /// <param name="Levels">
-/// 512 levels: what the running sequences give each channel right now, already scaled by the
-/// faders of their memories. 0 where they give nothing.
+/// A level for every channel of the project, through its universes: what the running sequences give
+/// each channel right now, already scaled by the faders of their memories. 0 where they give nothing.
+/// The pages get only the channels lit (<see cref="SequenceLevels"/>).
 /// </param>
 /// <param name="SequenceSteps">For each memory whose sequence is running: the step it played last, counted from 1.</param>
 /// <param name="Stack">Where the stack stands.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record Playback(int[] Levels, Dictionary<int, int> SequenceSteps, StackPlayback Stack)
+public sealed record Playback(
+    [property: System.Text.Json.Serialization.JsonIgnore] int[] Levels,
+    Dictionary<int, int> SequenceSteps,
+    StackPlayback Stack)
 {
+    /// <summary>
+    /// What the running sequences give, as the pages get it: only the channels they give more than 0;
+    /// left out while they give nothing. All of <see cref="Levels"/> was 16 KB in a project of 16
+    /// universes, about 30 times a second to every page, nearly all of it zeros.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ChannelLevels? SequenceLevels => ChannelLevels.Lit(Levels);
+
     /// <summary>
     /// For each memory whose sequence is running: the steps that are on, counted from 1, in the
     /// order they came on. Several with steps that add; none after a release took the last one down.

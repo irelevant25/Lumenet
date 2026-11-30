@@ -34,6 +34,23 @@ internal readonly partial record struct CueNumber(int Major, int Minor) : ICompa
         return new CueNumber(major, minor);
     }
 
+    /// <summary>Reads a number as <see cref="Parse"/> does, for text from a file: false for text that is no such number.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="number">The number read; the default for none.</param>
+    public static bool TryParse(string? text, out CueNumber number)
+    {
+        try
+        {
+            number = Parse(text);
+            return true;
+        }
+        catch (DeskException)
+        {
+            number = default;
+            return false;
+        }
+    }
+
     /// <inheritdoc/>
     public int CompareTo(CueNumber other)
     {

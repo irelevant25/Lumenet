@@ -8,10 +8,13 @@ import { Keyboard } from './desk/keyboard';
 import { viewNamed } from './desk/views';
 import { TopBar } from './top-bar/top-bar';
 import { WelcomeDialog } from './welcome/welcome-dialog/welcome-dialog';
+import { RecoveryDialog } from './recovery/recovery-dialog/recovery-dialog';
+import { NotAnswering } from './alive/not-answering/not-answering';
+import { DeskAlive } from './desk/desk-alive';
 
 /** The frame of the desk: the top bar, and under it the view that is chosen there. */
 @Component({
-  imports: [RouterOutlet, TopBar, WelcomeDialog],
+  imports: [NotAnswering, RecoveryDialog, RouterOutlet, TopBar, WelcomeDialog],
   selector: 'lm-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -19,11 +22,14 @@ import { WelcomeDialog } from './welcome/welcome-dialog/welcome-dialog';
 export class App {
   protected readonly store = inject(DeskStore);
   protected readonly keyboard = inject(Keyboard);
+  /** Whether the desk program answers: asked every second. */
+  protected readonly alive = inject(DeskAlive);
 
   constructor() {
     // The settings of this browser, read before anything is drawn: the font size among them.
     const settings = inject(DeskSettings);
     this.keyboard.start();
+    this.alive.start();
 
     // The MIDI controllers of the PC: a page on the PC that is used presses their keys.
     inject(DeskMidi).start();

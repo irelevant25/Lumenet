@@ -373,6 +373,14 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
   }
 
   /**
+   * Go to cue: while the stack is live, straight to this cue in its own up time with what is on there;
+   * while it is off, the stack goes live at this cue.
+   */
+  goToCue(id: number): void {
+    this.run('StackGoTo', id);
+  }
+
+  /**
    * The moment of a sound a cue comes at instead of GO, or none (null). Also while the stack is
    * live: that is when the moments are tried out.
    */

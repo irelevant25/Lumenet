@@ -15,7 +15,7 @@ Group=lumenet
 # audio: the sound cards and MIDI ports; dialout: the USB DMX interfaces
 SupplementaryGroups=audio dialout
 WorkingDirectory=/opt/lumenet
-ExecStart=/opt/lumenet/lumenet --Lan:OnAtStart=true
+ExecStart=/opt/lumenet/lumenet --Lan:OnAtStart=true --Guard:On=true
 Restart=on-failure
 RestartSec=3
 # The shows, settings and sounds are kept in the service's home, /var/lib/lumenet.

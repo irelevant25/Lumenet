@@ -150,14 +150,17 @@ describe('the desk page: the stack', () => {
       ),
     ];
     // per row: the number of the step, its Add box, the two lists, four typed fields, four keys (▲ ▼ + ✕),
-    // and the two that still work: At (the moments are set in a rehearsal) and its box Disabled (a step
-    // can be skipped during a show, not the one that is on)
-    expect(fields('lm-stack-view').length).toBe(2 * 14);
+    // and the three that still work: Go to cue, At (the moments are set in a rehearsal) and its box
+    // Disabled (a step can be skipped during a show, not the one that is on)
+    expect(fields('lm-stack-view').length).toBe(2 * 15);
     expect(
       fields('lm-stack-view')
-        .filter((field) => !field.closest('td.skips, td.moment'))
+        .filter((field) => !field.closest('td.skips, td.moment, td.go'))
         .every((field) => field.disabled),
     ).toBe(true);
+    expect(
+      [...page.querySelectorAll<HTMLButtonElement>('lm-stack-view td.go button')].map((key) => key.disabled),
+    ).toEqual([false, false]);
     expect(
       [...page.querySelectorAll<HTMLButtonElement>('lm-stack-view td.moment button')].map(
         (key) => key.disabled,
@@ -621,7 +624,7 @@ describe('the desk page: the stack', () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     await show('/stack');
     const heads = [...page.querySelectorAll('lm-stack-view table.steps thead th')];
-    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(12); // right after Down (s)
+    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(13); // right after Down (s)
     const key = (cue: string) =>
       page.querySelector<HTMLButtonElement>(`lm-stack-view td.moment button[aria-label^="Cue ${cue} comes"]`)!;
     expect(key('2.0').textContent?.trim()).toBe('—');

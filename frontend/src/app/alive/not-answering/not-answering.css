@@ -1,0 +1,54 @@
+/* Over the desk, in the middle, like the window of a desk program that is not running (app.css .offline). */
+:host {
+  display: contents;
+}
+
+.stuck {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: min(440px, calc(100vw / var(--zoom) - 40px));
+  padding: 24px 28px;
+  translate: -50% -50%;
+  border: 1px solid var(--system);
+  border-radius: 8px;
+  background: var(--panel-raised);
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 12px;
+  color: var(--legend-dim);
+}
+
+.count {
+  color: var(--legend);
+  font-size: 16px;
+}
+
+.count strong {
+  color: var(--system);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.actions button {
+  width: auto;
+  min-width: 120px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  text-transform: none;
+}

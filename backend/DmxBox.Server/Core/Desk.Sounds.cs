@@ -522,6 +522,22 @@ internal sealed partial class Desk
             run.Paused = false;   // a start ends a pause
             run.StartOrder = ++_soundStarts;
             run.Missing = false;
+
+            // Go to cue or a show that continues: it starts where it was, not at its start
+            if (run.StartAt is { } place)
+            {
+                run.StartAt = null;
+                _player.Seek(index + 1, place);
+            }
+
+            // a show that continues: a sound the stack had paused stays paused where it is
+            if (run.StartPaused)
+            {
+                run.StartPaused = false;
+                _player.Pause(index + 1, true);
+                run.Paused = true;
+            }
+
             state = _player.StateOf(index + 1);
             run.Missing = state.Missing;
         }
@@ -677,5 +693,7 @@ internal sealed partial class Desk
         public bool EndFading;      // the move of the fader goes down with the end of the sound (FadeAtEnd)
         public bool Paused;         // Pause of the stack holds it where it is, silent, until GO (Desk.StackPlay)
         public bool Unheard;        // a muted cue of the stack plays it: its level goes out as nothing (Step.Muted)
+        public double? StartAt;     // the place it starts at when it starts next, in seconds; null: at its start
+        public bool StartPaused;    // it starts paused (a show that continues, with the stack paused)
     }
 }

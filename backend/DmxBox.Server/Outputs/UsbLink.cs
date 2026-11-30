@@ -43,6 +43,7 @@ internal sealed class UsbLink : ISerialOutputLink
     private const int MaxReceived = 4096;
 
     private readonly Desk _desk;
+    private bool _askHeld;   // opened while the desk held its output: its questions and first frame wait until it lets go
     private readonly string _name;
     private readonly Func<string, IDmxPort> _portAt;
     private readonly Func<string[]> _names;
@@ -188,12 +189,30 @@ internal sealed class UsbLink : ISerialOutputLink
         _received.Clear();
         _lastFailure = null;
         _logger.LogInformation("The USB interface at {Port} is open.", _name);
+        _nextPresence = now + RetryInterval;
+
+        // The desk holds its output (it stopped in a show and waits for the owner): no question yet, as
+        // the first one stops the interface's DMX, and no frame. The interface keeps the look it holds.
+        if (_desk.OutputHeld)
+        {
+            _askHeld = true;
+            Report(OutputView.Missing, $"{_name} is open; the desk holds its output until the show continues.");
+            return;
+        }
+
+        Ask(now);
+    }
+
+    // The questions of an interface that was opened, and its first frame.
+    private void Ask(TimeSpan now)
+    {
+        IDmxPort port = _port!;
+        _openedAt = now;
 
         // The serial number first: the interface stops its DMX at that question, until the next frame.
         port.Write(EnttecPro.SerialNumberRequest());
         port.Write(EnttecPro.ParametersRequest());
         _nextCheck = now + CheckInterval;
-        _nextPresence = now + RetryInterval;
         SendFrame(now);
         Report(OutputView.Missing, $"{_name} is open; waiting for its answer.");
     }
@@ -202,13 +221,6 @@ internal sealed class UsbLink : ISerialOutputLink
     {
         IDmxPort port = _port!;
         ReadAnswers(port, now);
-        SendFrame(now);
-
-        if (now >= _nextCheck)
-        {
-            _nextCheck = now + CheckInterval;
-            port.Write(EnttecPro.ParametersRequest());
-        }
 
         // A port that went away can take its time to fail a write; the list of ports knows at once.
         if (now >= _nextPresence)
@@ -216,6 +228,23 @@ internal sealed class UsbLink : ISerialOutputLink
             _nextPresence = now + RetryInterval;
             if (!_names().Contains(_name, StringComparer.OrdinalIgnoreCase))
                 throw new IOException($"{_name} went away: the interface was pulled out.");
+        }
+
+        if (_desk.OutputHeld)
+            return;   // nothing goes out, no question: the interface keeps its look
+
+        if (_askHeld)
+        {
+            _askHeld = false;
+            Ask(now);
+            return;
+        }
+
+        SendFrame(now);
+        if (now >= _nextCheck)
+        {
+            _nextCheck = now + CheckInterval;
+            port.Write(EnttecPro.ParametersRequest());
         }
 
         if (_answeredAt is { } at && now - at <= AnswerTimeout)

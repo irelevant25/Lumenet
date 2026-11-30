@@ -364,7 +364,7 @@ describe('the desk page: sounds', () => {
     const headers = [...page.querySelectorAll('lm-stack-view thead th')].map((header) =>
       header.textContent?.trim(),
     );
-    expect(headers.slice(1, 6)).toEqual(['Cue', 'Add', 'Continue', 'Mute', 'Kind']);
+    expect(headers.slice(1, 6)).toEqual(['Cue', 'Go', 'Add', 'Continue', 'Mute']);
     const box = page.querySelector<HTMLInputElement>(
       'input[aria-label="Cue 1.0 plays its sound on through the cues after it"]',
     )!;

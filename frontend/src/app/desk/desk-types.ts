@@ -136,6 +136,27 @@ export interface AutosaveOptions {
   seconds: number;
 }
 
+/** What the desk program does as it starts (Settings, on the PC only): StartOptions in the desk program. */
+export interface StartOptions {
+  /** The project that was open last opens at the start (when no autosave brings work back). */
+  readonly openLastProject: boolean;
+  /** After a crash in a show: "ask" (the pages ask, the lights keep their look meanwhile), "continue" by itself, or start "clean". */
+  readonly afterCrash: 'ask' | 'continue' | 'clean';
+  /** Seconds the sounds take to come back in when the show continues (0: at once), or -1: they stay off. */
+  readonly soundFade: number;
+}
+
+/** The show the desk program kept when it stopped in the middle of it, while it waits for a page to choose. */
+export interface RecoveryView {
+  readonly project: string;
+  /** The cue the stack stood at, "22.0"; null while it was off. */
+  readonly cue: string | null;
+  /** When it was kept, "2026-11-30T21:43:12+01:00". */
+  readonly kept: string;
+  /** Why it cannot continue (its project cannot be opened); null while it can. */
+  readonly problem: string | null;
+}
+
 /**
  * A light of the rig on the stage plan: a fixture. Its channels are one letter each, from its
  * address on: D dimmer, R red, G green, B blue, W white, A amber, U ultraviolet; any other letter

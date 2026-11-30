@@ -57,6 +57,12 @@ export class DeskStore extends DeskStoreConsole {
       this.bpm.set(bpm);
     });
     connection.on('AutosaveChanged', (options) => this.autosave.set(options));
+    connection.on('StartOptionsChanged', (options) => this.startOptions.set(options));
+    // A show the desk program kept waits for a choice; once made (none), the page takes the whole desk anew.
+    connection.on('RecoveryChanged', (offer) => {
+      this.recovery.set(offer ?? null);
+      if (!offer) connection.takeAllAgain();
+    });
     connection.on('StageChanged', (plan) => this.takeStage(plan));
     connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
@@ -127,6 +133,8 @@ export class DeskStore extends DeskStoreConsole {
       void this.fetchLan();
       void this.fetchHistory();
       void this.fetchAutosave();
+      void this.fetchStartOptions();
+      void this.fetchRecovery();
       void this.tellRecovered();
       void this.fetchConsoleClocks();
       void this.fetchConsoleBeats();

@@ -23,6 +23,9 @@ internal sealed class DeskClock : BackgroundService
     private int _round;
     private bool _wasMoving;
 
+    // When the last round was gone through, on Environment.TickCount64: /api/alive asks whether time passes.
+    private long _lastRound = Environment.TickCount64;
+
     /// <summary>Puts the clock together; the host starts it.</summary>
     /// <param name="desk">The desk.</param>
     /// <param name="everyUi">Reaches every UI that is connected.</param>
@@ -33,6 +36,12 @@ internal sealed class DeskClock : BackgroundService
         _everyUi = everyUi;
         _log = log;
     }
+
+    /// <summary>
+    /// True while time passes on the desk: a round was gone through within the last two seconds. A desk
+    /// program whose clock stopped does not answer /api/alive, and its guard restarts it.
+    /// </summary>
+    public bool Ticking => Environment.TickCount64 - Volatile.Read(ref _lastRound) < 2000;
 
     /// <summary>
     /// One round: the faders the stack moved go out to the UIs, and, while something moves and
@@ -57,6 +66,7 @@ internal sealed class DeskClock : BackgroundService
             await _everyUi.PlaybackChanged(_desk.GetPlayback());
 
         _wasMoving = moving;
+        Volatile.Write(ref _lastRound, Environment.TickCount64);
     }
 
     /// <inheritdoc/>

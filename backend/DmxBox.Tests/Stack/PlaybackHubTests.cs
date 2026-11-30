@@ -449,6 +449,10 @@ public sealed class PlaybackHubTests
 
         public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 
+        public Task StartOptionsChanged(StartOptions options) => throw new NotSupportedException();
+
+        public Task RecoveryChanged(RecoveryView? offer) => throw new NotSupportedException();
+
         public Task StageChanged(StagePlan plan) => throw new NotSupportedException();
 
         public Task ConsoleChanged(ConsolePlan plan) => throw new NotSupportedException();

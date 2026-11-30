@@ -169,6 +169,20 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Go to cue: while the stack is live it goes straight to this cue in the cue's own up time, with what
+    /// is on there; while it is off it goes live at this cue. A sound of an earlier cue that plays on
+    /// there goes on, or starts where it was the last time the stack came to this cue. Every UI takes
+    /// the whole desk again, as for Stack.
+    /// </summary>
+    /// <param name="id">The name of the cue.</param>
+    public async Task StackGoTo(int id)
+    {
+        _desk.StackGoTo(id);
+        await Clients.All.DeskChanged(_desk.GetState());
+        await TellPlaybackAsync();
+    }
+
+    /// <summary>
     /// GO: goes on after a pause, or goes to the next cue. While Learn is on, the cue it goes to takes
     /// the moment of the sound that plays: a step of the history, and the stack changes for every page.
     /// </summary>

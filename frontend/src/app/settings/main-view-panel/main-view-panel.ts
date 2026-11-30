@@ -175,4 +175,37 @@ export class MainViewPanel {
     if (autosave)
       this.store.setAutosave(autosave.on, Number((event.target as HTMLSelectElement).value));
   }
+
+  // ---------------------------------------------------------------- start
+
+  /** How the sounds can come back when the show continues: off (-1), at once (0), or faded in over seconds. */
+  protected readonly soundFades: readonly number[] = [-1, 0, 1, 2, 3, 5];
+
+  /** The start options of the desk program, for a page on the PC; null on another device and with an older desk program. */
+  protected readonly startOptions = computed(() =>
+    this.store.lan()?.local ? this.store.startOptions() : null,
+  );
+
+  protected soundFadeName(fade: number): string {
+    return fade < 0 ? 'Leave them off' : fade === 0 ? 'At once' : `Fade in over ${fade} s`;
+  }
+
+  protected onOpenLast(event: Event): void {
+    const options = this.startOptions();
+    if (options)
+      this.store.setStartOptions({ ...options, openLastProject: (event.target as HTMLSelectElement).value === 'on' });
+  }
+
+  protected onAfterCrash(event: Event): void {
+    const options = this.startOptions();
+    const value = (event.target as HTMLSelectElement).value;
+    if (options && (value === 'ask' || value === 'continue' || value === 'clean'))
+      this.store.setStartOptions({ ...options, afterCrash: value });
+  }
+
+  protected onSoundFade(event: Event): void {
+    const options = this.startOptions();
+    if (options)
+      this.store.setStartOptions({ ...options, soundFade: Number((event.target as HTMLSelectElement).value) });
+  }
 }

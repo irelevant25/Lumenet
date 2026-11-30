@@ -104,6 +104,35 @@ What Linux has of the desk:
 * **MIDI:** controllers on USB and the MIDI of a box, as ALSA has them.
 * **Outputs:** the boxes need no driver; a DMX USB Pro or an Open DMX USB is a port like /dev/ttyUSB0.
 
+## When Lumenet stops in a show
+
+While something is up or the stack is live, the desk program keeps the show as it stands: every second, and
+at once after every GO, Back, Next, Pause and Go to cue (beside the autosave, in `show-state.json`). Quit as it
+should be (Exit in the tray), it keeps nothing.
+
+* **When it stops all the same** (a crash, the PC switched off, the program ended in the Task Manager), the
+  lights keep their last look where the output can: a dmxbox as long as it has power, an Enttec DMX USB Pro
+  and most Art-Net nodes. sACN and an Open DMX USB lose the signal; each light then does what it does
+  without DMX. The music stops; tracks on a Soundcraft Ui mixer's own player play on.
+* **Lumenet.exe starts again by itself** within seconds, without a new tab: the page that was open finds it
+  again. Its guard (a second Lumenet.exe in the Task Manager) does that, at most 3 times within 2 minutes, so
+  that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says why).
+  On a Raspberry Pi systemd starts it again.
+* **As it starts** it opens the show's project (the autosave brings unsaved work back first) and sends
+  nothing to the lights. Every page asks: **The show stopped**, with the project, the time it was kept and the
+  cue the stack stood at. **Continue the show** brings everything back as it stood: every fader, the master
+  and blackout, the rate, the stack live at its cue with the fade or wait that ran going on, the sequences and
+  effects where they were in their rounds (with their live speed, size and spread), the console's clocks and
+  beat buttons, and the sounds where they stopped (Settings, Start: coming in over 1 second at first). A box
+  that kept its power gets the same look again, so nothing changes on stage; on one that restarted (the PC
+  went off) the light comes back in over 2 seconds. **Start clean** goes on with every fader at zero and the
+  stack off, as a start always did. Settings, Start, can also let it continue by itself, or start clean
+  without asking.
+* **A desk program that does not respond** (it runs, but stopped answering): after 3 seconds every page says
+  so. On the PC a countdown of 7 seconds runs, after which the guard ends it and it starts again, and the
+  show comes back as above. **Keep waiting** gives it 10 seconds more, every time it is pressed; **Restart
+  now** restarts it at once. A phone or a tablet only waits.
+
 ## What is on the page
 
 The top bar has a link for each view: **Main**, **Console**, **Memories**, **Sequences**, **Stack**, **Stage**, **Fixtures**,
@@ -223,7 +252,7 @@ the top, one line each.
   name of its fixture or group, or for a cue without one what it is, "Channel 5 (U1)"): the one that is on
   in the middle (green, with an arrow beside it, at the height of GO), the cue before it above (blue),
   the one GO goes to below (yellow), the others grey, their numbers about half as high as a key is wide
-  (15 to 22 pixels). It shows 7 cues, or 1, 3, 5 or 9 as Settings says,
+  (15 to 22 pixels). A double click on a cue goes to it (Go to cue, see the Stack view). It shows 7 cues, or 1, 3, 5 or 9 as Settings says,
   and rolls on when another cue comes on. The stack goes round, and so does the wheel, but a cue stands in
   it once only. While no cue is on, the middle is empty and the cue GO goes to stands under it. On a low
   window the keys of the column get flatter and the wheel shows fewer cues, always the one that is on.
@@ -436,8 +465,10 @@ the top, one line each.
   project is saved. If the desk program stops before that (a crash, Windows restarting, the window
   closed), it brings the work back when it starts: the project under its name and file, marked "not saved",
   and the top bar says so. Saving keeps it; loading the project again drops it. The faders are not brought
-  back: a desk program that starts switches no light on by itself. Settings switches the autosave off and
-  on and sets how often it keeps the work (see [Settings](#settings)).
+  back by the autosave: a show that stopped is asked about first (see
+  [When Lumenet stops in a show](#when-lumenet-stops-in-a-show)). Without work to bring back, the project that
+  was open last opens (Settings, Start). Settings switches the autosave off and on and sets how often it
+  keeps the work (see [Settings](#settings)).
 * **Examples:** the Load window lists them under the projects, in the order of their numbers. One opens as
   a project of its name, without a file: the example itself stays as it is, and Save asks for a name. Each
   has notes on what it shows and how to use it, in the Notes view (Settings shows it with a tick), and none
@@ -887,6 +918,14 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   Continue and Mute, its up, wait and down (a wait of 0 says GO: the cue waits for GO), the moment of a sound it
   comes at (At), skipped cues struck through, and a column **Called on** left empty to write in. **Print** hands it to the browser's printing, which
   can save it as a PDF too; the rest of the desk is left out, black on white.
+* **Go** (▶, after the number of every cue): Go to cue. While the stack is live it goes straight to that cue,
+  in the cue's own up time, with what is on there when the stack is gone through from the top (Add and
+  Release as GO would have them); the cues between do not play. While it is off, the stack goes live at that
+  cue (every fader to zero first, as Stack does): a rehearsal starts at cue 14 this way. A sound that an
+  earlier cue plays on (Continue) and that is on at that cue goes on when it plays; when it does not, it
+  starts where it was the last time the stack came to that cue (the desk remembers that for every cue, on
+  this PC, also after a restart), else at the cue's own moment of that sound (At), else from its start. A
+  double click on a cue of the wheel on Main does the same. A skipped cue (Disabled) cannot be gone to.
 * **Stack** is the switch of the stack. Pressed, it is fully lit and the stack is **live**: every channel
   fader and memory fader goes to zero, and the first cue starts. Pressed again, the stack stops and the
   faders stay where they are. While the stack is live, the link to the Stack view in the top bar carries a
@@ -1587,6 +1626,12 @@ it, and the arrow keys go from tab to tab. Every label stands beside its field.
 * **Autosave:** On or Off, and how often: every 5 seconds (at first), 30 seconds, 1 minute or 5 minutes. Off,
   the desk program keeps nothing and takes away the file it kept. The desk program keeps the choice in
   `autosave-options.json` beside the autosave file. On the PC only.
+* **Start:** what the desk program does as it starts, kept in `start-options.json` beside the autosave file;
+  on the PC only. **Open the last project at start** (On at first): the project that was open last opens,
+  when no autosave brings work back. **After a crash in a show**: **Ask** (at first; every page asks, and the
+  lights keep their look meanwhile), **Continue the show** (by itself, once the boxes had 3 seconds to be
+  found), or **Start clean**. **Sounds when the show continues**: **Fade in over 1 s** (at first), over 2, 3 or
+  5 seconds, **At once**, or **Leave them off**. See [When Lumenet stops in a show](#when-lumenet-stops-in-a-show).
 * **LAN:** while LAN is on, the address phones use and the password; see above. On the PC only.
 * **Views in the top bar:** the views in the order of their links, each with a tick; a view that is not
   ticked leaves the top bar (its keyboard shortcut still opens it). Settings is always ticked, so that the

@@ -51,6 +51,7 @@ internal partial class Desk
             {
                 _paused = true;
                 _pausedAt = now;
+                _stackChanges++;
                 foreach (int number in sounds)
                 {
                     _player.Pause(number, true);
@@ -215,8 +216,9 @@ internal partial class Desk
     // from the top, each step in turn, without going round from the last step to the first: those
     // from the last step at or before it that takes everything down, and the steps of sounds that
     // play on from before that. Going back starts no sound but that of "target": the step of another
-    // sound comes along only while its sound still plays.
-    private List<int> OnAt(StackEntry target)
+    // sound comes along only while its sound still plays, unless "everySound" (Go to cue, which
+    // starts them where they were, see Desk.StackGoTo.cs).
+    private List<int> OnAt(StackEntry target, bool everySound = false)
     {
         int at = _stack.IndexOf(target);
         List<int> on = [];
@@ -226,7 +228,7 @@ internal partial class Desk
                 on = OnAfter(on, _stack[index]);
         }
 
-        return [.. on.Where(id => id == target.Id || !IsSoundStep(id) || SoundOfStepPlays(id))];
+        return everySound ? on : [.. on.Where(id => id == target.Id || !IsSoundStep(id) || SoundOfStepPlays(id))];
     }
 
     // Call with the lock held. True for a step of the stack that plays a sound.
@@ -328,8 +330,13 @@ internal partial class Desk
     // when their step goes.
     private void Enter(StackEntry target, double at, bool rebuild, bool atOnce = false)
     {
+        Enter(target, at, rebuild ? OnAt(target) : OnAfter([.. _on], target), atOnce);
+    }
+
+    // Call with the lock held. As above, with the steps that are to be on once "target" is gone to.
+    private void Enter(StackEntry target, double at, List<int> after, bool atOnce = false)
+    {
         List<int> before = [.. _on];
-        List<int> after = rebuild ? OnAt(target) : OnAfter(before, target);
         Dictionary<Fader, Holder> was = HoldersOf(before), will = HoldersOf(after);
         Step step = target.Step;
         double comeIn = atOnce ? 0 : step.IsRelease ? step.Down : step.Up;
@@ -381,6 +388,8 @@ internal partial class Desk
         _currentId = target.Id;
         _phase = Fading;
         _phaseEnd = at + comeIn;
+        _stackChanges++;
+        NoteCuePlaces(target);
     }
 
     // Call with the lock held, right after the faders of a new step started to move. "leaving":
@@ -662,6 +671,7 @@ internal partial class Desk
 
         _phaseEnd += gap;
         _paused = false;
+        _stackChanges++;
         ResumeSounds();
     }
 }

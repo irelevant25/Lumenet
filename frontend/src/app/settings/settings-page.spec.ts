@@ -483,7 +483,7 @@ describe('the desk page: Settings', () => {
     // General at first: the main view with the universes, the zoom and the autosave, and the views
     expect(selected()).toEqual(['General']);
     expect(titles('h3')).toEqual(['Main view', 'Views in the top bar']);
-    expect(titles('h4')).toEqual(['Universes', 'Zoom', 'Autosave']);
+    expect(titles('h4')).toEqual(['Universes', 'Zoom', 'Autosave', 'Start']);
     // fields only, no sentences about them, until the autosave, which keeps its own
     const general = page.querySelector('lm-main-view-panel')!;
     const autosave = general.querySelector('#autosave-title')!;

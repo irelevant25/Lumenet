@@ -311,6 +311,7 @@ internal sealed partial class Desk
                 PutAttributes(output, now, down);
 
             effects?.PutAttributes(output, touched: null);
+            ComeBack(output, now);
             return output;
         }
     }

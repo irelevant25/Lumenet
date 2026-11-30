@@ -134,6 +134,10 @@ internal sealed class RecordingClient : IDeskClient
     /// <inheritdoc />
     public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 
+    public Task StartOptionsChanged(StartOptions options) => throw new NotSupportedException();
+
+    public Task RecoveryChanged(RecoveryView? offer) => throw new NotSupportedException();
+
     /// <inheritdoc />
     public Task StageChanged(StagePlan plan) => throw new NotSupportedException();
 

@@ -60,6 +60,7 @@
       <tr>
         <th scope="col"><span class="for-readers">Drag to move</span></th>
         <th scope="col">Cue</th>
+        <th scope="col" title="Go straight to the cue; while the stack is off, it goes live there">Go</th>
         <th scope="col" title="On top of what is on, taking nothing down">Add</th>
         <th scope="col" title="A sound plays on through the cues after it, until its end or a release">Continue</th>
         <th scope="col" title="The sound plays, but nothing of it is heard; it can be switched while the stack is live">Mute</th>
@@ -122,6 +123,18 @@
               (change)="renumber(step, $event)"
               (keydown.enter)="finish($event)"
             />
+          </td>
+          <!-- Go to cue: straight to it, in its up time; while the stack is off, it goes live there -->
+          <td before class="row-keys go">
+            <button
+              type="button"
+              [attr.aria-label]="'Go to cue ' + step.cue"
+              [attr.title]="live() ? 'Go straight to this cue' : 'Go live at this cue'"
+              [disabled]="step.disabled === true"
+              (click)="store.goToCue(step.id)"
+            >
+              ▶
+            </button>
           </td>
           <!-- Add: on top of what is on. A release has none: it takes down only the step it names. -->
           <td before class="adds">
@@ -219,7 +232,7 @@
         </tr>
       } @empty {
         <tr>
-          <td class="empty" colspan="15">No cues yet. Add cue puts in the first one.</td>
+          <td class="empty" colspan="16">No cues yet. Add cue puts in the first one.</td>
         </tr>
       }
     </tbody>

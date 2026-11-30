@@ -54,7 +54,44 @@ internal static class Program
 
     private static void Main(string[] args)
     {
-        Build(args).Run();
+        if (DeskGuard.IsGuard(args))
+        {
+            DeskGuard.Run(args);
+            return;
+        }
+
+        WebApplication app = Build(args);
+        app.Start();
+
+        // "--Guard:On=true" (the Raspberry Pi's service): a guard ends the desk program when it stops answering,
+        // and systemd starts it again; with "--Guard:RestartsDesk=true" the guard starts it again itself (a test
+        // desk). Lumenet.exe starts its guard itself (backend/Lumenet).
+        if (app.Configuration.GetValue("Guard:On", false))
+            StartGuard(app, args, restartsDesk: app.Configuration.GetValue("Guard:RestartsDesk", false));
+
+        app.WaitForShutdown();
+    }
+
+    /// <summary>Starts the guard beside the desk program that runs now (see <see cref="DeskGuard"/>).</summary>
+    /// <param name="app">The desk program, started.</param>
+    /// <param name="args">Its command line, to start it again with.</param>
+    /// <param name="restartsDesk">True when the guard starts it again after a crash itself (Lumenet.exe).</param>
+    public static void StartGuard(WebApplication app, string[] args, bool restartsDesk)
+    {
+        string address = app.Urls.FirstOrDefault(url => url.StartsWith("http://", StringComparison.Ordinal)) ?? "http://localhost:5080";
+        address = address.Replace("://0.0.0.0", "://127.0.0.1", StringComparison.Ordinal).Replace("://[::]", "://127.0.0.1", StringComparison.Ordinal).Replace("://+", "://127.0.0.1", StringComparison.Ordinal).Replace("://*", "://127.0.0.1", StringComparison.Ordinal);
+        string folder = Path.GetDirectoryName(Path.GetFullPath(Setting(app.Configuration, "Autosave:File", DefaultAutosaveFile()))) ?? AppContext.BaseDirectory;
+        DeskGuard.Start(app.Services.GetRequiredService<GuardInfo>(), address, args, restartsDesk, folder, app.Services.GetRequiredService<ILogger<GuardInfo>>());
+    }
+
+    // GET /api/alive: 200 while the desk answers (its lock can be had) and time passes on it, 503 when its clock
+    // stopped; nothing at all while it is stuck. The guard asks it every second, and the pages: they learn the
+    // guard's port and token from it.
+    private static IResult Alive(Desk desk, DeskClock clock, GuardInfo guard)
+    {
+        _ = desk.OutputChanges;   // takes the desk's lock: a desk stuck in it answers nothing
+        var answer = new AliveAnswer(clock.Ticking, guard.Port is { } port ? new GuardAddress(port, guard.Token) : null);
+        return answer.Alive ? Results.Ok(answer) : Results.Json(answer, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     /// <summary>Puts the server together without starting it.</summary>
@@ -115,8 +152,20 @@ internal static class Program
         IHubContext<DeskHub, IDeskClient> pages = app.Services.GetRequiredService<IHubContext<DeskHub, IDeskClient>>();
         soundDesk.SoundMasterHeard += (decibels, mute) => _ = pages.Clients.All.SoundMasterChanged(decibels, mute);
 
-        // Work that was not saved when the program stopped comes back before any UI connects.
-        app.Services.GetRequiredService<Autosave>().Restore();
+        // The places of the sounds at the cues follow whichever project opens, from the first one on.
+        CuePlaces cuePlaces = app.Services.GetRequiredService<CuePlaces>();
+        app.Services.GetRequiredService<ProjectStore>().Opened += cuePlaces.Opened;
+
+        // Work that was not saved when the program stopped comes back before any UI connects; without
+        // any, the project that was open last opens, as the start options say.
+        if (!app.Services.GetRequiredService<Autosave>().Restore() && app.Services.GetRequiredService<StartOptionsStore>().Current.OpenLastProject)
+            OpenLastProject(app.Services.GetRequiredService<ProjectStore>(), app.Services.GetRequiredService<ILogger<ProjectStore>>());
+
+        // A show the desk program kept when it stopped in the middle of it: the output is held, and the show
+        // waits for the owner, continues or starts clean, as the start options say. Before any box is found.
+        ShowRecovery recovery = app.Services.GetRequiredService<ShowRecovery>();
+        recovery.Continued += () => _ = pages.Clients.All.RecoveryChanged(null);
+        recovery.Begin();
 
         RefuseForeignHosts(app, hosts);
         app.Use((context, next) => LanGate.InvokeAsync(context, app.Services.GetRequiredService<LanAccess>(), next));
@@ -124,6 +173,7 @@ internal static class Program
         app.UseCors();
         ServeUi(app);
         app.MapGet("/api/health", () => new HealthAnswer(AppInfo.Name, AppInfo.Version));
+        app.MapGet("/api/alive", Alive);
         MapSoundFiles(app);
         app.MapHub<DeskHub>(DeskHubPath);
         return app;
@@ -359,9 +409,50 @@ internal static class Program
         // adapters (10.1.n.x) and play on them.
         bool discover = settings.GetValue("Box:Discover", true);
 
+        // Beside the autosave file: the project open last, and the start options of the desk program.
+        string beside = Path.GetDirectoryName(Path.GetFullPath(autosaveFile)) ?? ".";
+        services.AddSingleton(provider => new StartOptionsStore(
+            Path.Combine(beside, StartOptionsStore.FileName), provider.GetRequiredService<ILogger<StartOptionsStore>>()));
+
         services.AddSingleton<Desk>();
-        services.AddSingleton(provider => new ProjectStore(
-            provider.GetRequiredService<Desk>(), projectsFolder, examplesFolder, provider.GetRequiredService<SoundStore>()));
+        services.AddSingleton(provider =>
+        {
+            var store = new ProjectStore(
+                provider.GetRequiredService<Desk>(),
+                projectsFolder,
+                examplesFolder,
+                provider.GetRequiredService<SoundStore>(),
+                Path.Combine(beside, "last-project.json"));
+
+            // The desk program's own files beside the autosave file: no projects, where both share a folder.
+            string autosave = Path.GetFullPath(autosaveFile);
+            string state = Path.Combine(beside, ShowRecovery.FileName);
+            store.OwnFiles.UnionWith(
+            [
+                autosave,
+                Path.ChangeExtension(autosave, ".damaged.json"),
+                Path.Combine(beside, "autosave-options.json"),
+                Path.Combine(beside, StartOptionsStore.FileName),
+                Path.Combine(beside, CuePlaces.FileName),
+                state,
+                Path.ChangeExtension(state, ".damaged.json"),
+            ]);
+            return store;
+        });
+
+        // The places of the sounds at the cues, for Go to cue: they follow the project that is open. The live
+        // show, kept while it runs, for the way back after a crash.
+        services.AddSingleton(provider => new CuePlaces(
+            Path.Combine(beside, CuePlaces.FileName), provider.GetRequiredService<Desk>(), provider.GetRequiredService<ILogger<CuePlaces>>()));
+        services.AddSingleton(provider => new ShowRecovery(
+            Path.Combine(beside, ShowRecovery.FileName),
+            provider.GetRequiredService<Desk>(),
+            provider.GetRequiredService<ProjectStore>(),
+            provider.GetRequiredService<StartOptionsStore>(),
+            () => provider.GetRequiredService<BoxNetwork>().Uptimes(),
+            provider.GetRequiredService<ILogger<ShowRecovery>>()));
+        services.AddSingleton<ShowKeeper>();
+        services.AddHostedService(provider => provider.GetRequiredService<ShowKeeper>());
         services.AddSingleton(provider => new UndoHistory(provider.GetRequiredService<Desk>()));
         services.AddSingleton(provider => new Autosave(
             provider.GetRequiredService<Desk>(),
@@ -386,11 +477,15 @@ internal static class Program
         // RDM through the boxes, with connections of its own.
         services.AddSingleton(provider => new RdmService(provider.GetRequiredService<BoxNetwork>()));
 
-        // Lets time pass on the desk, for the sequences and the stack.
-        services.AddHostedService(provider => new DeskClock(
+        // Lets time pass on the desk, for the sequences and the stack; /api/alive asks it whether time passes.
+        services.AddSingleton(provider => new DeskClock(
             provider.GetRequiredService<Desk>(),
             provider.GetRequiredService<IHubContext<DeskHub, IDeskClient>>().Clients.All,
             provider.GetRequiredService<ILogger<DeskClock>>()));
+        services.AddHostedService(provider => provider.GetRequiredService<DeskClock>());
+
+        // The guard beside the desk program, once one is started (Lumenet.exe, a Raspberry Pi): its port and token.
+        services.AddSingleton<GuardInfo>();
     }
 
     // The outputs besides the boxes: Art-Net nodes, sACN and DMX USB interfaces. A test desk beside
@@ -721,5 +816,20 @@ internal static class Program
     private static string DefaultAutosaveFile()
     {
         return Path.Combine(UserFolder(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "autosave.json");
+    }
+
+    // At the start: the project that was open last. One whose file cannot be used is told in the log, and
+    // the desk starts as a new project, as it did before there was this.
+    private static void OpenLastProject(ProjectStore projects, ILogger log)
+    {
+        try
+        {
+            if (projects.OpenLast() is { } opened)
+                log.LogInformation("Opened the project that was open last: {Name}.", opened.Name);
+        }
+        catch (DeskException e)
+        {
+            log.LogWarning("The project that was open last could not be opened: {Reason}", e.Message);
+        }
     }
 }

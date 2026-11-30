@@ -127,6 +127,21 @@ public interface IDeskClient
     Task AutosaveChanged(AutosaveOptions options);
 
     /// <summary>
+    /// The start options of the desk program changed (only a page on the PC changes them, and only the
+    /// pages on the PC hear of it): whether it opens the last project, what it does after a crash, and
+    /// how the sounds come back when the show continues.
+    /// </summary>
+    /// <param name="options">The start options as they are now.</param>
+    Task StartOptionsChanged(StartOptions options);
+
+    /// <summary>
+    /// The show the desk program kept when it stopped in the middle of it: waiting for a page to say whether
+    /// it continues, or, with none, chosen (continued or started clean): then every page takes the whole desk anew.
+    /// </summary>
+    /// <param name="offer">The show that waits; null once the choice was made.</param>
+    Task RecoveryChanged(RecoveryView? offer);
+
+    /// <summary>
     /// The stage plan was changed in a UI. (After undo, redo, a load, a new project or an import
     /// the UIs get the whole desk instead, and ask for the plan with it.)
     /// </summary>

@@ -1,0 +1,57 @@
+/* The element takes no room in the view: only the window it opens is ever seen. The window looks like
+   the others of the desk (welcome-dialog.css). */
+:host {
+  display: contents;
+}
+
+dialog {
+  width: min(520px, calc(100vw / var(--zoom) - 40px));
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.hint {
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+.problem {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* the two choices at the right, as wide keys: their names are too long for the desk's square keys */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.actions button {
+  width: auto;
+  min-width: 120px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  text-transform: none;
+}

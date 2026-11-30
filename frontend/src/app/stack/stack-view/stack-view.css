@@ -84,8 +84,9 @@ h2 {
   scrollbar-width: thin;
 }
 
+/* 1260 pixels for the columns of a step, and 40 more for Go to cue */
 table {
-  max-width: 1260px;
+  max-width: 1300px;
 }
 
 /* the grip a step is dragged by */
@@ -112,10 +113,17 @@ table.locked .grip {
 
 .cue {
   width: 76px;
+  min-width: 76px; /* "22.5" stays whole, also where the table is squeezed */
 }
 
 .cue input {
   font-weight: 600;
+}
+
+/* Go to cue: a small key in the green of GO */
+.go button {
+  border-color: color-mix(in srgb, var(--key-play) 45%, var(--edge));
+  color: var(--key-play);
 }
 
 /* At: a key that looks like the fields of the row, "0:31.25 of Thunder" in the color of the sounds,

@@ -12,6 +12,7 @@ export interface DeskHubMethods {
   AddStackStepAfter(afterId: number, step: StepSent): number;
   ClaimMidi(): void;
   Clear(): void;
+  ContinueShow(): void;
   CopyEffect(from: number, to: number): void;
   CopyMemory(from: number, to: number): void;
   CopySound(from: number, to: number): void;
@@ -43,6 +44,7 @@ export interface DeskHubMethods {
   GetRdmBoxes(): RdmBoxView[];
   GetRdmLight(box: string, id: string): RdmLightView;
   GetRecovered(): string | null;
+  GetRecovery(): RecoveryView | null;
   GetSequences(): Record<number, Sequence>;
   GetSerialPorts(): string[];
   GetSoundInputs(): SoundInputChoice[];
@@ -52,6 +54,7 @@ export interface DeskHubMethods {
   GetStack(): StackState;
   GetStage(): StagePlan;
   GetStagePicture(): string | null;
+  GetStartOptions(): StartOptions;
   Hello(): HelloAnswer;
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
@@ -125,12 +128,15 @@ export interface DeskHubMethods {
   SetStackStepMuted(id: number, muted: boolean): void;
   SetStage(plan: StagePlanSent): void;
   SetStagePicture(picture: string | null): void;
+  SetStartOptions(options: StartOptions): StartOptions;
   SetTimecode(source: string): MidiState;
   SetUniverses(universes: number): void;
+  StackGoTo(id: number): void;
   StackNext(): void;
   StackPause(): void;
   StackPlay(): void;
   StackPrevious(): void;
+  StartClean(): void;
   StartConsoleClocks(group: string): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
@@ -178,6 +184,7 @@ export interface DeskClientEvents {
   PlaybackChanged(playback: Playback): void;
   ProjectChanged(project: ProjectInfo): void;
   RateChanged(on: boolean, bpm: number): void;
+  RecoveryChanged(offer: RecoveryView | null): void;
   SequenceSpeedChanged(memory: number, speed: number): void;
   SoloChanged(solo: SoloState): void;
   SoundIndependentChanged(index: number, sound: number): void;
@@ -189,6 +196,7 @@ export interface DeskClientEvents {
   SoundsChanged(sounds: Sound[]): void;
   StackChanged(stack: StackState): void;
   StageChanged(plan: StagePlan): void;
+  StartOptionsChanged(options: StartOptions): void;
 }
 
 export interface AutosaveOptions {
@@ -790,6 +798,13 @@ export interface RdmModeView {
   readonly name: string;
 }
 
+export interface RecoveryView {
+  readonly project: string;
+  readonly cue: string | null;
+  readonly kept: string;
+  readonly problem: string | null;
+}
+
 export interface Sequence {
   readonly loop: boolean;
   readonly steps: Step[];
@@ -1028,6 +1043,12 @@ export interface StagePlanSent {
   readonly pictureOver?: 'stage' | 'plan';
   readonly types?: readonly FixtureTypeSent[];
   readonly groups?: readonly LightGroupSent[];
+}
+
+export interface StartOptions {
+  readonly openLastProject: boolean;
+  readonly afterCrash: 'ask' | 'continue' | 'clean';
+  readonly soundFade: number;
 }
 
 export interface Step {

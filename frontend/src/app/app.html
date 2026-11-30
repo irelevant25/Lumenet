@@ -1,5 +1,9 @@
 <!-- Without the desk program nothing can be operated, so the desk is switched off until it answers. -->
-<div class="desk" [attr.inert]="store.online() ? null : ''" [class.off]="!store.online()">
+<div
+  class="desk"
+  [attr.inert]="store.online() && !alive.stuck() ? null : ''"
+  [class.off]="!store.online() || alive.stuck()"
+>
   <lm-top-bar />
   <main>
     <!-- the view chosen in the top bar is put in right after this element -->
@@ -10,13 +14,27 @@
 <!-- the setups of a kind of show: on a device's first start, and from Settings -->
 <lm-welcome-dialog />
 
+<!-- a show that stopped: on every page, until one chooses whether it continues -->
+<lm-recovery-dialog />
+
 @if (!store.online()) {
   <div class="offline" role="status">
-    <h2>The desk program is not running</h2>
-    <p>Start it, and this page connects by itself:</p>
-    <code>run.cmd</code>
+    @if (alive.restarting()) {
+      <h2>The desk program is starting again</h2>
+      <p>This page connects by itself once it is back.</p>
+    } @else if (alive.guarded()) {
+      <h2>The desk program stopped</h2>
+      <p>Its guard starts it again; this page connects by itself once it is back.</p>
+    } @else {
+      <h2>The desk program is not running</h2>
+      <p>Start it, and this page connects by itself:</p>
+      <code>run.cmd</code>
+    }
   </div>
 }
+
+<!-- connected, but the desk program does not answer: the guard's countdown to its restart -->
+<lm-not-answering />
 
 @if (store.notice()) {
   <p class="notice" role="status">{{ store.notice() }}</p>

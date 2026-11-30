@@ -66,6 +66,7 @@ internal sealed class BoxLink : IDisposable
 
     // Everything below belongs to the link's thread alone.
     private bool _connected;
+    private bool _pushHeld;         // the box was found or restarted while the desk held its output: it gets everything once it lets go
     private TimeSpan _nextPing;     // when to ping next: to find the box, or to check on it
     private TimeSpan _lastUptime;   // the box's uptime at the last ping
     private long _sentOutput;       // the desk's OutputChanges that belong to the last frame sent
@@ -108,6 +109,9 @@ internal sealed class BoxLink : IDisposable
     /// switch, while the box answers and has one (dmxbox 4); null otherwise.
     /// </summary>
     public string? InputName => _inputName;
+
+    /// <summary>How long the box has had power, as it said at the last ping; null while it does not answer.</summary>
+    public TimeSpan? Uptime => _connected ? _lastUptime : null;
 
     /// <summary>
     /// Hands over what comes in at the box's DMX IN from now on: every channel whose level changed,
@@ -230,7 +234,13 @@ internal sealed class BoxLink : IDisposable
         _logger.LogInformation(
             "The box at {Host} is connected, firmware {Firmware}, outputs: {Outputs}.", _status.Host, info.Firmware, outputs);
         Report(new BoxStatus(Connected: true, _status.Host, info.Firmware) { Outputs = outputs, Model = info.Model });
-        PushEverything();
+
+        // The desk holds its output (it stopped in a show and waits for the owner): the box keeps the
+        // look it holds, and gets everything once the desk lets go.
+        if (_desk.OutputHeld)
+            _pushHeld = true;
+        else
+            PushEverything();
     }
 
     // 512 channels for each output; a box that says fewer has one.
@@ -241,7 +251,20 @@ internal sealed class BoxLink : IDisposable
 
     private void Serve(TimeSpan now)
     {
-        SendOutputIfChanged();
+        if (_desk.OutputHeld)
+        {
+            // nothing goes out: only the pings below
+        }
+        else if (_pushHeld)
+        {
+            _pushHeld = false;
+            PushEverything();
+        }
+        else
+        {
+            SendOutputIfChanged();
+        }
+
         if (_inputName is not null && _listener is { Gone: false } listener)
             ReadInput(listener);
 
@@ -262,7 +285,10 @@ internal sealed class BoxLink : IDisposable
         if (restarted)
         {
             _logger.LogInformation("The box at {Host} restarted; it gets the desk's state again.", _status.Host);
-            PushEverything();
+            if (_desk.OutputHeld)
+                _pushHeld = true;
+            else
+                PushEverything();
             return;
         }
 

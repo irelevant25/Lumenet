@@ -213,3 +213,39 @@
     }
   </p>
 }
+
+<!-- what the desk program does as it starts, and after a crash in a show: on the PC only, as the autosave -->
+<h4 id="start-title">Start</h4>
+@if (startOptions(); as options) {
+  <div class="field">
+    <label for="start-last">Open the last project at start</label>
+    <select id="start-last" (change)="onOpenLast($event)">
+      <option value="on" [selected]="options.openLastProject">On</option>
+      <option value="off" [selected]="!options.openLastProject">Off</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="start-crash">After a crash in a show</label>
+    <select id="start-crash" (change)="onAfterCrash($event)">
+      <option value="ask" [selected]="options.afterCrash === 'ask'">Ask</option>
+      <option value="continue" [selected]="options.afterCrash === 'continue'">Continue the show</option>
+      <option value="clean" [selected]="options.afterCrash === 'clean'">Start clean</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="start-sounds">Sounds when the show continues</label>
+    <select id="start-sounds" (change)="onSoundFade($event)">
+      @for (fade of soundFades; track fade) {
+        <option [value]="fade" [selected]="fade === options.soundFade">{{ soundFadeName(fade) }}</option>
+      }
+    </select>
+  </div>
+} @else {
+  <p class="hint">
+    @if (store.lan() && !store.lan()?.local) {
+      Only the PC the desk program runs on can set what it does as it starts.
+    } @else {
+      The desk program is older than this page and has no start options to set.
+    }
+  </p>
+}

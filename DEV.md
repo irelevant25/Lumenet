@@ -1302,6 +1302,55 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
   table fills in as they come; it asks again every 600 ms while a box searches, says where two lights take the
   same channels, and switches Identify off for the lights it lit when the tab is left.
 
+### The way back into a show
+
+What happens when the desk program stops in a show (`backend/DmxBox.Server/Recovery`, `Guard`), at the
+owner's wish of 2026-11-30. Every file lives beside the autosave file (`ProjectStore.OwnFiles` keeps them out
+of the project list where a test desk shares one folder).
+
+* **The start** (`StartOptions`, `start-options.json`, only the PC sets them): `OpenLastProject` (true at
+  first: `ProjectStore` notes the file or example of every project saved or opened in `last-project.json`,
+  and `OpenLast` opens it when the autosave brought nothing back), `AfterCrash` (`ask`, `continue`, `clean`)
+  and `SoundFade` (seconds, 1 at first; -1 leaves the sounds off).
+* **The live state** (`Desk.ShowState.cs`, `Core/ShowState.cs`): `TakeShowState` copies what runs (the faders,
+  master, blackout, rate, the claims of the attributes, the sequences' starts and seeds, the effect runs, the
+  sound runs, the stack with its cues by number, its phase, pause, moves and crossfade, the console's clocks
+  and beat buttons) with the desk seconds they had; null while nothing runs. `RestoreShowState` puts it on a
+  desk with the same project and moves every time on by the gap (`now - state.Now`), so the show goes on from
+  where it stood: a fade that ran finishes, effects and sequences keep their phase. A sound that played gets
+  `SoundRun.StartAt` (and `StartPaused` under a paused stack): `SettleSound` seeks it there as it starts; its
+  fader comes in over `SoundFade`.
+* **`ShowRecovery`** keeps it in `show-state.json` (`ShowKeeper` every 200 ms: at once after
+  `Desk.StackChanges` moved, at least every second while something runs; taken away when nothing runs, and at a
+  clean stop). `Begin` at the start (after the autosave and the last project) reads it: `clean` deletes it;
+  `ask` holds the output (`Desk.HoldOutput`) and offers it (`RecoveryView`, the hub's `GetRecovery`,
+  `ContinueShow`, `StartClean`, `RecoveryChanged`, after which the pages take the whole desk again);
+  `continue` holds it 3 s for the boxes to be found, then continues by itself. `Continue` opens the show's
+  project when another one is open, restores, and lets go (`ReleaseOutput`): with a light-only fade in of 2 s
+  (`ComeBack` in `GetOutput`) when a box's uptime is shorter than the time since the state was kept (it went
+  dark). Nothing is written while a show waits.
+* **The output held**: `BoxLink` pings but pushes nothing (`_pushHeld` pushes everything once let go),
+  `NetworkOutputs` and `OpenDmxLink` send nothing, `UsbLink` opens the port but asks nothing (the serial
+  number question stops an Enttec Pro's DMX) until it is let go.
+* **Go to cue** (`Desk.StackGoTo`, the hub's `StackGoTo`): `OnAt(target, everySound: true)` keeps the cues of
+  sounds that play on even when their sound does not play; `PlaceSoundsAt` gives those a `StartAt`: the place
+  `NoteCuePlaces` noted when the stack last came to that cue, else the cue's own `At` of that sound. The
+  places are kept per project name in `cue-places.json` (`CuePlaces`, following `ProjectStore.Opened`).
+* **The guard** (`DeskGuard`, `GuardWatch`): the same program file started with `--guard` (Lumenet.exe starts
+  it after the desk; the Pi's service with `--Guard:On=true`, a test desk also with `--Guard:RestartsDesk=true`).
+  It holds the desk's process handle from the start (or its exit code cannot be read later), asks
+  `/api/alive` every second (200 while the desk's lock can be had and `DeskClock.Ticking`; nothing while it
+  is stuck), and after 3 s of silence counts down 7 s (Keep waiting +10 s, Restart now at once) and kills it.
+  A desk that ended with an exit code other than 0 is started again with `--Tray:OpenPage=false`, at most 3
+  times within 2 minutes (`guard-restarts.json`) unless Restart now asked for it; on the Pi systemd does that.
+  Its small server on 127.0.0.1 (`/guard`, `/guard/wait`, `/guard/restart`) answers the pages of this PC
+  (Access-Control-Allow-Origin for loopback origins only); its keys need the token `/api/alive` gives the
+  desk's own pages (`GuardInfo`). It writes what it did to `guard.log`.
+* **The page**: `DeskAlive` asks `/api/alive` every second (`ALIVE_FETCH` for the tests) and, after 3 s
+  without an answer while connected, the guard; `NotAnswering` shows the countdown and its keys, the offline
+  window says when the guard starts the desk again; `RecoveryDialog` asks on every page (Esc does not close
+  it); Settings, General, Start; the Go column of the Stack view and the double click on the wheel.
+
 ### Lumenet.exe and its releases
 
 `publish.cmd` (with `publish.mjs`) builds the page and then publishes `backend/Lumenet` as one self-contained
@@ -1375,7 +1424,13 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1071 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
+`dotnet test backend/DmxBox.sln` (1108 tests; the way back into a show: the start options and the last
+project, the live state taken and put back through JSON (the stack, a fade that goes on, effects, clocks,
+sounds coming in or staying off, paused ones), the recovery asking, continuing by itself, starting clean,
+opening its project or saying it is gone, the box's uptime and the light coming back in, the hub's whole round
+with a show kept by one desk program and continued by the next; Go to cue live and from off, its sounds going
+on or starting where they were, at the cue's moment or their start, and their places kept per project; the
+guard's countdown, Keep waiting and Restart now, its server with the token and loopback origins, /api/alive; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
 built by `make -C firmware/sim` and ALSA's library for the sound: Linux's ALSA devices from a pretend
 /proc/asound of a Raspberry Pi 4 with a USB sound card, a tone played through ALSA's file device and silence
 heard from its null device, what the desk plays heard by sound to light, MP3 by NLayer (its format, length and
@@ -1445,7 +1500,9 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (379 tests of the page; the memories, effects and sounds shown, None, 1, 2 or 4
+`npm test -- --watch=false` (385 tests of the page; the window of a show that stopped (Continue, Start clean,
+a problem, Esc), the Start part of Settings, the Go keys and the double click on the wheel, the window of a
+desk program that does not respond with the guard's countdown and keys, and the offline window of a restart; the memories, effects and sounds shown, None, 1, 2 or 4
 rows of each kind of faders and the pages they turn, ↺ of the Main view in Settings, the Timecode part of the MIDI tab with the port the desk tells, Timecode in the cue's
 moment window and the times typed for it; the Import of a workspace of QLC+, its kinds looked for in
 a pretend library of QLC+ and in a fixture file added, and the rules of that search (`qlc-workspace.spec.ts`); Sound to light on the console (what its input hears, the
@@ -1732,6 +1789,21 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The way back into a show (2026-11-30):** the owner's five: continue the show, no dark moment, the last
+  project, Go to cue, a restart by itself with the countdown of a desk that does not respond. The backend's
+  1108 tests and the page's 385 pass, with lint and the build of Lumenet.exe. On a test copy (port 5081, with
+  `--Guard:On=true --Guard:RestartsDesk=true`) in Edge: example 1 live at cue 3.0 with channel 9 up by hand;
+  the desk killed as a crash ends it (exit code 1): the guard started it again within a second, the offline
+  window said so, the page found it again and asked ("kept it as it stood at 21:31:29, at cue 3.0"); Continue
+  brought the stack back live at 3.0 with the memory and channel 9 at 180. Then the desk frozen
+  (NtSuspendProcess): after 3 s the page said it does not respond, with the guard's countdown at 6 s; Keep
+  waiting made it 16, Restart now restarted it at once, and the page asked again. Found on the way: the guard
+  could not read the exit code of a process it had not started (it holds the handle from the start now); a
+  fourth restart within 2 minutes was refused also when asked for by hand (Restart now always restarts now);
+  a test desk keeping its projects beside its own files listed `last-project.json` as a project (OwnFiles);
+  the Go column squeezed the cue numbers (the table is 40 pixels wider). Not tried: Lumenet.exe itself as the
+  guard's program (the same code, started by the tray), a real box holding its look through a restart, and
+  the Pi's systemd.
 * **None, 1, 2 or 4 rows of each kind of faders, and ↺ of the Main view (2026-11-30):** at the owner's word.
   The page's 379 tests pass, with lint. On a test copy (port 5081) in Edge, measured: at 1920 by 1080 the
   first rows (2 of channels, 1 of memories) as before, faders of about 200 pixels; 4 of channels and 1 of

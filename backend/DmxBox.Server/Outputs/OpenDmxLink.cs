@@ -200,6 +200,10 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     // One whole frame on the line: the break, the mark after it, the start code and the levels.
     private void SendFrame()
     {
+        // Nothing while the desk holds its output; the line stays without DMX, as it was since the desk stopped.
+        if (_desk.OutputHeld)
+            return;
+
         IOpenDmxPort port = _port!;
         int universe = _universe;
         byte[] output = _desk.GetOutput();

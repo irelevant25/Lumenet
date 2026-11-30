@@ -79,6 +79,7 @@
           [attr.aria-hidden]="placeName(place) === null ? 'true' : null"
           [attr.aria-label]="placeName(place)"
           [attr.title]="placeName(place)"
+          (dblclick)="goTo(place)"
         >
           <span class="cue">{{ place.step?.cue ?? (place.offset === 0 ? '-' : '') }}</span>
           <span class="note">{{ noteOf(place) }}</span>

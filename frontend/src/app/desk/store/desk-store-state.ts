@@ -5,6 +5,8 @@ import { NO_SOUND_TO_LIGHT, SoundToLightView } from '../../sounds/sound-to-light
 import { DEFAULT_BPM } from '../tempo';
 import {
   AutosaveOptions,
+  RecoveryView,
+  StartOptions,
   BoxView,
   EMPTY_STAGE,
   HistoryState,
@@ -585,6 +587,10 @@ export abstract class DeskStoreState {
   protected taps: number[] = [];
   /** The autosave of the desk program: on or off, and how often; null while it is not known. */
   readonly autosave = signal<AutosaveOptions | null>(null);
+  /** What the desk program does as it starts (on the PC only); null while it is not known. */
+  readonly startOptions = signal<StartOptions | null>(null);
+  /** The show the desk program kept when it stopped in the middle of it, while it waits for a choice; null otherwise. */
+  readonly recovery = signal<RecoveryView | null>(null);
   /** The stage plan of the project: the lights of the rig and where they hang. */
   readonly stage = signal<StagePlan>(EMPTY_STAGE);
   /** False while the plan could not be fetched: a desk program from before stage plans. */

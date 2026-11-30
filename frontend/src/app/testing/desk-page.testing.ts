@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from '../app';
 import { routes } from '../app.routes';
 import { DeskConnection } from '../desk/desk-connection';
+import { ALIVE_FETCH, GuardView } from '../desk/desk-alive';
 import { SETTINGS_STORAGE_KEY } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import {
@@ -17,11 +18,13 @@ import {
   NetworkChoice,
   Playback,
   ProjectList,
+  RecoveryView,
   Sequence,
   StackPlayback,
   StackState,
   StageLight,
   StagePlan,
+  StartOptions,
   TimedStep,
   UNIVERSE_SIZE,
   Welcome,
@@ -59,8 +62,39 @@ if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
 }
 
 /** Stands in for the connection to the backend: answers "Hello" and remembers what the page sent. */
+/**
+ * The network as the page asks it besides the hub (DeskAlive): /api/alive of the desk program, and the guard
+ * on this PC. The desk program answers at first, without a guard.
+ */
+export class FakeNetwork {
+  /** True while /api/alive answers. */
+  answers = true;
+  /** Where the guard answers, as /api/alive tells it; null for none. */
+  guard: { port: number; token: string } | null = null;
+  /** What the guard says. */
+  guardState: GuardView = { state: 'answering', secondsLeft: null };
+  /** What was asked, "GET /api/alive", "POST http://127.0.0.1:5079/guard/wait?token=t". */
+  readonly asked: string[] = [];
+
+  readonly fetch: typeof fetch = (input, init) => {
+    const url = String(input);
+    this.asked.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url === '/api/alive') {
+      return this.answers
+        ? Promise.resolve(new Response(JSON.stringify({ alive: true, guard: this.guard }), { status: 200 }))
+        : Promise.reject(new Error('no answer'));
+    }
+    if (this.guard && url.startsWith(`http://127.0.0.1:${this.guard.port}/guard`)) {
+      return Promise.resolve(new Response(JSON.stringify(this.guardState), { status: 200 }));
+    }
+    return Promise.reject(new Error(`${url} is not on the network`));
+  };
+}
+
 export class FakeConnection {
   readonly online = signal(false);
+  /** The network besides the hub: /api/alive and the guard. */
+  readonly network = new FakeNetwork();
   readonly calls: { method: string; args: unknown[] }[] = [];
 
   private readonly handlers = new Map<string, (...args: never[]) => void>();
@@ -139,6 +173,10 @@ export class FakeConnection {
   recovered: string | null = null;
   /** The autosave of the desk program, as the backend answers "GetAutosave" (on the PC). */
   autosave: AutosaveOptions = { on: true, seconds: 5 };
+  /** What the desk program does as it starts, as the backend answers "GetStartOptions". */
+  startOptions: StartOptions = { openLastProject: true, afterCrash: 'ask', soundFade: 1 };
+  /** The show that stopped and waits, as the backend answers "GetRecovery": none at first. */
+  recovery: RecoveryView | null = null;
   /** The stage plan, as the backend answers "GetStage": no lights at first. */
   stagePlan: StagePlan = { ...EMPTY_STAGE };
   /** The picture under the plan, as the backend answers "GetStagePicture". */
@@ -223,6 +261,11 @@ export class FakeConnection {
     this.connected.push(callback);
   }
 
+  /** As a reconnect: every callback of whenConnected runs once more (DeskConnection.takeAllAgain). */
+  takeAllAgain(): void {
+    if (this.online()) for (const callback of this.connected) callback();
+  }
+
   on(event: string, handler: (...args: never[]) => void): void {
     this.handlers.set(event, handler);
   }
@@ -259,6 +302,13 @@ export class FakeConnection {
     if (method === 'GetRecovered') return this.recovered;
     if (method === 'Undo' || method === 'Redo') return 'storing memory 4';
     if (method === 'GetAutosave') return this.autosave;
+    if (method === 'GetStartOptions') return this.startOptions;
+    if (method === 'SetStartOptions') return (this.startOptions = args[0] as StartOptions);
+    if (method === 'GetRecovery') return this.recovery;
+    if (method === 'ContinueShow' || method === 'StartClean') {
+      this.recovery = null;
+      return undefined;
+    }
     if (method === 'GetStage') return this.stagePlan;
     if (method === 'SetStage') {
       this.stagePlan = args[0] as StagePlan;
@@ -417,6 +467,8 @@ export const QUESTIONS = [
   'GetRecovered',
   'GetNotes',
   'GetAutosave',
+  'GetStartOptions',
+  'GetRecovery',
   'GetStage',
   'GetStagePicture',
   'GetConsole',
@@ -574,7 +626,11 @@ export async function startDeskPage(firstStart = false): Promise<DeskPage> {
 
   await TestBed.configureTestingModule({
     imports: [App],
-    providers: [provideRouter(routes), { provide: DeskConnection, useValue: connection }],
+    providers: [
+      provideRouter(routes),
+      { provide: DeskConnection, useValue: connection },
+      { provide: ALIVE_FETCH, useValue: connection.network.fetch },
+    ],
   }).compileComponents();
 
   const fixture = TestBed.createComponent(App);

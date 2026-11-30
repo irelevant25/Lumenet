@@ -54,6 +54,14 @@ export class DeskConnection {
     void this.connect();
   }
 
+  /**
+   * Runs every callback of whenConnected once more, as a reconnect does: the page takes the whole desk
+   * anew (after a show that stopped continued, or started clean).
+   */
+  takeAllAgain(): void {
+    if (this.online()) this.announceConnected();
+  }
+
   /** Runs `callback` every time a connection is made: the first time and after every reconnect. */
   whenConnected(callback: () => void): void {
     this.connectedCallbacks.push(callback);

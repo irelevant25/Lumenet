@@ -24,6 +24,10 @@ internal static class TrayProgram
     [STAThread]
     private static int Main(string[] args)
     {
+        // Started as the guard of the Lumenet that runs (DeskGuard): no tray, no page, no desk of its own.
+        if (DmxBox.Server.Guard.DeskGuard.IsGuard(args))
+            return DmxBox.Server.Guard.DeskGuard.Run(args);
+
         // Started by an update: the Lumenet before ends first, and leaves its port, icon and signal.
         SelfReplace.WaitForTheOneBefore(args);
 
@@ -76,6 +80,10 @@ internal static class TrayProgram
 
         string page = PageAddress(desk);
         log.Add(LogLevel.Information, BuiltIn.LogName, $"Lumenet {AppInfo.Version} runs; the page is at {page}");
+
+        // A guard beside it starts Lumenet again after a crash, and after it stopped answering (with the
+        // countdown on the page). Started again, it is started without the update's waiting.
+        DmxBox.Server.Program.StartGuard(desk, [.. args.Where(arg => !arg.StartsWith("--Update:WaitFor=", StringComparison.OrdinalIgnoreCase))], restartsDesk: true);
         self.CleanUp();
 
         using (var tray = new Tray(page, AppInfo.Version, log))

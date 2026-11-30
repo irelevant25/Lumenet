@@ -92,6 +92,11 @@ export class StackSection {
     return this.store.stepNote(place.step) || this.store.stepName(place.step);
   }
 
+  /** A double click on a cue of the wheel: the stack goes straight to it (live at it, while it is off). */
+  protected goTo(place: WheelPlace): void {
+    if (place.step && !place.step.disabled) this.store.goToCue(place.step.id);
+  }
+
   /** What a screen reader says for a place, and the pointer on it; null for one that says nothing. */
   protected placeName(place: WheelPlace): string | null {
     if (!this.seen(place)) return null;

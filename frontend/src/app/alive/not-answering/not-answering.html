@@ -1,0 +1,29 @@
+@if (alive.stuck()) {
+  <div class="stuck" role="alertdialog" aria-labelledby="stuck-title" aria-describedby="stuck-text">
+    <h2 id="stuck-title">The desk program does not respond</h2>
+    <p id="stuck-text">Waiting for it to answer.</p>
+    @if (alive.guard(); as guard) {
+      @switch (guard.state) {
+        @case ('countdown') {
+          <p class="count" role="timer" aria-live="polite">
+            It restarts by itself in <strong>{{ guard.secondsLeft }}</strong> s.
+          </p>
+          <div class="actions">
+            <button lmLamp type="button" tone="system" title="Ten seconds more, every time it is pressed" (click)="keepWaiting()">
+              Keep waiting
+            </button>
+            <button lmLamp type="button" tone="system" [level]="3" (click)="restartNow()">Restart now</button>
+          </div>
+        }
+        @case ('restarting') {
+          <p class="count">It is starting again.</p>
+        }
+        @default {
+          <p class="hint">It restarts by itself if it does not answer soon.</p>
+        }
+      }
+    } @else {
+      <p class="hint">If it does not answer, restart it on the PC it runs on.</p>
+    }
+  </div>
+}

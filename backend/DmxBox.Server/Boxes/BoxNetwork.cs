@@ -97,6 +97,15 @@ internal sealed class BoxNetwork : BackgroundService
     /// </summary>
     public BoxView[] Boxes => _views;
 
+    /// <summary>How long each box that answers has had power: one that restarted since a show was kept went dark (see ShowRecovery).</summary>
+    public TimeSpan[] Uptimes()
+    {
+        lock (_lock)
+        {
+            return [.. _links.Values.Select(running => running.Link.Uptime).OfType<TimeSpan>()];
+        }
+    }
+
     /// <summary>The DMX inputs of the boxes that answer and have one, by their names among the MIDI devices.</summary>
     public string[] InputNames()
     {

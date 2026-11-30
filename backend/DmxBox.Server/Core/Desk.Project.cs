@@ -33,6 +33,7 @@ internal partial class Desk
             ClearConsoleRun();
             PutConsole(ConsolePlan.Empty);
             _notes = "";
+            _cuePlaces.Clear();
             CountLookChange();
             return _projectChanges;
         }
@@ -60,6 +61,7 @@ internal partial class Desk
             Array.Clear(_memoryLevels);
             StopEffects();
             StopSounds();
+            _cuePlaces.Clear();   // the project's own come with it (CuePlaces)
             CountLookChange();
             return _projectChanges;
         }

@@ -118,7 +118,9 @@ internal sealed class NetworkOutputs : IDisposable
         if (!ReferenceEquals(wanted, _applied))
             Apply(wanted);
 
-        if (_links.Count == 0)
+        // Nothing goes out while the desk holds its output (it stopped in a show and waits for the owner):
+        // the nodes keep the look they hold.
+        if (_links.Count == 0 || _desk.OutputHeld)
             return;
 
         // The count first, then the output: a change in between is sent once more than needed,

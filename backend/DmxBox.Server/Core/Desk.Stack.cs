@@ -78,7 +78,7 @@ internal sealed partial class Desk
             lock (_lock)
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
-                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null;
+                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now);
             }
         }
     }
@@ -98,7 +98,7 @@ internal sealed partial class Desk
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();
-            if (_moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects)
+            if (_moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || ComingBack(now))
                 _outputChanges++;
 
             FaderMoved[] moved = [.. _moved];
@@ -203,6 +203,7 @@ internal sealed partial class Desk
             _live = on;
             _learning &= on;
             _outputChanges++;
+            _stackChanges++;
             if (on)
                 GoTo(_stack.First(entry => !entry.Step.Disabled), now, rebuild: true);
         }

@@ -7,6 +7,7 @@ import {
   OutputPlan,
   ProjectList,
   StagePlan,
+  StartOptions,
 } from '../desk-types';
 import type { QlcKindSent } from '../hub-contract';
 import { IDLE } from '../function-mode';
@@ -292,6 +293,45 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     } catch {
       // A desk program from before undo: nothing can be undone.
       this.history.set(NO_HISTORY);
+    }
+  }
+
+  /** Sets what the desk program does as it starts (on the PC only). */
+  setStartOptions(options: StartOptions): void {
+    this.startOptions.set(options);
+    this.connection
+      .invoke('SetStartOptions', options)
+      .then((set) => {
+        if (set) this.startOptions.set(set);
+      })
+      .catch((error: Error) => this.say(error.message));
+  }
+
+  /** The show that stopped continues where it stood. */
+  continueShow(): void {
+    this.connection.invoke('ContinueShow').catch((error: Error) => this.say(error.message));
+  }
+
+  /** The show that stopped does not continue: the desk goes on clean. */
+  startClean(): void {
+    this.connection.invoke('StartClean').catch((error: Error) => this.say(error.message));
+  }
+
+  protected async fetchStartOptions(): Promise<void> {
+    try {
+      this.startOptions.set((await this.connection.invoke('GetStartOptions')) ?? null);
+    } catch {
+      // A desk program from before the start options.
+      this.startOptions.set(null);
+    }
+  }
+
+  protected async fetchRecovery(): Promise<void> {
+    try {
+      this.recovery.set((await this.connection.invoke('GetRecovery')) ?? null);
+    } catch {
+      // A desk program from before the way back into a show.
+      this.recovery.set(null);
     }
   }
 

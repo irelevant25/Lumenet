@@ -15,6 +15,7 @@ desk sends over USB to the DMX512 cable of the lights.
   OSC (QLab, TouchOSC)
 * **Timecode:** cues at times of MIDI timecode or Art-Net timecode
 * **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
+* **After a crash:** starts again by itself, and the show continues where it stood
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
 * **Lights to choose from:** 666 in the Open Fixture Library, 1,781 in the QLC+ library
 
@@ -110,6 +111,8 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
 * **Stage:** a plan of the rig with every light in its live color, a strobe flashing too.
 * **Projects** in files, with notes for the show, undo and redo, an autosave, and backups into a folder that
   Google Drive, OneDrive or Dropbox syncs.
+* **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
+  the stack at its cue, the faders, the effects and the sounds; the lights keep their look meanwhile.
 * **Import and export:** Lumenet's own files: Export puts the project with its sounds, the stage, the settings,
   the shortcuts and the MIDI into one ZIP, and Import takes them back, here or on another device, also from a
   backup or a project file. Import also takes the shows of theatre consoles in USITT ASCII (`.asc`), as ETC Eos,

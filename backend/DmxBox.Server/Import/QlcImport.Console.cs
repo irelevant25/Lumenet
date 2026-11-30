@@ -65,7 +65,17 @@ internal static partial class QlcImport
         private ConsolePlan Console()
         {
             foreach (Panel panel in Panels().Where(panel => panel.Widgets.Count > 0))
+            {
+                // Once the console has all its pages, the rest is only counted.
+                if (_pages.Count == ConsolePlan.MaxPages)
+                {
+                    _pagesBeyond++;
+                    _widgets += panel.Widgets.Count;
+                    continue;
+                }
+
                 Lay(panel);
+            }
 
             return new ConsolePlan([.. _pages]) { Groups = [.. _consoleGroups] };
         }
@@ -169,6 +179,14 @@ internal static partial class QlcImport
                 if (widget.Bound)
                     _bound++;
                 items.Add((widget, group, (int)Math.Floor(x / (double)Square), (int)Math.Floor(y / (double)Square)));
+            }
+
+            // No more than the pages of the console can hold; what is beyond waits for no page.
+            int most = ConsolePlan.MaxPages * ConsolePlan.Columns * ConsolePlan.Rows;
+            if (items.Count > most)
+            {
+                _pagesBeyond++;
+                items.RemoveRange(most, items.Count - most);
             }
 
             items = Squeezed(items);
@@ -437,9 +455,7 @@ internal static partial class QlcImport
         // its chaser as a sequence, from a button.
         private List<ConsoleControl> CueListKeys(QlcWidget widget, string label)
         {
-            bool stack = widget.Function is int chaser && _stackChaser?.Id == chaser
-                && ReferenceEquals(workspace.ConsolePages.SelectMany(Leaves).First(each => each.Kind == "CueList" && each.Function == chaser), widget);
-            if (stack)
+            if (ReferenceEquals(widget, _stackWidget))
             {
                 return
                 [

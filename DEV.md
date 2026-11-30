@@ -677,7 +677,12 @@ state as soon as a box answers.
   where QLC+ 5 uses a third dimension), scaled so that neighbours stand about a square apart; heads it does
   not place go to the nearest free half squares. The console: a panel for the loose widgets, each top frame
   and each page of a frame with pages; 50 pixels a square, runs of empty columns and rows squeezed to one,
-  16 by 10 tiles, and the nearest free place for a widget whose squares are taken.
+  16 by 10 tiles, and the nearest free place for a widget whose squares are taken. A file is untrusted, as any
+  device with the LAN password may send one: at most 16 million characters and elements 256 deep (checked by a
+  reader before the document is built, as .NET goes down an element's text by recursion; the reader takes only
+  the text right in an element), frames 16 deep, 32 pages to a frame, places and sizes up to 100,000 pixels,
+  channels checked without an overflow, no more lights than a plan has, and only the steps, cues, parts and
+  effects that can be kept are worked out, so a hostile file is refused or imported in a moment.
 * **Updates** (`Update/AppUpdate.cs`): `CheckUpdate` asks `api.github.com/repos/<Update:Repository>/releases/latest`
   (User-Agent "Lumenet/<version>" and nothing else; an answer counts for 2 minutes), and `InstallUpdate`
   downloads its `Lumenet.exe`, checks the size and the `sha256:` digest that GitHub gives, and hands it to
@@ -1304,7 +1309,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1057 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
+`dotnet test backend/DmxBox.sln` (1062 tests; on Linux `dotnet test backend/DmxBox.Tests`, with the box simulator
 built by `make -C firmware/sim` and ALSA's library for the sound: Linux's ALSA devices from a pretend
 /proc/asound of a Raspberry Pi 4 with a USB sound card, a tone played through ALSA's file device and silence
 heard from its null device, what the desk plays heard by sound to light, MP3 by NLayer (its format, length and
@@ -1336,8 +1341,9 @@ universes, project files with Export and Import, the examples, the import of sho
 scaled and rows without it, scenes through the patch, chasers by their speed modes, backward and ping-pong,
 sequences whose steps share looks, collections, EFX and RGB matrices as effects, the first cue list as the
 stack, the virtual console in pages with the groups of solo frames, Art-Net and sACN outputs, scenes sharing a
-memory only when the memories run out, QLC 3's levels, files that are no workspace, and a DOCTYPE that reads
-nothing from outside), the links to the
+memory only when the memories run out, QLC 3's levels, files that are no workspace, a DOCTYPE that reads
+nothing from outside, and hostile files: elements and frames nested 200,000 deep, numbers beyond all measure, a
+chaser of 100,000 steps and more lights than a plan has), the links to the
 boxes and their wiring with the blackout button, the hub, LAN with a pretend PC and a pretend phone, the
 crossfades of sequences and the stack, steps of the stack and of sequences that add and releases, at random
 in the order of each round, effects played by sequences, project files of version 8, a level of a memory changed
@@ -1651,8 +1657,11 @@ receivers listen at 5568 and the desk sends from a port of its own.
   lights, 109 memories, 5 effects and 4 pages of console with the colors and labels of its buttons; a workspace
   of 4.12.7 with 216 RGB matrices found 4 of its 7 kinds (the other three are not in the library) and placed
   its 32 lights as its 2D monitor has them, with 17 pages of console; the club's (5.2.2) found 1 of 3 kinds in
-  the library and the other two in the `.qxf` files that come with it, added with Fixture files. Not tried: a
-  show played on real lights after its import.
+  the library and the other two in the `.qxf` files that come with it, added with Fixture files.
+  An automated security review of the commit then found that a crafted file could overflow the stack or make
+  the desk work without end (frames nested deep, a count of pages or a place beyond measure, a count of
+  channels that overflowed a check); the reader and the builder now have limits for all of it, tried with such
+  files (1062 tests). Not tried: a show played on real lights after its import.
 * **Lumenet for Linux and a Raspberry Pi (2026-11-29):** the owner's part 3, at their word: the Linux build and
   its install first (the ready image later), sounds, sound to light and MIDI through ALSA, and the desk on the
   Pi's own screen. The backend's 1036 tests pass on Windows and on Linux (Microsoft's .NET SDK container with gcc

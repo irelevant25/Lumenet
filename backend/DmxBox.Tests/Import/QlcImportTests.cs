@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 
 namespace DmxBox.Tests.Import;
@@ -414,6 +415,96 @@ public class QlcImportTests
             """;
 
         Assert.Throws<DeskException>(() => QlcImport.Read("evil.qxw", text, []));
+    }
+
+    [Theory]
+    [InlineData(200_000, "It has elements in elements more than 256 deep.")]
+    [InlineData(20, "Its virtual console has frames in frames more than 16 deep.")]
+    public void FramesInFramesTooDeepAreRefusedAndDoNotOverflowTheStack(int depth, string message)
+    {
+        // As many frames in frames as an 8 MB file holds would overflow the stack of a reader that recurses,
+        // and so would the text of a name with as many elements in it.
+        var text = new StringBuilder("<Workspace><Engine><Function ID=\"0\" Type=\"Scene\" Name=\"S\"/></Engine><VirtualConsole>");
+        text.Insert(text.Length, "<Frame>", depth).Insert(text.Length, "</Frame>", depth).Append("</VirtualConsole></Workspace>");
+
+        DeskException refused = Assert.Throws<DeskException>(() => QlcImport.Read("deep.qxw", text.ToString(), []));
+
+        Assert.EndsWith(message, refused.Message, StringComparison.Ordinal);
+
+        var name = new StringBuilder("<Workspace><Engine><Fixture><ID>0</ID><Name>");
+        name.Insert(name.Length, "<b>", 200_000).Insert(name.Length, "</b>", 200_000).Append("</Name></Fixture></Engine></Workspace>");
+        Assert.Throws<DeskException>(() => QlcImport.Read("deep.qxw", name.ToString(), []));
+    }
+
+    [Fact]
+    public void NumbersBeyondAllMeasureCostNoTimeAndNoMemory()
+    {
+        const string text = """
+            <Workspace><Engine>
+            <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>1</Mode><ID>0</ID><Name>Huge</Name><Universe>0</Universe><Address>10</Address><Channels>2147483647</Channels></Fixture>
+            <Fixture><Manufacturer>Maker</Manufacturer><Model>Spot</Model><Mode>4 Channel</Mode><ID>1</ID><Name>Wrapped</Name><Universe>0</Universe><Address>2147483000</Address><Channels>4</Channels></Fixture>
+            <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>1</Mode><ID>2</ID><Name>Par</Name><Universe>0</Universe><Address>0</Address><Channels>1</Channels></Fixture>
+            <Function ID="0" Type="Scene" Name="On"><FixtureVal ID="2">0,255</FixtureVal></Function>
+            </Engine><VirtualConsole><Frame>
+             <Frame Caption="Many pages"><WindowState X="2000000000" Y="-2000000000" Width="2147483647" Height="2147483647"/>
+              <Multipage PagesNum="2000000000" CurrentPage="0"/>
+              <Button Caption="On" Page="0"><WindowState X="2147483647" Y="2147483647" Width="2147483647" Height="50"/><Function ID="0"/></Button>
+              <Button Caption="On too" Page="5"><WindowState X="10" Y="10" Width="50" Height="50"/><Function ID="0"/></Button>
+             </Frame>
+            </Frame></VirtualConsole></Workspace>
+            """;
+        var clock = Stopwatch.StartNew();
+
+        ImportedShow show = QlcImport.Read("huge.qxw", text, []);
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Importing took {clock.Elapsed}.");
+        Assert.Equal(["Par"], show.Content.Stage!.Lights.Select(light => light.Name));
+        Assert.Contains("Left out, as Lumenet has universes 1 to 8: 2 fixtures.", show.Report);
+
+        // Pages are counted up to as many as the console can have; a place far beyond is a place at the edge.
+        Assert.Equal(["Many pages p1", "Many pages p6"], show.Content.Console!.Pages.Select(page => page.Name));
+        Assert.All(show.Content.Console.Pages, page => Assert.Equal((1, 1), (page.Controls[0].X, page.Controls[0].Y)));
+    }
+
+    [Fact]
+    public void AChaserOfManyStepsIsWorkedOutOnlyAsFarAsASequenceGoes()
+    {
+        var text = new StringBuilder("""
+            <Workspace><Engine>
+            <Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>1</Mode><ID>0</ID><Name>D</Name><Universe>0</Universe><Address>0</Address><Channels>1</Channels></Fixture>
+            <Function ID="0" Type="Sequence" Name="Long" BoundScene="1"><SpeedModes FadeIn="PerStep" FadeOut="PerStep" Duration="PerStep"/>
+            """);
+        for (int step = 0; step < 100_000; step++)
+            text.Append($"<Step Number=\"{step}\" Hold=\"100\" Values=\"1\">0:0,{step % 250}</Step>");
+        text.Append("</Function></Engine></Workspace>");
+        var clock = Stopwatch.StartNew();
+
+        ImportedShow show = QlcImport.Read("long.qxw", text.ToString(), []);
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"Importing took {clock.Elapsed}.");
+        Assert.Equal(Sequence.MaxSteps, show.Content.Sequences[0]!.Steps.Length);
+        Assert.Contains("Steps beyond the 99 a sequence can have: 99901. They are left out.", show.Report);
+    }
+
+    [Fact]
+    public void ThePlanTakesAsManyLightsAsItCanHave()
+    {
+        // Eight packs of 512 dimmers fill every universe: a ninth one finds no room on the plan.
+        var text = new StringBuilder("<Workspace><Engine>");
+        for (int pack = 0; pack < 9; pack++)
+        {
+            text.Append($"<Fixture><Manufacturer>Generic</Manufacturer><Model>Generic</Model><Mode>512</Mode><ID>{pack}</ID><Name>Pack {pack}</Name>")
+                .Append($"<Universe>{pack % 8}</Universe><Address>0</Address><Channels>512</Channels></Fixture>");
+        }
+
+        text.Append("</Engine></Workspace>");
+        var clock = Stopwatch.StartNew();
+
+        ImportedShow show = QlcImport.Read("full.qxw", text.ToString(), []);
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"Importing took {clock.Elapsed}.");
+        Assert.Equal(StagePlan.MaxLights, show.Content.Stage!.Lights.Length);
+        Assert.Contains("Left out, as a stage has 4096 lights at most: 1 fixture.", show.Report);
     }
 
     // The channels (from 1) and levels of a look that are not 0.

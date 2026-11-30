@@ -94,6 +94,8 @@ internal static partial class QlcImport
         private readonly List<FixtureType> _types = [];
         private readonly List<LightGroup> _groups = [];
         private readonly Dictionary<int, int> _groupOf = [];        // group of QLC+ → group of the plan
+        private Dictionary<(string, string, string), QlcKind>? _kindsByName;
+        private Dictionary<int, QlcFixtureGroup>? _groupsById;
         private string[] _channelNotes = [];
         private int _stageWidth = StagePlan.DefaultWidth;
         private int _stageDepth = StagePlan.DefaultDepth;
@@ -116,6 +118,7 @@ internal static partial class QlcImport
         private int _panels;
         private readonly SortedSet<string> _unknownKinds = new(StringComparer.OrdinalIgnoreCase);
         private int _beyondUniverses;
+        private int _beyondLights;
         private int _beyondTypes;
         private int _beyondGroups;
         private int _lostValues;
@@ -143,8 +146,10 @@ internal static partial class QlcImport
         private int _usbOutputs;
         private int _badOutputs;
         private QlcChaser? _stackChaser;
+        private QlcWidget? _stackWidget;
         private string _stackList = "";
         private int _stackCues;
+        private int _cutCues;
 
         public ImportedShow Build()
         {
@@ -201,7 +206,7 @@ internal static partial class QlcImport
             foreach (QlcFixture fixture in workspace.Fixtures)
             {
                 if (fixture.Universe < 0 || fixture.Universe >= Desk.MaxUniverses || fixture.Address < 0
-                    || fixture.Address + fixture.Channels > Desk.UniverseSize)
+                    || fixture.Address >= Desk.UniverseSize || fixture.Channels > Desk.UniverseSize - fixture.Address)
                 {
                     _beyondUniverses++;
                     continue;
@@ -218,6 +223,14 @@ internal static partial class QlcImport
 
             foreach (QlcFixture fixture in _fixtures.Values)
             {
+                // A plan has as many lights as the channels of the most universes; fixtures beyond are left out.
+                int lights = fixture.IsDimmers ? fixture.Channels : 1;
+                if (_lights.Count + lights > StagePlan.MaxLights)
+                {
+                    _beyondLights++;
+                    continue;
+                }
+
                 if (fixture.IsDimmers)
                 {
                     AddDimmers(fixture);
@@ -252,8 +265,11 @@ internal static partial class QlcImport
         // number of channels (the library's file changed), or one more than the plan can have.
         private FixtureType? TypeOf(QlcFixture fixture)
         {
-            QlcKind? found = kinds.FirstOrDefault(kind => kind?.Type is not null
-                && kind.Manufacturer == fixture.Manufacturer && kind.Model == fixture.Model && kind.Mode == fixture.Mode);
+            _kindsByName ??= kinds
+                .Where(kind => kind?.Type is not null)
+                .GroupBy(kind => (kind.Manufacturer, kind.Model, kind.Mode))
+                .ToDictionary(group => group.Key, group => group.First());
+            _kindsByName.TryGetValue((fixture.Manufacturer, fixture.Model, fixture.Mode), out QlcKind? found);
             if (found is null || (found.Type.Channels?.Length ?? 0) != fixture.Channels)
                 return null;
 
@@ -476,10 +492,11 @@ internal static partial class QlcImport
             // The middle of the free place nearest to a point for a light of this size; the point itself when there is none.
             public (double X, double Y) Nearest((double X, double Y) point, int across, int deep)
             {
+                point = (Math.Clamp(point.X, -StagePlan.SideRoom, width + StagePlan.SideRoom), Math.Clamp(point.Y, -StagePlan.BackRoom, depth + StagePlan.FrontRoom));
                 (int wantX, int wantY) = Cell(point.X - (across / 2.0), point.Y - (deep / 2.0));
                 int columns = _taken.GetLength(0) - (across * 2);
                 int rows = _taken.GetLength(1) - (deep * 2);
-                for (int ring = 0; ring <= Math.Max(columns, rows) + Math.Max(Math.Abs(wantX), Math.Abs(wantY)); ring++)
+                for (int ring = 0; ring <= Math.Max(columns, rows) + ((across + deep) * 2); ring++)
                 {
                     (int X, int Y)? best = null;
                     double nearest = double.MaxValue;
@@ -596,6 +613,13 @@ internal static partial class QlcImport
         // A scene: a memory with its look. A scene with the look of a memory made already shares it.
         private (string, int)? Scene(QlcScene scene)
         {
+            if (!share && _memory == Desk.MemoryCount)
+            {
+                RanOutOfMemories = true;
+                NoRoom(scene);
+                return null;
+            }
+
             byte[] look = LookOf(scene.Values);
             string key = Convert.ToBase64String(look);
             if (share && _memoryOfLook.TryGetValue(key, out int same))
@@ -628,7 +652,9 @@ internal static partial class QlcImport
                 _chasers++;
 
             var steps = new List<Step>();
-            for (int index = 0; index < chaser.Steps.Count; index++)
+            (IEnumerable<int> kept, int cut) = Kept(chaser, Sequence.MaxSteps);
+            _cutSteps += cut;
+            foreach (int index in kept)
             {
                 QlcStep step = chaser.Steps[index];
                 (string Kind, int Number)? target = chaser.IsSequence ? LookMemory(step.Values, chaser.Name, index + 1) : Place(step.Function);
@@ -652,6 +678,17 @@ internal static partial class QlcImport
 
             _sequences[memory - 1] = Ordered(chaser, steps);
             return (Step.Memory, memory);
+        }
+
+        // The steps of a chaser that can be kept, by their index in the file: the first ones, or the last ones
+        // of a chaser that runs backward; and how many are left out.
+        private static (IEnumerable<int> Kept, int Cut) Kept(QlcChaser chaser, int most)
+        {
+            int count = chaser.Steps.Count;
+            if (count <= most)
+                return (Enumerable.Range(0, count), 0);
+
+            return (chaser.Backward ? Enumerable.Range(count - most, most) : Enumerable.Range(0, most), count - most);
         }
 
         // The steps in the chaser's direction and order: backward reversed, ping-pong there and back.
@@ -745,6 +782,11 @@ internal static partial class QlcImport
             List<QlcFunction> parts = [.. collection.Functions.Distinct()
                 .Select(id => workspace.Functions.GetValueOrDefault(id))
                 .OfType<QlcFunction>()];
+            if (parts.Count > Sequence.MaxSteps)
+            {
+                _cutSteps += parts.Count - Sequence.MaxSteps;
+                parts.RemoveRange(Sequence.MaxSteps, parts.Count - Sequence.MaxSteps);
+            }
             if (parts.Count == 0)
                 return null;
 
@@ -799,6 +841,12 @@ internal static partial class QlcImport
         // wave of their intensity or a rainbow.
         private (string, int)? Movement(QlcEfx efx)
         {
+            if (_effect == Effect.MaxEffects)
+            {
+                NoRoom(efx);
+                return null;
+            }
+
             int[] lights = LightsOfFixtures(efx.Fixtures.Select(fixture => fixture.Fixture));
             bool moves = efx.Fixtures.Count == 0 || efx.Fixtures.Any(fixture => fixture.Mode == "Position");
             string kind;
@@ -867,9 +915,16 @@ internal static partial class QlcImport
                 return null;
             }
 
+            if (_effect == Effect.MaxEffects)
+            {
+                NoRoom(matrix);
+                return null;
+            }
+
+            _groupsById ??= workspace.Groups.GroupBy(each => each.Id).ToDictionary(each => each.Key, each => each.First());
             int? group = matrix.Group is int id && _groupOf.TryGetValue(id, out int found) ? found : null;
-            int[] lights = group is null && matrix.Group is int lost
-                ? [.. LightsOfHeads(workspace.Groups.FirstOrDefault(each => each.Id == lost)?.Heads ?? [])]
+            int[] lights = group is null && matrix.Group is int lost && _groupsById.TryGetValue(lost, out QlcFixtureGroup? whole)
+                ? [.. LightsOfHeads(whole.Heads)]
                 : [];
             string[] colors = [.. matrix.Colors.Take(Effect.MaxColors).Select(QlcXml.Hex)];
             Effect? effect = NewEffect(matrix, pattern.Kind, pattern.Shape, plain => plain with
@@ -1004,6 +1059,7 @@ internal static partial class QlcImport
                 if (widget.Kind == "CueList" && widget.Function is int id && workspace.Functions.GetValueOrDefault(id) is QlcChaser chaser)
                 {
                     _stackList = widget.Caption;
+                    _stackWidget = widget;
                     return chaser;
                 }
             }
@@ -1016,7 +1072,9 @@ internal static partial class QlcImport
         private ProjectStep[] Stack(QlcChaser chaser)
         {
             var cues = new List<Step>();
-            for (int index = 0; index < chaser.Steps.Count; index++)
+            (IEnumerable<int> kept, int cut) = Kept(chaser, Desk.MaxStackSteps);
+            _cutCues = cut;
+            foreach (int index in kept)
             {
                 QlcStep step = chaser.Steps[index];
                 (string Kind, int Number)? target = chaser.IsSequence ? LookMemory(step.Values, chaser.Name, index + 1) : Place(step.Function);
@@ -1034,8 +1092,8 @@ internal static partial class QlcImport
             if (chaser.Backward)
                 cues.Reverse();
 
-            _stackCues = Math.Min(cues.Count, Desk.MaxStackSteps);
-            return [.. cues.Take(Desk.MaxStackSteps).Select((cue, index) => new ProjectStep(new CueNumber(index + 1, 0), cue))];
+            _stackCues = cues.Count;
+            return [.. cues.Select((cue, index) => new ProjectStep(new CueNumber(index + 1, 0), cue))];
         }
 
         // ------------------------------------------------------------------ outputs
@@ -1225,6 +1283,8 @@ internal static partial class QlcImport
                 report.Add(string.Create(CultureInfo.InvariantCulture, $"The fixtures are in universes up to {_universes}, so the project has {_universes} universes."));
             if (_beyondUniverses > 0)
                 report.Add($"Left out, as Lumenet has universes 1 to {Desk.MaxUniverses}: {Counted(_beyondUniverses, "fixture")}.");
+            if (_beyondLights > 0)
+                report.Add($"Left out, as a stage has {StagePlan.MaxLights} lights at most: {Counted(_beyondLights, "fixture")}.");
             if (_beyondTypes > 0)
                 report.Add($"Fixtures beyond the {StagePlan.MaxTypes} kinds a stage can have: {_beyondTypes}. They have channels without a kind.");
             if (_beyondGroups > 0)
@@ -1304,6 +1364,8 @@ internal static partial class QlcImport
                 string list = _stackList.Length > 0 ? $"\"{_stackList}\"" : "of the virtual console";
                 report.Add($"The stack has {Counted(_stackCues, "cue")}, the steps of the chaser \"{_stackChaser.Name}\" of the cue list {list}. " +
                            "A step that waits for a press waits for GO.");
+                if (_cutCues > 0)
+                    report.Add($"Steps beyond the {Desk.MaxStackSteps} cues the stack can have: {_cutCues}. They are left out.");
             }
 
             TellConsole(report);

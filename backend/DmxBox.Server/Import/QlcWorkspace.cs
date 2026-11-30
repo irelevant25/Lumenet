@@ -35,6 +35,12 @@ internal sealed class QlcWorkspace
     /// <summary>A time that is that of the function the step plays.</summary>
     public const uint Default = 4294967295;
 
+    /// <summary>The most characters a file may have: more than the desk program takes in one message.</summary>
+    public const long MaxCharacters = 16_000_000;
+
+    /// <summary>The deepest elements may lie in elements: a workspace of QLC+ goes about 20 deep.</summary>
+    public const int MaxXmlDepth = 256;
+
     /// <summary>What wrote the file, like "Q Light Controller Plus 4.12.7"; empty if it does not say.</summary>
     public string Creator { get; private init; } = "";
 
@@ -72,7 +78,19 @@ internal sealed class QlcWorkspace
             XmlResolver = null,
             IgnoreComments = true,
             IgnoreProcessingInstructions = true,
+            MaxCharactersInDocument = MaxCharacters,
         };
+        // Elements in elements deeper than any workspace has are refused before the document is built: some
+        // of what .NET does with a document (the text of an element with all in it) goes down it by recursion.
+        using (var probe = XmlReader.Create(new StringReader(text), settings))
+        {
+            while (probe.Read())
+            {
+                if (probe.Depth > MaxXmlDepth)
+                    throw new InvalidDataException($"It has elements in elements more than {MaxXmlDepth} deep.");
+            }
+        }
+
         using var reader = XmlReader.Create(new StringReader(text), settings);
         XElement root = XDocument.Load(reader).Root ?? throw new InvalidDataException("The file is empty.");
         if (root.Name.LocalName != "Workspace")
@@ -87,7 +105,7 @@ internal sealed class QlcWorkspace
         if (root.One("Engine") is { } engine)
             workspace.ReadEngine(engine);
         if (root.One("VirtualConsole") is { } console)
-            workspace.ConsolePages.AddRange(console.All("Frame").Select(frame => QlcWidget.Read(frame, insideSolo: false)));
+            workspace.ConsolePages.AddRange(console.All("Frame").Select(frame => QlcWidget.Read(frame, insideSolo: false, depth: 0)));
 
         // QLC+ 4 keeps the monitor in the engine; anywhere else is taken too.
         if (workspace.Monitor is null && root.Descendants().FirstOrDefault(element => element.Name.LocalName == "Monitor") is { } monitor)
@@ -156,7 +174,7 @@ internal sealed record QlcFixture(int Id, string Name, string Manufacturer, stri
             element.One("Mode").Text(),
             QlcXml.Int(element.One("Universe").Text(), 0),
             QlcXml.Int(element.One("Address").Text(), 0),
-            Math.Max(QlcXml.Int(element.One("Channels").Text(), 1), 1));
+            Math.Clamp(QlcXml.Int(element.One("Channels").Text(), 1), 1, Desk.MaxChannels));
     }
 }
 
@@ -557,7 +575,13 @@ internal sealed class QlcWidget
     /// <summary>A frame: the widgets in it.</summary>
     public List<QlcWidget> Children { get; } = [];
 
-    /// <summary>A frame: how many pages it has (1 for one that is no frame of pages), and their names; empty where it has none.</summary>
+    /// <summary>How deep frames may lie in frames: QLC+'s own files go three or four deep; a file that goes deeper is refused.</summary>
+    public const int MaxDepth = 16;
+
+    /// <summary>The farthest a widget's place and size count, in pixels: far more than a screen.</summary>
+    public const int MaxPixels = 100_000;
+
+    /// <summary>A frame: how many pages it has (1 for one that is no frame of pages, at most as many as the console can have), and their names; empty where it has none.</summary>
     public int Pages { get; private init; } = 1;
 
     public Dictionary<int, string> PageNames { get; } = [];
@@ -591,9 +615,17 @@ internal sealed class QlcWidget
     private static readonly HashSet<string> Known =
         ["Frame", "SoloFrame", "Button", "Slider", "Knob", "XYPad", "CueList", "SpeedDial", "Label", "Clock", "AudioTriggers", "Matrix", "Animation"];
 
-    public static QlcWidget Read(XElement element, bool insideSolo)
+    /// <param name="element">The widget's element.</param>
+    /// <param name="insideSolo">True for a widget in a solo frame, or in a frame inside one.</param>
+    /// <param name="depth">How many frames it is in.</param>
+    /// <exception cref="InvalidDataException">Frames lie in frames deeper than <see cref="MaxDepth"/>.</exception>
+    public static QlcWidget Read(XElement element, bool insideSolo, int depth)
     {
+        if (depth > MaxDepth)
+            throw new InvalidDataException($"Its virtual console has frames in frames more than {MaxDepth} deep.");
+
         string kind = element.Name.LocalName;
+        bool frame = kind is "Frame" or "SoloFrame";
         XElement? state = element.One("WindowState");
         XElement? multipage = element.One("Multipage");
         int? function = kind switch
@@ -609,15 +641,15 @@ internal sealed class QlcWidget
         {
             Kind = Known.Contains(kind) ? kind : "Unknown",
             Caption = element.Attr("Caption"),
-            X = QlcXml.Int(state?.Attr("X"), 0),
-            Y = QlcXml.Int(state?.Attr("Y"), 0),
-            Width = QlcXml.Int(state?.Attr("Width"), 0),
-            Height = QlcXml.Int(state?.Attr("Height"), 0),
+            X = Math.Clamp(QlcXml.Int(state?.Attr("X"), 0), 0, MaxPixels),
+            Y = Math.Clamp(QlcXml.Int(state?.Attr("Y"), 0), 0, MaxPixels),
+            Width = Math.Clamp(QlcXml.Int(state?.Attr("Width"), 0), 0, MaxPixels),
+            Height = Math.Clamp(QlcXml.Int(state?.Attr("Height"), 0), 0, MaxPixels),
             Page = QlcXml.Int(element.Attr("Page"), 0),
             Background = QlcXml.Color(background) is { } argb ? QlcXml.Hex(argb) : null,
-            Bound = element.Descendants().Any(part => part.Name.LocalName is "Input" or "Key"),
+            Bound = !frame && element.Descendants().Any(part => part.Name.LocalName is "Input" or "Key"),
             InSolo = insideSolo,
-            Pages = multipage is null ? 1 : Math.Max(QlcXml.Int(multipage.Attr("PagesNum"), 1), 1),
+            Pages = multipage is null ? 1 : Math.Clamp(QlcXml.Int(multipage.Attr("PagesNum"), 1), 1, ConsolePlan.MaxPages),
             Function = function,
             Mode = kind == "Slider" ? element.One("SliderMode").Text() : element.One("Action").Text(),
             Style = element.Attr("WidgetStyle"),
@@ -651,7 +683,7 @@ internal sealed class QlcWidget
         {
             bool solo = insideSolo || kind == "SoloFrame";
             foreach (XElement child in element.Elements().Where(child => !Parts.Contains(child.Name.LocalName)))
-                widget.Children.Add(Read(child, solo));
+                widget.Children.Add(Read(child, solo, depth + 1));
         }
 
         return widget;
@@ -676,7 +708,8 @@ internal static class QlcXml
     /// <summary>The text of an element, without the spaces at its ends; empty for none.</summary>
     public static string Text(this XElement? element)
     {
-        return element?.Value.Trim() ?? "";
+        // The text right in it: the values of QLC+ have no elements inside, and this goes down nothing.
+        return element is null ? "" : string.Concat(element.Nodes().OfType<XText>().Select(text => text.Value)).Trim();
     }
 
     /// <summary>The value of an attribute, without the spaces at its ends; empty for none.</summary>

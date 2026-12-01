@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumenet and Its Rivals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+  /* One column of text set into the dark gray of the Lumenet desk (light mode: its daylight twin);
+     the lamps of its keys mark sizes and states; the order of work is drawn as the desk's stack. */
+  :root {
+    --bg: #eef0f3;
+    --panel: #ffffff;
+    --well: #e2e5ea;
+    --edge: #cbd0d8;
+    --fg: #1c1f24;
+    --muted: #556070;
+    --accent: #8a5800;
+    --go: #17784a;
+    --lamp-large: #b83228;
+    --lamp-medium: #876600;
+    --lamp-small: #17784a;
+    --font-text: 'Barlow', 'Bahnschrift', 'Segoe UI', system-ui, sans-serif;
+    --font-head: 'Barlow Condensed', 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1f24;
+      --panel: #23272e;
+      --well: #0e1013;
+      --edge: #363c46;
+      --fg: #d3d8df;
+      --muted: #8f97a5;
+      --accent: #f2b53c;
+      --go: #3ddc84;
+      --lamp-large: #ff6b61;
+      --lamp-medium: #ffd426;
+      --lamp-small: #3ddc84;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #1c1f24;
+    --panel: #23272e;
+    --well: #0e1013;
+    --edge: #363c46;
+    --fg: #d3d8df;
+    --muted: #8f97a5;
+    --accent: #f2b53c;
+    --go: #3ddc84;
+    --lamp-large: #ff6b61;
+    --lamp-medium: #ffd426;
+    --lamp-small: #3ddc84;
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 400 17px/1.55 var(--font-text);
+  }
+
+  .page {
+    display: grid;
+    gap: 60px;
+    max-width: 940px;
+    margin: 0 auto;
+    padding-block: 48px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font: 600 clamp(2.3rem, 6vw, 3.3rem) / 1.04 var(--font-head);
+    letter-spacing: 0.005em;
+  }
+
+  /* section titles as the desk writes them over its sections: CHANNELS, MEMORIES */
+  h2 {
+    color: var(--accent);
+    font: 600 1.15rem/1.2 var(--font-head);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  h3 {
+    font: 600 1.35rem/1.2 var(--font-head);
+    letter-spacing: 0.01em;
+  }
+
+  h4 {
+    font: 600 1.02rem/1.3 var(--font-text);
+  }
+
+  p {
+    max-width: 68ch;
+    margin: 0;
+  }
+
+  section {
+    display: grid;
+    gap: 22px;
+  }
+
+  .intro {
+    display: grid;
+    gap: 14px;
+  }
+
+  .lede {
+    font-size: 1.2rem;
+    line-height: 1.45;
+  }
+
+  .when {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* ---- where it stands: what Lumenet has beside the field */
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 36px;
+  }
+
+  .two > div {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .has {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .has li {
+    position: relative;
+    padding-left: 24px;
+  }
+
+  /* a lit key's lamp */
+  .has li::before {
+    position: absolute;
+    top: 0.5em;
+    left: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--go);
+    content: '';
+  }
+
+  .rivals {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .rivals div {
+    display: grid;
+    gap: 1px;
+  }
+
+  .rivals dt {
+    font-weight: 600;
+  }
+
+  .rivals dd {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  /* ---- what stops a sale */
+  .blockers {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .blocker {
+    display: grid;
+    gap: 10px;
+    padding: 20px 22px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+
+  .blocker h3 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .blocker h3::before {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--lamp-large);
+    content: '';
+  }
+
+  .fix strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---- the features of the rivals, by who needs them */
+  .legend {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    gap: 36px 44px;
+  }
+
+  .group {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .group h3 {
+    margin-bottom: 6px;
+  }
+
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--edge);
+  }
+
+  .feature p {
+    grid-column: 1;
+    color: var(--muted);
+  }
+
+  .size {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: start;
+    padding: 5px 8px 4px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font: 600 0.8rem/1 var(--font-head);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .size.small {
+    color: var(--lamp-small);
+  }
+
+  .size.medium {
+    color: var(--lamp-medium);
+  }
+
+  .size.large {
+    color: var(--lamp-large);
+  }
+
+  /* ---- what to change */
+  .changes {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .changes li {
+    display: grid;
+    gap: 4px;
+  }
+
+  /* ---- the order of work, as the desk's stack of cues */
+  .stack {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: var(--well);
+    list-style: none;
+  }
+
+  .cue {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    gap: 2px 14px;
+    align-items: baseline;
+    padding: 13px 14px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+  }
+
+  .cue .no {
+    grid-row: 1 / span 2;
+    color: var(--muted);
+    font: 600 1.2rem/1.2 var(--font-head);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cue .what {
+    font-weight: 600;
+  }
+
+  .cue .why {
+    grid-column: 2;
+    color: var(--muted);
+  }
+
+  .cue.at-go {
+    border-color: var(--go);
+    background: var(--panel);
+  }
+
+  .cue.at-go .no {
+    color: var(--go);
+  }
+
+  .cue.later .what {
+    color: var(--muted);
+  }
+
+  footer {
+    display: grid;
+    gap: 8px;
+    padding-top: 22px;
+    border-top: 1px solid var(--edge);
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="intro">
+    <h1>Lumenet and its rivals</h1>
+    <p class="lede">
+      What the desk program and the dmxbox still lack next to the products they compete with, and the
+      order in which to close the gaps.
+    </p>
+    <p class="when">Written on 1 December 2026.</p>
+  </header>
+
+  <section aria-labelledby="stands">
+    <h2 id="stands">Where it stands</h2>
+    <p>
+      Feature for feature, the desk already matches the free programs and beats them in places. The bigger
+      gaps are about trust: a finished box, a program that Windows does not warn about, and phones that are
+      known to work.
+    </p>
+    <div class="two">
+      <div>
+        <h3>Lumenet already has</h3>
+        <ul class="has">
+          <li>Light and sound cues in one stack, with cues at moments of the music and the tracks of a Soundcraft Ui mixer.</li>
+          <li>Phones and tablets as remotes on the venue's network, behind a password.</li>
+          <li>A show that survives a crash: the program starts again by itself and continues where it stood, while the lights keep their look.</li>
+          <li>Shows opened from ETC, Strand and AVAB consoles (USITT ASCII) and from QLC+.</li>
+          <li>666 lights in the Open Fixture Library and 1,781 in the QLC+ library.</li>
+          <li>MIDI controllers with ready presets, OSC, MIDI and Art-Net timecode, up to 16 universes, Linux and the Raspberry Pi.</li>
+          <li>A box with an isolated output and RDM. Box 4 adds DMX IN and MIDI, boxes chain over USB, and boxes 2 to 4 survive 48 V phantom power put on the DMX line by mistake.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>The programs it meets</h3>
+        <dl class="rivals">
+          <div><dt>QLC+</dt><dd>Free and open source, on Windows, macOS and Linux. The usual first choice of small venues.</dd></div>
+          <div><dt>ChamSys MagicQ PC</dt><dd>Free professional console software, with a 3D view of the rig built in.</dd></div>
+          <div><dt>grandMA3 onPC</dt><dd>The standard of big shows, free to learn on.</dd></div>
+          <div><dt>Obsidian Onyx</dt><dd>Free professional software for Windows.</dd></div>
+          <div><dt>Lightkey</dt><dd>Paid, for the Mac only, known for being easy to learn.</dd></div>
+          <div><dt>DMXControl 3</dt><dd>Free, for Windows, from a German non-profit that also sells the Nodle box.</dd></div>
+          <div><dt>SoundSwitch</dt><dd>Lights for DJs: it builds a show from the DJ's tracks by itself.</dd></div>
+        </dl>
+        <h3>The boxes it meets</h3>
+        <dl class="rivals">
+          <div><dt>Enttec DMX USB Pro</dt><dd>About €170 with VAT.</dd></div>
+          <div><dt>Nodle R4S</dt><dd>€175 before tax. One universe, DMX out and in, isolated.</dd></div>
+          <div><dt>SoundSwitch Micro</dt><dd>About €47.</dd></div>
+          <div><dt>DMXking and the cheap dongles</dt><dd>DMXking's ultraDMX boxes, and Open DMX dongles from a few tens of euros, mostly not isolated.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="stops">
+    <h2 id="stops">What stops a sale</h2>
+    <p>These matter more than any feature on this page. Each one is a reason for a buyer to pick something else.</p>
+    <ul class="blockers">
+      <li class="blocker">
+        <h3>No box to sell yet</h3>
+        <p>Only box 0 is built, on a perfboard. Boxes 1 to 4 are designed, and none is made yet. Every rival sells a finished box with a CE mark.</p>
+        <p class="fix"><strong>Fix:</strong> build box 4 and the simpler boxes, pass the EMC and RoHS tests for CE, register for electrical waste (WEEE), and run one real show with a box.</p>
+      </li>
+      <li class="blocker">
+        <h3>Windows warns about the program</h3>
+        <p>Lumenet.exe is not signed, so Windows says it does not know the publisher. A volunteer who is told "More info, then Run anyway" reads it as a virus warning.</p>
+        <p class="fix"><strong>Fix:</strong> sign every release in the release workflow, with Microsoft's Trusted Signing (about $10 a month, for companies that qualify) or a code-signing certificate.</p>
+      </li>
+      <li class="blocker">
+        <h3>iPhones and iPads are untested</h3>
+        <p>So far the pages were tried in Chrome and Edge only. Every browser on an iPhone or iPad runs on Safari's engine, so whether the remote works on half the phones is unknown.</p>
+        <p class="fix"><strong>Fix:</strong> test the pages in Safari on an iPhone and an iPad, and fix what breaks.</p>
+      </li>
+      <li class="blocker">
+        <h3>No Mac version</h3>
+        <p>The box works with a Mac, but the desk program does not run on one. Theatres often play their sound from QLab on a Mac, and those users go to Lightkey or QLC+.</p>
+        <p class="fix"><strong>Fix:</strong> a macOS build. .NET and the pages already run there; the sound output needs a Mac backend, and an Apple developer account ($99 a year) signs the program.</p>
+      </li>
+      <li class="blocker">
+        <h3>English only</h3>
+        <p>The desk and its manual speak English. A volunteer in Slovakia or Czechia learns faster in their own language, and few rivals offer it.</p>
+        <p class="fix"><strong>Fix:</strong> Slovak and Czech for the pages and the manual.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="features">
+    <h2 id="features">Features the rivals have</h2>
+    <p class="legend">Grouped by who needs them. The size is a rough guess of the work, from small to large.</p>
+    <div class="groups">
+      <div class="group">
+        <h3>Theatres with moving heads</h3>
+        <div class="feature">
+          <h4>Palettes</h4>
+          <span class="size large">Large</span>
+          <p>Positions, colors and beams stored once and used by name in cues. Change one and every cue that uses it follows. Every professional console has them.</p>
+        </div>
+        <div class="feature">
+          <h4>Move in black</h4>
+          <span class="size medium">Medium</span>
+          <p>A moving head goes to its next position while it is dark, so it never swings in view. ETC calls it Mark.</p>
+        </div>
+        <div class="feature">
+          <h4>Times within a cue</h4>
+          <span class="size medium">Medium</span>
+          <p>Different fade or delay times for some channels of the same cue, known as part cues.</p>
+        </div>
+        <div class="feature">
+          <h4>Tracking</h4>
+          <span class="size large">Large</span>
+          <p>A cue stores only what changes, and the change runs on through the cues after it, as on ETC's Eos. Worth it only to win over ETC users; SmartFade users work in looks, as Lumenet does.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Concerts and DJs</h3>
+        <div class="feature">
+          <h4>Tempo from the DJ's gear</h4>
+          <span class="size small">Small</span>
+          <p>Ableton Link, and Pioneer's Pro DJ Link for a larger step. SoundSwitch is built on following the DJ.</p>
+        </div>
+        <div class="feature">
+          <h4>Pixel mapping</h4>
+          <span class="size large">Large</span>
+          <p>Pictures and video played onto LED bars and walls. MagicQ and QLC+ have it.</p>
+        </div>
+        <div class="feature">
+          <h4>Stream Deck</h4>
+          <span class="size small">Small</span>
+          <p>Elgato's key panels, through the free Bitfocus Companion. Lumenet already answers OSC, so a ready-made Companion setup does most of it.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Planning a show</h3>
+        <div class="feature">
+          <h4>A 3D view of the rig</h4>
+          <span class="size large">Large</span>
+          <p>Program a show before the rig hangs. MagicQ and grandMA3 onPC have one built in.</p>
+        </div>
+        <div class="feature">
+          <h4>GDTF and MVR</h4>
+          <span class="size medium">Medium</span>
+          <p>The open formats for fixture data and whole rigs, used by Vectorworks and the big consoles.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>The box</h3>
+        <div class="feature">
+          <h4>Playback without a PC</h4>
+          <span class="size medium">Medium</span>
+          <p>The box plays stored looks and chases by itself, started by its own keys, DMX IN or a clock. Sunlite and Daslight sell this to bars, shops and churches. The firmware already keeps presets in its flash.</p>
+        </div>
+        <div class="feature">
+          <h4>5-pin XLR</h4>
+          <span class="size small">Small</span>
+          <p>The connector the DMX standard names. Many theatres are wired with it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="change">
+    <h2 id="change">What to change in approach</h2>
+    <ul class="changes">
+      <li>
+        <h3>Don't compete on feature count</h3>
+        <p>QLC+ and MagicQ are free and far bigger. Win on a volunteer running tonight's show without help: good defaults, the first-run setups, short videos, help in Slovak, local support, and a box that just works.</p>
+      </li>
+      <li>
+        <h3>Sell a system</h3>
+        <p>The box, a recommended MIDI controller with its preset ready, and the desk, as one package with one place to ask.</p>
+      </li>
+      <li>
+        <h3>Prove it in the field</h3>
+        <p>A few real venues that use it, shown on the website, count for more than any feature.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="order">
+    <h2 id="order">Order of work</h2>
+    <p>Set out as the desk's stack would play it: cue 1.0 stands at GO.</p>
+    <ol class="stack">
+      <li class="cue at-go">
+        <span class="no" aria-label="Cue 1.0, at GO">1.0</span>
+        <span class="what">Build and certify the box</span>
+        <span class="why">EMC and RoHS for CE, WEEE, and one real show.</span>
+      </li>
+      <li class="cue">
+        <span class="no">2.0</span>
+        <span class="what">Sign the program, and test iPhones and iPads</span>
+        <span class="why">Both are cheap, and both remove a reason not to trust it.</span>
+      </li>
+      <li class="cue">
+        <span class="no">3.0</span>
+        <span class="what">Slovak and Czech</span>
+        <span class="why">For the pages and the manual.</span>
+      </li>
+      <li class="cue">
+        <span class="no">4.0</span>
+        <span class="what">Palettes and move in black</span>
+        <span class="why">If the venues have moving heads.</span>
+      </li>
+      <li class="cue later">
+        <span class="no">5.0</span>
+        <span class="what">Later</span>
+        <span class="why">The Mac version, Stream Deck, tempo from DJ gear, playback without a PC, 5-pin XLR.</span>
+      </li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Sources: the Lumenet repository (README, manual and developer notes) on 1 December 2026, and prices of the rival boxes as checked in November 2026.</p>
+    <p>Other products change often. Check a rival's details before quoting them.</p>
+  </footer>
+</main>
+</body>
+</html>

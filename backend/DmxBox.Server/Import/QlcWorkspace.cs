@@ -373,10 +373,17 @@ internal sealed class QlcEfx : QlcFunction
         foreach (XElement axis in element.All("Axis"))
         {
             int offset = QlcXml.Int(axis.One("Offset").Text(), 127);
+            int frequency = QlcXml.Int(axis.One("Frequency").Text(), 0);
             if (axis.Attr("Name") == "X")
+            {
                 XOffset = offset;
+                XFrequency = frequency > 0 ? frequency : XFrequency;
+            }
             else if (axis.Attr("Name") == "Y")
+            {
                 YOffset = offset;
+                YFrequency = frequency > 0 ? frequency : YFrequency;
+            }
         }
 
         foreach (XElement fixture in element.All("Fixture"))
@@ -401,6 +408,12 @@ internal sealed class QlcEfx : QlcFunction
     public int XOffset { get; } = 127;
 
     public int YOffset { get; } = 127;
+
+    /// <summary>A Lissajous figure: how often the X axis (the pan) swings in a cycle; QLC+ starts at 2.</summary>
+    public int XFrequency { get; } = 2;
+
+    /// <summary>A Lissajous figure: how often the Y axis (the tilt) swings in a cycle; QLC+ starts at 3.</summary>
+    public int YFrequency { get; } = 3;
 
     /// <summary>"Parallel" (all heads together), "Serial" or "Asymmetric" (one after the other).</summary>
     public string Propagation { get; }

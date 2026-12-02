@@ -42,14 +42,18 @@ public sealed record EffectPlayback(int Number, bool Running, int Level, double 
 public sealed record EffectLevels(int[] Channels, int[] Levels);
 
 /// <summary>
-/// One cycle of an effect, sampled for the preview of the Effects view: what it gives each of its
-/// lights (or each pixel) at <see cref="Frames"/> moments of the cycle, at its full level.
+/// One round of an effect, sampled for the preview of the Effects view: what it gives each of its
+/// lights (or each pixel) at <see cref="Frames"/> moments of the round, at its full level.
 /// </summary>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 /// <param name="Kind">The kind of the effect.</param>
-/// <param name="Frames">How many moments of the cycle each list has.</param>
+/// <param name="Frames">How many moments of the round each list has.</param>
 /// <param name="Items">The lights, or the pixels of a pixel effect, in the effect's order.</param>
-public sealed record EffectPreview(string Kind, int Frames, EffectPreviewItem[] Items);
+public sealed record EffectPreview(string Kind, int Frames, EffectPreviewItem[] Items)
+{
+    /// <summary>How many cycles the round takes: 1, or 2 for an effect that runs there and back.</summary>
+    public int Cycles { get; init; } = 1;
+}
 
 /// <summary>A light or a pixel of an effect's preview.</summary>
 /// <param name="Light">The light of the plan.</param>

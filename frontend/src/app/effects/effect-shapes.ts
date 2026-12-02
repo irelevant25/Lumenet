@@ -1,5 +1,16 @@
 import type { StageLight, StagePlan } from '../desk/desk-types';
-import { Effect, EffectKind, EffectOrder, MAX_EFFECT_SPEED, MIN_EFFECT_SPEED } from './effects';
+import {
+  Effect,
+  EffectAttribute,
+  EffectBlend,
+  EffectChanges,
+  EffectFollows,
+  EffectKind,
+  EffectOrder,
+  EffectRun,
+  MAX_EFFECT_SPEED,
+  MIN_EFFECT_SPEED,
+} from './effects';
 
 /**
  * The shapes of the effects and what the editor and the views say about them: the kinds and shapes
@@ -26,6 +37,10 @@ export const EFFECT_SHAPES: Readonly<
     { shape: 'tilt', label: 'Tilt swing' },
     { shape: 'line', label: 'Line' },
     { shape: 'random', label: 'Random' },
+    { shape: 'square', label: 'Square' },
+    { shape: 'triangle', label: 'Triangle' },
+    { shape: 'lissajous', label: 'Lissajous' },
+    { shape: 'drawn', label: 'Drawn' },
   ],
   intensity: [
     { shape: 'sine', label: 'Sine' },
@@ -33,6 +48,9 @@ export const EFFECT_SHAPES: Readonly<
     { shape: 'rampdown', label: 'Ramp down' },
     { shape: 'pulse', label: 'Pulse' },
     { shape: 'random', label: 'Flicker' },
+    { shape: 'triangle', label: 'Triangle' },
+    { shape: 'steps', label: 'Steps' },
+    { shape: 'smooth', label: 'Smooth random' },
   ],
   color: [
     { shape: 'rainbow', label: 'Rainbow' },
@@ -46,8 +64,177 @@ export const EFFECT_SHAPES: Readonly<
     { shape: 'rainbow', label: 'Rainbow' },
     { shape: 'bars', label: 'Bars' },
     { shape: 'sparkle', label: 'Sparkle' },
+    { shape: 'wipe', label: 'Wipe' },
+    { shape: 'checker', label: 'Checker' },
+    { shape: 'spiral', label: 'Spiral' },
+    { shape: 'fire', label: 'Fire' },
+    { shape: 'rain', label: 'Rain' },
   ],
 };
+
+/**
+ * The ways an effect can mix, as the editor offers them for its kind: as usual first. A movement,
+ * and an intensity on an attribute, take over or add.
+ */
+export function effectBlends(
+  kind: EffectKind,
+  attribute: EffectAttribute = '',
+): readonly { readonly blend: EffectBlend; readonly label: string }[] {
+  const usual: Record<EffectKind, string> = {
+    movement: 'As usual: takes over',
+    intensity: 'As usual: the higher wins',
+    color: 'As usual: takes over',
+    pixel: 'As usual: paints over',
+  };
+  const add = { blend: 'add' as const, label: 'Adds' };
+  return kind === 'movement' || (kind === 'intensity' && attribute !== '')
+    ? [{ blend: '', label: usual.movement }, add]
+    : [
+        { blend: '', label: usual[kind] },
+        add,
+        { blend: 'mask', label: 'Masks' },
+        { blend: 'subtract', label: 'Subtracts' },
+      ];
+}
+
+/**
+ * The angle a pattern gets when it is chosen while its angle is still 0: rain falls to the front
+ * of the stage, fire rises to its back (a wall of lights drawn on the plan as seen from the hall).
+ */
+export const SHAPE_ANGLES: Readonly<Record<string, number>> = { rain: 90, fire: 270 };
+
+/** The ways an effect runs, as the editor offers them. */
+export const EFFECT_RUNS: readonly { readonly run: EffectRun; readonly label: string }[] = [
+  { run: 'loop', label: 'In a loop' },
+  { run: 'bounce', label: 'There and back' },
+];
+
+/** The points a drawn movement starts with: a diamond, pan and tilt in turn, in per cent. */
+export const FIRST_POINTS: readonly number[] = [0, -50, 50, 0, 0, 50, -50, 0];
+
+/** What an intensity can move, as the editor offers it: the brightness first. */
+export const EFFECT_ATTRIBUTES: readonly {
+  readonly attribute: EffectAttribute;
+  readonly label: string;
+}[] = [
+  { attribute: '', label: 'The brightness' },
+  { attribute: 'zoom', label: 'Zoom' },
+  { attribute: 'focus', label: 'Focus' },
+  { attribute: 'iris', label: 'Iris' },
+  { attribute: 'gobo', label: 'Gobo wheel' },
+  { attribute: 'goborotation', label: 'Gobo rotation' },
+  { attribute: 'prism', label: 'Prism' },
+  { attribute: 'strobe', label: 'Strobe' },
+  { attribute: 'temperature', label: 'Color temperature' },
+  { attribute: 'frost', label: 'Frost' },
+];
+
+/** What of the sound an effect can follow, as the editor offers it: nothing first. */
+export const EFFECT_FOLLOWS: readonly {
+  readonly follows: EffectFollows;
+  readonly label: string;
+}[] = [
+  { follows: '', label: 'Nothing' },
+  { follows: 'level', label: 'The loudness' },
+  { follows: 'bass', label: 'The bass' },
+  { follows: 'mid', label: 'The middles' },
+  { follows: 'treble', label: 'The highs' },
+  { follows: 'beat', label: 'The beat' },
+];
+
+/** What the sound an effect follows can change. */
+export const EFFECT_CHANGES: readonly {
+  readonly changes: EffectChanges;
+  readonly label: string;
+}[] = [
+  { changes: 'level', label: 'Its level' },
+  { changes: 'size', label: 'Its size' },
+  { changes: 'spread', label: 'Its spread' },
+];
+
+/** How fast a layer can run, as a share of its effect's speed. */
+export const SPEED_FACTORS: readonly { readonly factor: number; readonly label: string }[] = [
+  { factor: 0.25, label: 'A quarter of the effect' },
+  { factor: 0.5, label: 'Half the effect' },
+  { factor: 1, label: 'The effect' },
+  { factor: 2, label: 'Twice the effect' },
+  { factor: 3, label: '3 times the effect' },
+  { factor: 4, label: '4 times the effect' },
+];
+
+/**
+ * A layer of an effect as an effect of its own, for its preview: at its share of the effect's speed
+ * (600 BPM at most), as the effect runs. Layer 0 is the effect itself.
+ */
+export function layerAsEffect(effect: Effect, layer: number): Effect {
+  const own = effect.layers?.[layer - 1];
+  if (layer === 0 || !own) return effect;
+  const factor = own.speedFactor ?? 1;
+  return {
+    ...own,
+    number: effect.number,
+    name: effect.name,
+    speed: Math.min(MAX_EFFECT_SPEED, Math.round(effect.speed * factor * 10) / 10),
+    fadeIn: 0,
+    fadeOut: 0,
+    run: effect.run ?? 'loop',
+    times: 0,
+    layers: [],
+    speedFactor: 1,
+  };
+}
+
+/** What the editor calls an attribute: "Gobo rotation". */
+export function attributeLabel(attribute: EffectAttribute): string {
+  return EFFECT_ATTRIBUTES.find((item) => item.attribute === attribute)?.label ?? attribute;
+}
+
+/**
+ * The channel of a kind of light that does an attribute, its place among the kind's channels; -1
+ * for none. As the desk program finds it (EffectAttributes.cs): by the channel's name, the better
+ * one where two fit (a prism's rotation before the prism).
+ */
+export function attributeChannel(
+  channels: readonly { readonly name: string; readonly code: string }[],
+  attribute: EffectAttribute,
+): number {
+  let found = -1;
+  let best = 0;
+  channels.forEach((channel, index) => {
+    const fit = attributeFit(channel, attribute);
+    if (fit > best) {
+      found = index;
+      best = fit;
+    }
+  });
+  return found;
+}
+
+function attributeFit(channel: { name: string; code: string }, attribute: EffectAttribute): number {
+  if (channel.code === 'F') return 0; // the fine part of another channel
+  const name = channel.name.toLowerCase();
+  const gobo = name.includes('gobo');
+  const turns = name.includes('rot') || name.includes('spin') || name.includes('index');
+  switch (attribute) {
+    case 'zoom':
+    case 'focus':
+    case 'iris':
+    case 'frost':
+      return name.includes(attribute) ? 1 : 0;
+    case 'gobo':
+      return gobo && !turns ? 1 : 0;
+    case 'goborotation':
+      return gobo && turns ? 1 : 0;
+    case 'prism':
+      return name.includes('prism') ? (turns ? 2 : 1) : 0;
+    case 'strobe':
+      return name.includes('strobe') ? 2 : channel.code === 'S' || name.includes('shutter') ? 1 : 0;
+    case 'temperature':
+      return ['temp', 'cto', 'ctb', 'ctc'].some((part) => name.includes(part)) ? 1 : 0;
+    default:
+      return 0;
+  }
+}
 
 export const EFFECT_ORDERS: readonly { readonly order: EffectOrder; readonly label: string }[] = [
   { order: 'address', label: 'By address' },
@@ -111,21 +298,42 @@ export function newEffect(
     pointX: null,
     pointY: null,
     seed: 0,
+    blend: '',
+    width: 100,
+    height: 100,
+    rotation: 0,
+    panSwings: 3,
+    tiltSwings: 2,
+    points: [],
+    smooth: false,
+    run: 'loop',
+    times: 0,
+    offset: 0,
+    attribute: '',
+    low: 0,
+    high: 100,
   };
 }
 
 /**
  * True for a light that can do what an effect of the kind does, as the desk program sees it: a head
  * (a pan or a tilt) for a movement, a light with colors or a color wheel for a color, any light
- * that gives light for an intensity or a pattern. A device (a hazer) takes no part.
+ * that gives light for an intensity or a pattern, a light with the channel for an intensity on an
+ * attribute (a zoom, the strobe). A device (a hazer) takes no part.
  */
 export function fitsKind(
   light: StageLight,
   kind: EffectKind,
   plan: Pick<StagePlan, 'types'>,
+  attribute: EffectAttribute = '',
 ): boolean {
   const letters = light.channels;
   const has = (pattern: RegExp) => pattern.test(letters);
+  if (kind === 'intensity' && attribute !== '') {
+    const type = light.type == null ? undefined : plan.types.find((item) => item.id === light.type);
+    if (type && attributeChannel(type.channels, attribute) >= 0) return true;
+    return attribute === 'strobe' && has(/S/);
+  }
   if (!has(/[DRGBWAUPT]/)) return false; // a device
   switch (kind) {
     case 'movement':
@@ -182,12 +390,20 @@ export function speedText(bpm: number): string {
  * a chase once for each of its colors, a pattern of bars or rings once for each that passes a
  * pixel. The Stage view never shows more than 3 flashes a second (WCAG 2.3.1): it uses this to mark
  * a faster effect and to slow its lights down on the screen. 0 for a movement, which flashes nothing.
+ * An effect with layers flashes as often as its fastest layer, each at its share of the speed.
  */
 export function flashesPerSecond(effect: Effect, bpm: number): number {
+  return Math.max(
+    flashesOf(effect, bpm),
+    ...(effect.layers ?? []).map((layer) => flashesOf(layer, bpm * (layer.speedFactor ?? 1))),
+  );
+}
+
+function flashesOf(effect: Effect, bpm: number): number {
   const cycles = bpm / 60;
   switch (effect.kind) {
     case 'intensity':
-      return cycles;
+      return effect.attribute ? 0 : cycles; // a zoom or a gobo does not flash on the screen
     case 'color':
       return effect.shape === 'chase'
         ? cycles * Math.max(2, effect.colors.length)
@@ -196,8 +412,23 @@ export function flashesPerSecond(effect: Effect, bpm: number): number {
           : 0;
     case 'pixel': {
       if (effect.shape === 'plasma' || effect.shape === 'rainbow') return 0; // colors that run, without flashes
-      const passing = effect.shape === 'sparkle' ? 1 : 100 / Math.max(1, effect.size);
-      return cycles * passing;
+      const colors = Math.max(1, effect.colors.length);
+      switch (effect.shape) {
+        case 'sparkle':
+          return cycles;
+        case 'wipe':
+          return cycles * Math.max(2, colors); // each wipe changes a cell once
+        case 'checker':
+          return cycles * 2; // the squares change twice a cycle
+        case 'rain':
+          return cycles * 1.4; // a drop passes a cell once a cycle, at up to 1.4 times the pace
+        case 'fire':
+          return cycles * 4; // its flicker
+        default: {
+          const passing = 100 / Math.max(1, effect.size); // bars, rings, arms that pass a cell
+          return cycles * passing;
+        }
+      }
     }
     default:
       return 0;
@@ -208,5 +439,8 @@ export function flashesPerSecond(effect: Effect, bpm: number): number {
 export function effectSummary(effect: Effect, lights: number, bpm = effect.speed): string {
   const kind = kindLabel(effect.kind).toLowerCase();
   const on = lights === 1 ? '1 light' : `${lights} lights`;
-  return `${kind === 'intensity' ? 'An' : 'A'} ${kind} (${shapeLabel(effect.kind, effect.shape).toLowerCase()}) on ${on} at ${speedText(bpm)}`;
+  const moves = effect.attribute
+    ? ` moving the ${attributeLabel(effect.attribute).toLowerCase()}`
+    : '';
+  return `${kind === 'intensity' ? 'An' : 'A'} ${kind} (${shapeLabel(effect.kind, effect.shape).toLowerCase()})${moves} on ${on} at ${speedText(bpm)}`;
 }

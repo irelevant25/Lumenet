@@ -1,0 +1,21 @@
+<select [id]="selectId()" [disabled]="disabled()" (change)="onChange($event)">
+  <optgroup label="Inputs">
+    <option value="" [selected]="value() === ''">{{ defaultInputText() }}</option>
+    @for (choice of inputs(); track choice.name) {
+      <option [value]="choice.name" [selected]="choice.name === value()">{{ choice.name }}</option>
+    }
+  </optgroup>
+  <optgroup label="Outputs (what the PC plays on them)">
+    <option [value]="outputMark" [selected]="value() === outputMark">
+      {{ defaultOutputText() }}
+    </option>
+    @for (choice of outputs(); track choice.name) {
+      <option [value]="outputMark + choice.name" [selected]="outputMark + choice.name === value()">
+        {{ choice.name }}
+      </option>
+    }
+  </optgroup>
+  @if (missing(); as gone) {
+    <option [value]="value()" selected>{{ gone }} (not on this PC)</option>
+  }
+</select>

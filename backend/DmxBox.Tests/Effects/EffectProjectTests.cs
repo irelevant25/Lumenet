@@ -41,6 +41,109 @@ public sealed class EffectProjectTests
     { Groups = [new LightGroup(5, "Heads", [7, 9])] };
 
     [Fact]
+    public void AnEffectOfEffects2MakesTheFileVersion15AndComesBackWhole()
+    {
+        static int VersionOf(string text)
+        {
+            using JsonDocument file = JsonDocument.Parse(text);
+            return file.RootElement.GetProperty("version").GetInt32();
+        }
+
+        _desk.SetStage(TwoHeads());
+        _desk.SetEffect(Circle());
+        Assert.Equal(7, VersionOf(ProjectFormat.WriteText(_desk.GetProject().Content)));   // nothing of Effects 2 yet
+
+        _desk.SetEffect(new Effect(4, "Rain", Effect.PixelKind, "rain") { Lights = [7], Angle = 90 });
+        Assert.Equal(15, VersionOf(ProjectFormat.WriteText(_desk.GetProject().Content)));   // a newer pattern
+
+        _desk.SetEffect(new Effect(4, "Mask", Effect.PixelKind, "bars") { Lights = [7], Blend = Effect.MaskBlend });
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        Assert.Equal(15, VersionOf(text));                                                  // a blend
+        using (JsonDocument file = JsonDocument.Parse(text))
+        {
+            Assert.Equal("mask", file.RootElement.GetProperty("effects")[1].GetProperty("blend").GetString());
+            Assert.False(file.RootElement.GetProperty("effects")[0].TryGetProperty("blend", out _));   // as usual: not written
+        }
+
+        var loaded = new Desk(_time);
+        loaded.ReplaceProject(ProjectFormat.ReadText(text));
+        Assert.Equal(Effect.MaskBlend, loaded.GetEffects()[1].Blend);
+        Assert.Equal(Effect.UsualBlend, loaded.GetEffects()[0].Blend);
+    }
+
+    [Fact]
+    public void LayersAndTheSoundAnEffectFollowsComeBackWholeFromTheFile()
+    {
+        _desk.SetStage(TwoHeads());
+        _desk.SetEffect(Circle() with
+        {
+            Follows = "beat",
+            Layers = [new Effect(3, "", Effect.ColorKind, "rainbow") { Lights = [7], SpeedFactor = 2, Follows = "bass", Input = "output:", Changes = "size", Depth = 60 }],
+        });
+
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        using (JsonDocument file = JsonDocument.Parse(text))
+        {
+            Assert.Equal(15, file.RootElement.GetProperty("version").GetInt32());
+            JsonElement effect = file.RootElement.GetProperty("effects")[0];
+            Assert.Equal("beat", effect.GetProperty("follows").GetString());
+            Assert.False(effect.TryGetProperty("input", out _));   // the PC's default input: not written
+            JsonElement layer = effect.GetProperty("layers")[0];
+            Assert.False(layer.TryGetProperty("number", out _));   // a layer has no number, name or speed of its own
+            Assert.False(layer.TryGetProperty("name", out _));
+            Assert.False(layer.TryGetProperty("speed", out _));
+            Assert.Equal(2, layer.GetProperty("speedFactor").GetDouble());
+            Assert.Equal([1], layer.GetProperty("lights").EnumerateArray().Select(light => light.GetInt32()));
+        }
+
+        var loaded = new Desk(_time);
+        loaded.ReplaceProject(ProjectFormat.ReadText(text));
+        Effect back = loaded.GetEffects()[0];
+        Effect layerBack = Assert.Single(back.Layers);
+        Assert.Equal(("beat", ""), (back.Follows, back.Input));
+        Assert.Equal((Effect.ColorKind, "rainbow", 2.0, "bass", "output:", "size", 60), (layerBack.Kind, layerBack.Shape, layerBack.SpeedFactor, layerBack.Follows, layerBack.Input, layerBack.Changes, layerBack.Depth));
+        Assert.Equal((3, 15.0), (layerBack.Number, layerBack.Speed));   // its effect's
+        Assert.Equal([1], layerBack.Lights);
+    }
+
+    [Fact]
+    public void TheMovementsAndTimingOfEffects2ComeBackWholeFromTheFile()
+    {
+        Effect drawn = Circle() with
+        {
+            Shape = "drawn",
+            Points = [0, -50, 50, 0, 0, 50, -50, 0],
+            Smooth = true,
+            Width = 80,
+            Height = 60,
+            Rotation = 30,
+            Run = Effect.Bounce,
+            Times = 4,
+            Offset = 25,
+        };
+        Effect figure = Circle(5) with { Shape = "lissajous", PanSwings = 5, TiltSwings = 4 };
+        _desk.SetStage(TwoHeads());
+        _desk.SetEffect(drawn);
+        _desk.SetEffect(figure);
+
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        using (JsonDocument file = JsonDocument.Parse(text))
+        {
+            Assert.Equal(15, file.RootElement.GetProperty("version").GetInt32());
+            JsonElement written = file.RootElement.GetProperty("effects")[0];
+            Assert.Equal("bounce", written.GetProperty("run").GetString());
+            Assert.Equal(8, written.GetProperty("points").GetArrayLength());
+            Assert.False(written.TryGetProperty("swings", out _));   // 3 and 2: not written
+            Assert.Equal([5, 4], file.RootElement.GetProperty("effects")[1].GetProperty("swings").EnumerateArray().Select(part => part.GetInt32()));
+        }
+
+        var loaded = new Desk(_time);
+        loaded.ReplaceProject(ProjectFormat.ReadText(text));
+        Assert.True(loaded.GetEffects()[0].SameAs(drawn with { Lights = [1, 2] }));
+        Assert.True(loaded.GetEffects()[1].SameAs(figure with { Lights = [1, 2] }));
+    }
+
+    [Fact]
     public void AProjectWithEffectsIsWrittenAsVersion7AndReadBackWhole()
     {
         _desk.SetStage(TwoHeads());

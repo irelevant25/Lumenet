@@ -78,6 +78,163 @@ describe('the desk page: effects', () => {
     expect(speed.value).toBe('128');
   });
 
+  it('the editor chooses how an effect mixes, and rain and fire take their way at first', async () => {
+    connection.emit('EffectsChanged', [
+      anEffect(1, { kind: 'pixel', shape: 'gradient', colors: ['#ff2000'], blend: '' }),
+    ]);
+    await show('/effects');
+    const blend = page.querySelector<HTMLSelectElement>('#effect-blend')!;
+    expect([...blend.options].map((option) => option.textContent?.trim())).toEqual([
+      'As usual: paints over',
+      'Adds',
+      'Masks',
+      'Subtracts',
+    ]);
+    blend.value = 'mask';
+    blend.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).blend).toBe('mask');
+    expect(page.querySelector('lm-effect-editor .explain')?.textContent).toContain(
+      'where it is white that stays',
+    );
+
+    // rain falls to the front of the stage at first, fire rises to its back
+    const shape = page.querySelector<HTMLSelectElement>('#effect-shape')!;
+    expect([...shape.options].map((option) => option.value)).toContain('fire');
+    shape.value = 'rain';
+    shape.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect(connection.last('SetEffect')?.[0]).toMatchObject({
+      shape: 'rain',
+      angle: 90,
+      blend: 'mask',
+    });
+
+    // a movement cannot mask: it goes back to mixing as usual
+    const kind = page.querySelector<HTMLSelectElement>('#effect-kind')!;
+    kind.value = 'movement';
+    kind.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect(connection.last('SetEffect')?.[0]).toMatchObject({ kind: 'movement', blend: '' });
+  });
+
+  it('a movement can be drawn point by point, made wider or turned, and any effect can bounce', async () => {
+    connection.emit('EffectsChanged', [anEffect(1, { kind: 'movement', shape: 'circle' })]);
+    await show('/effects');
+    expect(page.querySelector('#effect-width')).not.toBeNull();
+    expect(page.querySelector('#effect-rotation')).not.toBeNull();
+    expect(page.querySelector('lm-effect-path')).toBeNull();
+
+    const shape = page.querySelector<HTMLSelectElement>('#effect-shape')!;
+    shape.value = 'drawn';
+    shape.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect(connection.last('SetEffect')?.[0]).toMatchObject({
+      shape: 'drawn',
+      points: [0, -50, 50, 0, 0, 50, -50, 0], // a diamond to start from
+    });
+    await fixture.whenStable();
+    expect(page.querySelectorAll('lm-effect-path .point').length).toBe(4);
+
+    const width = page.querySelector<HTMLInputElement>('#effect-width')!;
+    width.value = '60';
+    width.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).width).toBe(60);
+
+    const run = page.querySelector<HTMLSelectElement>('#effect-run')!;
+    run.value = 'bounce';
+    run.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).run).toBe('bounce');
+
+    const times = page.querySelector<HTMLInputElement>('#effect-times')!;
+    times.value = '1000';
+    times.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(times.value).toBe('0'); // beyond 999: back to what it was
+  });
+
+  it('an intensity can move the zoom between its lowest and highest, taking over or adding', async () => {
+    connection.emit('EffectsChanged', [anEffect(1, { blend: 'mask' })]);
+    await show('/effects');
+    expect(page.querySelector('#effect-attribute')).not.toBeNull();
+    expect(page.querySelector('[aria-label^="Where the bottom of the wave"]')).toBeNull();
+
+    const moves = page.querySelector<HTMLSelectElement>('#effect-attribute')!;
+    moves.value = 'zoom';
+    moves.dispatchEvent(new Event('change'));
+    await wait(200);
+    // a mask is not for an attribute: it goes back to the usual way
+    expect(connection.last('SetEffect')?.[0]).toMatchObject({ attribute: 'zoom', blend: '' });
+    await fixture.whenStable();
+    expect(
+      [...page.querySelectorAll<HTMLOptionElement>('#effect-blend option')].map(
+        (option) => option.value,
+      ),
+    ).toEqual(['', 'add']);
+
+    const high = page.querySelector<HTMLInputElement>('[aria-label^="Where the top of the wave"]')!;
+    high.value = '70';
+    high.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).high).toBe(70);
+
+    // a color moves no attribute
+    const kind = page.querySelector<HTMLSelectElement>('#effect-kind')!;
+    kind.value = 'color';
+    kind.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect(connection.last('SetEffect')?.[0]).toMatchObject({ kind: 'color', attribute: '' });
+  });
+
+  it('an effect gets layers of its own, each changed apart, and any of them can follow the sound', async () => {
+    connection.emit('EffectsChanged', [
+      anEffect(1, { kind: 'color', shape: 'fade', name: 'Wash' }),
+    ]);
+    await show('/effects');
+    expect(page.querySelectorAll('lm-effect-editor button.layer').length).toBe(1);
+
+    await press(button('+ Layer'));
+    await wait(200);
+    const added = connection.last('SetEffect')?.[0] as Effect;
+    expect(added.layers?.length).toBe(1);
+    expect(added.layers?.[0]).toMatchObject({ kind: 'color', number: 1 });
+    connection.emit('EffectsChanged', [added]);
+    await fixture.whenStable();
+
+    // layer 2 is shown: no name of its own, its speed a share of the effect's
+    const layers = [...page.querySelectorAll<HTMLButtonElement>('lm-effect-editor button.layer')];
+    expect(layers.map((one) => one.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(page.querySelector('#effect-name')).toBeNull();
+    const factor = page.querySelector<HTMLSelectElement>('#effect-speed-factor')!;
+    factor.value = '2';
+    factor.dispatchEvent(new Event('change'));
+    await wait(200);
+    const faster = connection.last('SetEffect')?.[0] as Effect;
+    expect(faster.layers?.[0].speedFactor).toBe(2);
+    expect(faster.name).toBe('Wash'); // the effect itself stays as it was
+
+    // it follows the bass of what the PC plays
+    connection.emit('EffectsChanged', [faster]);
+    await fixture.whenStable();
+    const follows = page.querySelector<HTMLSelectElement>('#effect-follows')!;
+    follows.value = 'bass';
+    follows.dispatchEvent(new Event('change'));
+    await wait(200);
+    const following = connection.last('SetEffect')?.[0] as Effect;
+    expect(following.layers?.[0].follows).toBe('bass');
+    connection.emit('EffectsChanged', [following]);
+    await fixture.whenStable();
+    expect(page.querySelector('#effect-input')).not.toBeNull();
+    expect(page.querySelector('#effect-depth')).not.toBeNull();
+
+    // the layer goes again; the effect itself is shown
+    await press(button('Take layer 2 out'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).layers).toEqual([]);
+  });
+
   it('a new movement goes around a center of its own, which a press on the preview moves', async () => {
     await show('/effects');
     await press(button('Movement'));

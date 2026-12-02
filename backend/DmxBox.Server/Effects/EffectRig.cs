@@ -47,6 +47,8 @@ internal sealed class EffectRig
                 continue;
 
             EffectTarget target = TargetOf(plan, light);
+            if (effect.IsAttribute)
+                FindAttribute(plan, light, target, effect.Attribute);
             if (Fits(target, effect))
                 targets.Add(target);
         }
@@ -124,10 +126,31 @@ internal sealed class EffectRig
         return target;
     }
 
+    // The channel of a light that does an attribute (a zoom, the strobe), with its fine part: from the
+    // fixture library by its name, or for the strobe the light's letter S.
+    private static void FindAttribute(StagePlan plan, StageLight light, EffectTarget target, string attribute)
+    {
+        int first = light.Address - 1;
+        FixtureType? type = light.Type is int kind ? plan.Types.FirstOrDefault(candidate => candidate.Id == kind) : null;
+        int offset = type is null ? -1 : EffectAttributes.ChannelOf(type, attribute);
+        if (offset < 0 && attribute == EffectAttributes.Strobe)
+            offset = light.Channels.IndexOf('S');
+        if (offset < 0 || offset >= light.Channels.Length)
+            return;
+
+        target.Attribute = first + offset;
+        int fine = type is null ? -1 : Array.FindIndex(type.Channels, channel => channel.Code == "F" && channel.Fine == offset);
+        target.AttributeFine = fine >= 0 ? first + fine : -1;
+    }
+
     // Only the lights that can do what the effect does: heads for a movement, lights that give
-    // light for an intensity or a pattern, lights with colors or a color wheel for a color.
+    // light for an intensity or a pattern, lights with colors or a color wheel for a color, lights
+    // with the channel for an intensity on an attribute.
     private static bool Fits(EffectTarget target, Effect effect)
     {
+        if (effect.IsAttribute)
+            return target.Attribute >= 0;
+
         return effect.Kind switch
         {
             Effect.MovementKind => target.Pan >= 0 || target.Tilt >= 0,
@@ -199,7 +222,8 @@ internal sealed class EffectRig
         }
     }
 
-    // Every cell of the lights, each a pixel; a light without cells (a dimmer and a gel) is one.
+    // Every cell of the lights, each a pixel; a light without cells (a dimmer and a gel) is one. Each
+    // knows its column and row among the places of all of them, as a checker counts its squares.
     private static EffectPixel[] PixelsOf(EffectTarget[] targets)
     {
         var pixels = new List<EffectPixel>();
@@ -216,7 +240,19 @@ internal sealed class EffectRig
                 pixels.Add(new EffectPixel(target, cell, target.Cells[cell].X, target.Cells[cell].Y, pixels.Count));
         }
 
-        return [.. pixels];
+        // Places a hundredth of a square apart or less count as one.
+        Dictionary<long, int> RanksOf(Func<EffectPixel, double> place)
+        {
+            long[] distinct = [.. pixels.Select(pixel => (long)Math.Round(place(pixel) * 100)).Distinct().Order()];
+            return distinct.Select((value, rank) => (value, rank)).ToDictionary(pair => pair.value, pair => pair.rank);
+        }
+
+        Dictionary<long, int> columns = RanksOf(pixel => pixel.X), rows = RanksOf(pixel => pixel.Y);
+        return [.. pixels.Select(pixel => pixel with
+        {
+            Column = columns[(long)Math.Round(pixel.X * 100)],
+            Row = rows[(long)Math.Round(pixel.Y * 100)],
+        })];
     }
 
     private static (double CenterX, double CenterY, double Span) Extent(IEnumerable<(double X, double Y)> places)
@@ -259,6 +295,12 @@ internal sealed record EffectTarget(StageLight Light, int First, EffectCell[] Ce
 
     public FixtureRange[] WheelRanges { get; set; } = [];
 
+    /// <summary>For an intensity on an attribute: the channel that does it, -1 for none.</summary>
+    public int Attribute { get; set; } = -1;
+
+    /// <summary>The fine part of <see cref="Attribute"/>, -1 for none.</summary>
+    public int AttributeFine { get; set; } = -1;
+
     /// <summary>Where it stands in the effect's run: 0 first, up to below 1.</summary>
     public double Place { get; set; }
 
@@ -270,4 +312,11 @@ internal sealed record EffectTarget(StageLight Light, int First, EffectCell[] Ce
 internal sealed record EffectCell(int[] Offsets, int[] Colors, int[] Dimmers, double X, double Y);
 
 /// <summary>A pixel of a pixel effect: a cell of a light (-1 for a light without cells), where it is, and its number among the pixels.</summary>
-internal sealed record EffectPixel(EffectTarget Target, int Cell, double X, double Y, int Index);
+internal sealed record EffectPixel(EffectTarget Target, int Cell, double X, double Y, int Index)
+{
+    /// <summary>Its column among the pixels: 0 for those furthest to the left, 1 for the next places across, and so on.</summary>
+    public int Column { get; init; }
+
+    /// <summary>Its row among the pixels: 0 for those furthest at the back, 1 for the next, and so on.</summary>
+    public int Row { get; init; }
+}

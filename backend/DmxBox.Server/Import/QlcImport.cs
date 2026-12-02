@@ -852,7 +852,7 @@ internal static partial class QlcImport
             string kind;
             string shape;
             int size = Percent(Math.Max(efx.Width, efx.Height), 127);
-            int angle = 0;
+            int angle = 0, rotation = 0, width = 100, height = 100;
             if (!moves)
             {
                 bool colors = efx.Fixtures.All(fixture => fixture.Mode == "RGB");
@@ -862,7 +862,13 @@ internal static partial class QlcImport
             else
             {
                 kind = Effect.MovementKind;
-                (shape, angle) = ShapeOf(efx);
+                (shape, angle, rotation) = ShapeOf(efx);
+                if (shape is "circle" or "square" or "lissajous")
+                {
+                    // As wide and as high as the EFX, the bigger of the two being the size.
+                    int bigger = Math.Max(1, Math.Max(efx.Width, efx.Height));
+                    (width, height) = (Percent(efx.Width, bigger), Percent(efx.Height, bigger));
+                }
             }
 
             Effect? effect = NewEffect(efx, kind, shape, plain => plain with
@@ -870,6 +876,11 @@ internal static partial class QlcImport
                 Lights = lights,
                 Size = size,
                 Angle = angle,
+                Rotation = rotation,
+                Width = width,
+                Height = height,
+                PanSwings = shape == "lissajous" ? Math.Clamp(efx.XFrequency, 1, Effect.MaxSwings) : plain.PanSwings,
+                TiltSwings = shape == "lissajous" ? Math.Clamp(efx.YFrequency, 1, Effect.MaxSwings) : plain.TiltSwings,
                 Spread = efx.Propagation is "Serial" or "Asymmetric" ? 100 : 0,
                 CenterPan = moves && !efx.Relative ? Math.Round(efx.XOffset / 255.0 * 100, 1) : null,
                 CenterTilt = moves && !efx.Relative ? Math.Round(efx.YOffset / 255.0 * 100, 1) : null,
@@ -881,27 +892,34 @@ internal static partial class QlcImport
             return (Step.EffectTarget, effect.Number);
         }
 
-        // The shape of Lumenet nearest to an EFX's, and the angle of a line.
-        private (string Shape, int Angle) ShapeOf(QlcEfx efx)
+        // The shape of Lumenet nearest to an EFX's, the angle of a line and the rotation of the others.
+        private (string Shape, int Angle, int Rotation) ShapeOf(QlcEfx efx)
         {
+            int turned = ((efx.Rotation % 360) + 360) % 360;
             switch (efx.Algorithm)
             {
                 case "Line" or "Line2" when efx.Height == 0:
                 case "Circle" when efx.Height == 0:
-                    return ("pan", 0);
+                    return ("pan", 0, turned);
                 case "Line" or "Line2" when efx.Width == 0:
                 case "Circle" when efx.Width == 0:
-                    return ("tilt", 0);
+                    return ("tilt", 0, turned);
                 case "Line" or "Line2":
                     double angle = (Math.Atan2(efx.Height, efx.Width) * 180 / Math.PI) + efx.Rotation;
-                    return ("line", (((int)Math.Round(angle) % 360) + 360) % 360);
+                    return ("line", (((int)Math.Round(angle) % 360) + 360) % 360, 0);
                 case "Eight":
-                    return ("eight", 0);
+                    return ("eight", 0, turned);
                 case "Circle":
-                    return ("circle", 0);
+                    return ("circle", 0, turned);
+                case "Square" or "SquareChoppy" or "SquareTrue":
+                    return ("square", 0, turned);
+                case "Diamond":
+                    return ("square", 0, (turned + 45) % 360);   // a square on its corner
+                case "Lissajous":
+                    return ("lissajous", 0, turned);
                 default:
-                    _roundShapes++;   // a diamond, a square, a leaf, a Lissajous figure
-                    return ("circle", 0);
+                    _roundShapes++;   // a leaf
+                    return ("circle", 0, turned);
             }
         }
 
@@ -968,7 +986,7 @@ internal static partial class QlcImport
                 "rainbow" => (Effect.PixelKind, "rainbow", 50, 0),
                 "stripes" or "stripes from center" or "lines" or "squares" or "squares from center" or "random column"
                     or "random fill column" or "random fill row" => (Effect.PixelKind, "bars", 50, 0),
-                "vertical fall" => (Effect.PixelKind, "bars", 50, 90),
+                "vertical fall" => (Effect.PixelKind, "rain", 50, 90),
                 "noise" or "random single" or "random fill single" or "random pixel per row" or "random pixel per row multicolor"
                     or "snow or bubbles" or "starfield" or "balls" or "balls (colors)" or "fireworks" or "flying objects" => (Effect.PixelKind, "sparkle", 50, 0),
                 _ => null,
@@ -1320,7 +1338,7 @@ internal static partial class QlcImport
             if (_effect > 0)
                 report.Add($"{(_effect == 1 ? "Effect 1 is" : $"Effects {Run(1, _effect)} are")} {Join(effects)}.");
             if (_roundShapes > 0)
-                report.Add($"EFX of a shape Lumenet does not have (a diamond, a square, a leaf, a Lissajous figure): {_roundShapes}. They are circles.");
+                report.Add($"EFX of a shape Lumenet does not have (a leaf): {_roundShapes}. They are circles.");
             if (_sharedScenes > 0)
                 report.Add($"Scenes with the same levels as a scene before them: {_sharedScenes}. As the memories do not do for all scenes, they play that scene's memory.");
             if (_unknownPatterns.Count > 0)

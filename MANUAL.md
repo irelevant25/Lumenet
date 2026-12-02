@@ -1042,7 +1042,7 @@ An effect is a shape the desk works out anew all the time, on lights of the stag
 that are stored: the heads go round in a circle, a sine runs through a row of lights, the lights go through a
 rainbow, bars move over the cells of LED bars. It works on the lights of a group or on lights chosen on the
 plan; a pixel effect works on every cell of its lights, by where the cell is on the stage. A project has up to
-512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same.
+512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same. An effect can have up to three layers besides itself, each a shape of its own on lights of its own, and any of them can follow the sound (see [Layers](#layers) and [Following the sound](#following-the-sound)).
 
 ![The Effects view: the effects of the example 7 Effects, four of them running, and effect 1, a circle of the heads, in the editor with its preview](docs/screenshots/effects.png)
 
@@ -1076,11 +1076,15 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   really runs.
 * **The editor** changes the effect itself: its name, kind and shape; its lights (**These**: a list of the
   lights of the plan that can do what it does, with All and None; or **A group**); its speed, size, spread,
-  order, blocks, wings, direction and fade times; and what its shape needs besides: how long a pulse is on,
-  how wide bars are, an angle, a center, a point, colors. Every change is stored at once, and is a step of
-  Undo. An effect still called after its shape takes the name of a shape chosen next. (Record beside the
+  order, blocks, wings, direction and fade times; how it **mixes**, how it **runs** (in a loop, or there and
+  back), how many **times** and where it **starts**; what of the sound it **follows**; and what its shape
+  needs besides: how long a pulse is on, how wide bars are, an angle, a center, a point, colors, the width,
+  height and rotation of a movement, the points of a drawn one. The buttons over the fields show **Layer 1**
+  (the effect itself) and its other layers; **+ Layer** adds one, **Take layer 2 out** (and so on) takes the
+  one shown out. Every change is stored at once, and is a step of Undo. An effect still called after its shape takes the name of a shape chosen next. (Record beside the
   row copies an effect and takes it out.) While the stack is live the editor is locked.
-* **The preview** (at the right) is one cycle of the effect as the desk program plays it: a movement as the
+* **The preview** (at the right) is one round of the layer shown as the desk program plays it (a cycle, two
+  for an effect that runs there and back): a movement as the
   path of each head over its pan (across) and tilt (down) with a dot where it is now; an intensity as a bar
   for each light; a color as a swatch for each light; a pattern as the cells of its lights where they are on
   the plan. While the effect runs, the preview goes with it, at the live speed, size and spread. For a
@@ -1091,24 +1095,43 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
 ### Kinds and shapes
 
 * **Movement** (heads, lights with a pan or a tilt): circle, figure 8, pan swing, tilt swing, line (at an
-  angle: 0 pans only, 90 tilts only) and random. **Size** is how big, as a share of each head's own range
-  (10 % of a pan of 540° is 54°). It moves around where the head points, or with **Center: its own** around
+  angle: 0 pans only, 90 tilts only), random, square, triangle, Lissajous (the pan and the tilt each swing
+  as often in a cycle as its **Swings** say) and drawn (round points of its own: press the square for a
+  point, drag one to move it, double-click it to take it out, or Tab to it and move it with the arrows;
+  **A smooth curve** goes round them smoothly instead of in straight lines). **Size** is how big, as a share
+  of each head's own range (10 % of a pan of 540° is 54°); **Width** and **Height** make the shape wider
+  than high or the other way, as a share of its size, and **Rotation** turns it clockwise. It moves around where the head points, or with **Center: its own** around
   a pan and a tilt of its own, in per cent of the range: a new movement goes around the middle (50 and 50),
   and a press or a drag on its preview moves the center. In 16 bits where the head's kind from the fixture
   library has fine channels.
 * **Intensity** (every light that gives light): sine, ramp up, ramp down, pulse (on for a share of each
-  cycle) and flicker (a new random level every cycle). **Size** is how deep the wave goes: 100 from dark to
-  full, 20 from 80 % to full.
+  cycle), flicker (a new random level every cycle), triangle (up and down evenly), steps (four steps up)
+  and smooth random (a random level that glides to the next). **Size** is how deep the wave goes: 100 from
+  dark to full, 20 from 80 % to full.
+  * **Moves:** the brightness, or an attribute of the lights from the fixture library: zoom, focus, iris,
+    the gobo wheel, gobo rotation, a prism, the strobe (also at a light's letter S), the color temperature
+    or frost, found by the name of the channel. The wave then puts that channel between its **lowest** and
+    **highest** (per cent), and only the lights that have the channel take part. As far as its fader is up
+    it takes the channel over from the rest; one that adds swings it around where the rest puts it.
 * **Color** (lights with color channels, or with a color wheel): rainbow (round the color circle), chase
   (from one color of its list to the next at once) and fade (from one to the next, gently). **Size** is how
   deep the colors are: 100 full colors, 0 white. Without colors of its own a chase or a fade goes between
   red and blue.
 * **Pixel** (the cells of LED bars and of any light, by where they are on the plan): gradient, ripple (rings
-  from the middle of its lights, or **From: a point** of its own), plasma, rainbow, bars and sparkle.
+  from the middle of its lights, or **From: a point** of its own), plasma, rainbow, bars, sparkle, wipe
+  (each color wipes over the one before; one color wipes in and out again), checker (squares of cells that
+  change twice a cycle), spiral (from the middle of its lights or a point of its own), fire (flames that
+  rise, in the colors of flames or in its own from the coolest to the hottest) and rain (drops with a tail).
   **Size** is how big the pattern is, as a share of the lights it covers; for sparkle, how many cells
-  flash. An **angle** says which way a gradient, bars and a rainbow run: 0 to the right, 90 to the front.
-  The first color is the pattern's, the second what lies under it: bars of the first color on the second,
-  or on black with one color only.
+  flash; for a wipe, how soft its edge is; for a checker, how many cells a square has (4 across at 100 %,
+  1 at 25 %); for fire, how high the flames go; for rain, how long the drops are. An **angle** says which way
+  a gradient, bars, a rainbow, a wipe, fire and rain run: 0 to the right, 90 to the front. Rain falls to the
+  front (90) and fire rises to the back (270) when chosen, as for a wall of lights drawn on the plan as seen
+  from the hall.
+  * **Colors:** bars and rings take the colors in turn but the last, which lies between them: bars of the
+    first color on the second, with three colors bars of the first two in turn on the third, with one color
+    on black. A gradient, plasma, a wipe, a checker, a spiral and fire go through all of them; sparkles and
+    drops each take one of them.
 * A device such as a hazer takes no part in effects.
 
 ### Speed, spread and order
@@ -1124,11 +1147,42 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
 * **Direction:** forward, or back: the other way through the lights, the other way round a circle.
 * **Fade in** and **Fade out:** the seconds the key takes to move the fader from zero to full and back. A
   movement grows from where the heads point, and shrinks back to it.
+* **Runs:** in a loop, or there and back: a cycle forward, the next one backward (the preview shows both).
+* **Times:** how many cycles it runs; then it stays at the end of its last one until it is stopped. 0 for
+  ever.
+* **Starts at:** how far into its cycle it starts, in per cent: two effects of the same speed, one starting
+  at 50 %, run half a cycle apart.
 * **Rate** (Main, General): while it is lit, every effect runs at its speed times the tempo over 120 BPM. At
   120 BPM nothing changes; an effect of 120 BPM then makes one cycle per beat, one of 60 BPM one every two
   beats. An effect goes on from where it is when the tempo changes; the fade times stay.
 
 A pixel effect has no spread, order, blocks or wings: its pattern lies on the plan.
+
+### Layers
+
+An effect can have up to three layers besides itself, four in all. A layer has its own kind, shape, lights,
+size, spread and everything else an effect has, and how it mixes, but no number, name, speed, fades, runs or
+times: those are the effect's. The effect's key and fader play all its layers, and so do a sequence and a
+cue that play the effect.
+
+* **Speed** of a layer: a quarter, half, the same, twice, 3 or 4 times the effect's. **Starts at** sets it
+  apart: a layer at the same speed that starts at 50 % runs half a cycle behind the effect.
+* The layers mix in their order: a layer that masks masks what the effect itself and the layers before it
+  give (see [How an effect mixes with the rest](#how-an-effect-mixes-with-the-rest)). A rainbow on a wall of
+  LED bars with a layer of white and black bars that masks shows the rainbow in moving bars.
+* The live size and spread of the effect scale the sizes and spreads of its layers as they do its own.
+* The buttons over the editor choose the layer the fields and the preview show.
+
+### Following the sound
+
+An effect, or a layer of it, can **follow** the sound of an input of the PC, or what the PC plays on an
+output (**Of the sound**), as Sound to light hears it: the desk hears it while an effect follows it, with or
+without a Sound to light on the console. What it follows (**the loudness**, **the bass**, **the middles**,
+**the highs**, or **the beat**: a flash on each beat that fades within a fraction of a second) **changes** its
+level, its size or its spread. **How much** (per cent): at 100 from nothing at silence to all of it at the
+loudest; at 50 half of it stays and the sound gives the other half. Nothing heard for half a second is
+silence. The speed follows the music with Rate and the tempo of Sound to light, and a MIDI fader or a slider
+of the console can move an effect's level, speed, size and spread by hand.
 
 ### How an effect mixes with the rest
 
@@ -1156,13 +1210,20 @@ The desk works out what goes out in this order, many times a second:
      so it lights dark cells itself, and the color like a color effect, but only as much as the pattern is
      bright there. Where the pattern is black, a cell stays as the rest has it: red bars over a blue look are
      red bars on blue.
+   * **An effect that adds, masks or subtracts** (**Mixes**) acts after all that, on top of the rest and of
+     the effects that mix as usual, whenever it started. Adding puts its light on what is there (red and
+     green make yellow); masking lets through only as much as it gives (white keeps, black takes out: an
+     intensity that masks lets a look rise and fall with its wave); subtracting takes its light away (red out
+     of white leaves cyan).
 3. A solo, each light's limit, the master and Black out act on the result, on light only. With SOLO UP held
    only those keys' lights shine, so every effect elsewhere is dark; a channel held with SOLO DOWN is dark,
    effects included.
 4. Pan, tilt and the wheels come from whatever took them last (see the Fixtures view above), and **a movement
    effect moves a head from there**, its fader scaling the size. Of two movements on one head, the one
    started last takes each axis it uses: a tilt swing started after a circle takes the tilt, the circle
-   keeps the pan.
+   keeps the pan. A movement that adds goes on from where the head is taken already, by the rest or by the
+   movements that mix as usual, never around a center of its own: a small fast circle on a big slow one.
+   An intensity on an attribute (a zoom, the strobe) takes that channel over the same way, or adds to it.
 
 Black out, the master and a solo never stop a head or make it jump, and an effect runs on under them, so it
 comes back in step. The effect keys are not solo keys: a solo leaves them as they are.

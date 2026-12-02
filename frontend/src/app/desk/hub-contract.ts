@@ -387,6 +387,26 @@ export interface Effect {
   readonly pointX: number | null;
   readonly pointY: number | null;
   readonly seed: number;
+  readonly blend: '' | 'add' | 'mask' | 'subtract';
+  readonly width: number;
+  readonly height: number;
+  readonly rotation: number;
+  readonly panSwings: number;
+  readonly tiltSwings: number;
+  readonly points: number[];
+  readonly smooth: boolean;
+  readonly run: 'loop' | 'bounce';
+  readonly times: number;
+  readonly offset: number;
+  readonly attribute: '' | 'zoom' | 'focus' | 'iris' | 'gobo' | 'goborotation' | 'prism' | 'strobe' | 'temperature' | 'frost';
+  readonly low: number;
+  readonly high: number;
+  readonly layers: Effect[];
+  readonly speedFactor: number;
+  readonly follows: '' | 'level' | 'bass' | 'mid' | 'treble' | 'beat';
+  readonly input: string;
+  readonly changes: 'level' | 'size' | 'spread';
+  readonly depth: number;
 }
 
 export interface EffectLevels {
@@ -412,6 +432,7 @@ export interface EffectPreview {
   readonly kind: 'movement' | 'intensity' | 'color' | 'pixel';
   readonly frames: number;
   readonly items: EffectPreviewItem[];
+  readonly cycles: number;
 }
 
 export interface EffectPreviewItem {
@@ -449,6 +470,26 @@ export interface EffectSent {
   readonly pointX?: number | null;
   readonly pointY?: number | null;
   readonly seed?: number;
+  readonly blend?: '' | 'add' | 'mask' | 'subtract';
+  readonly width?: number;
+  readonly height?: number;
+  readonly rotation?: number;
+  readonly panSwings?: number;
+  readonly tiltSwings?: number;
+  readonly points?: readonly number[];
+  readonly smooth?: boolean;
+  readonly run?: 'loop' | 'bounce';
+  readonly times?: number;
+  readonly offset?: number;
+  readonly attribute?: '' | 'zoom' | 'focus' | 'iris' | 'gobo' | 'goborotation' | 'prism' | 'strobe' | 'temperature' | 'frost';
+  readonly low?: number;
+  readonly high?: number;
+  readonly layers?: readonly EffectSent[];
+  readonly speedFactor?: number;
+  readonly follows?: '' | 'level' | 'bass' | 'mid' | 'treble' | 'beat';
+  readonly input?: string;
+  readonly changes?: 'level' | 'size' | 'spread';
+  readonly depth?: number;
 }
 
 export interface FixtureChannel {

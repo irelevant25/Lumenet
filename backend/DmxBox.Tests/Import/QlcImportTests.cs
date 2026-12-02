@@ -190,6 +190,8 @@ public class QlcImportTests
             ("Circle", Effect.MovementKind, "circle", 15.0, 100, 100, 49.8, 25.1, 1.5),
             (circle.Name, circle.Kind, circle.Shape, circle.Speed, circle.Size, circle.Spread, circle.CenterPan, circle.CenterTilt, circle.FadeOut));
         Assert.Equal([1, 2], circle.Lights);
+        Assert.Equal((100, 50), (circle.Width, circle.Height));   // half as high as wide, as in QLC+
+        Assert.Equal((3, 2), (circle.PanSwings, circle.TiltSwings));   // a circle keeps the swings it does not use as they are
 
         // A line across alone is a pan; relative, it moves around where the head points.
         Effect sweep = effects[1]!;

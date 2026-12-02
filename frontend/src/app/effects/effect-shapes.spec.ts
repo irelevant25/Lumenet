@@ -1,6 +1,12 @@
 import { StageLight } from '../desk/desk-types';
 import {
+  EFFECT_FOLLOWS,
+  EFFECT_SHAPES,
+  FIRST_POINTS,
   SPEED_PLACES,
+  attributeChannel,
+  effectBlends,
+  layerAsEffect,
   effectLights,
   effectSummary,
   fitsKind,
@@ -114,6 +120,119 @@ describe('effects on the page', () => {
     expect(flashesPerSecond({ ...intensity, kind: 'color', shape: 'rainbow' }, 600)).toBe(0); // the colors run, nothing flashes
     expect(flashesPerSecond({ ...intensity, kind: 'pixel', shape: 'bars', size: 25 }, 60)).toBe(4); // four bars pass a cell each cycle
     expect(flashesPerSecond(newEffect(2, 'movement', plan), 600)).toBe(0);
+
+    // the patterns of Effects 2
+    const pixel = newEffect(3, 'pixel', plan);
+    expect(flashesPerSecond({ ...pixel, shape: 'wipe', colors: ['#ff0000'] }, 60)).toBe(2); // in and out
+    expect(
+      flashesPerSecond({ ...pixel, shape: 'wipe', colors: ['#f00', '#0f0', '#00f'] }, 60),
+    ).toBe(3);
+    expect(flashesPerSecond({ ...pixel, shape: 'checker' }, 60)).toBe(2);
+    expect(flashesPerSecond({ ...pixel, shape: 'fire' }, 60)).toBe(4);
+    expect(flashesPerSecond({ ...pixel, shape: 'spiral', size: 50 }, 60)).toBe(2);
+  });
+
+  it('the movements of Effects 2 are offered, and a new effect runs in a loop at its full shape', () => {
+    expect(EFFECT_SHAPES.movement.map((item) => item.shape).slice(-4)).toEqual([
+      'square',
+      'triangle',
+      'lissajous',
+      'drawn',
+    ]);
+    expect(newEffect(1, 'movement', plan)).toMatchObject({
+      width: 100,
+      height: 100,
+      rotation: 0,
+      run: 'loop',
+      times: 0,
+      offset: 0,
+      panSwings: 3,
+      tiltSwings: 2,
+    });
+    expect(FIRST_POINTS.length).toBe(8); // a diamond of four points
+  });
+
+  it('an intensity can move an attribute of the lights that have its channel', () => {
+    const channels = [
+      { name: 'Pan', code: 'P' },
+      { name: 'Zoom', code: 'X' },
+      { name: 'Zoom fine', code: 'F' },
+      { name: 'Prism', code: 'X' },
+      { name: 'Prism rotation', code: 'X' },
+      { name: 'Shutter', code: 'S' },
+      { name: 'Gobo wheel', code: 'X' },
+      { name: 'Gobo spin', code: 'X' },
+    ];
+    expect(attributeChannel(channels, 'zoom')).toBe(1);
+    expect(attributeChannel(channels, 'prism')).toBe(4); // its rotation before the prism
+    expect(attributeChannel(channels, 'strobe')).toBe(5);
+    expect(attributeChannel(channels, 'gobo')).toBe(6);
+    expect(attributeChannel(channels, 'goborotation')).toBe(7);
+    expect(attributeChannel(channels, 'iris')).toBe(-1);
+
+    // the head of the library has a color wheel but no zoom; a light of letters has a strobe at S
+    expect(fitsKind(plan.lights[4], 'intensity', plan, 'zoom')).toBe(false);
+    expect(fitsKind(light(8, 'DS'), 'intensity', plan, 'strobe')).toBe(true);
+    expect(fitsKind(plan.lights[0], 'intensity', plan, 'strobe')).toBe(false);
+
+    const zoom: Effect = { ...newEffect(1, 'intensity', plan), attribute: 'zoom' };
+    expect(effectBlends('intensity', 'zoom').map((item) => item.blend)).toEqual(['', 'add']);
+    expect(flashesPerSecond(zoom, 600)).toBe(0); // a zoom does not flash on the screen
+    expect(effectSummary(zoom, 2)).toBe(
+      'An intensity (sine) moving the zoom on 2 lights at 60 BPM',
+    );
+  });
+
+  it('a layer is previewed as an effect of its own at its share of the speed, and flashes count', () => {
+    const effect: Effect = {
+      ...newEffect(2, 'pixel', plan),
+      speed: 200,
+      run: 'bounce',
+      layers: [{ ...newEffect(2, 'intensity', plan), speedFactor: 4, name: '' }],
+    };
+    expect(layerAsEffect(effect, 0)).toBe(effect);
+    expect(layerAsEffect(effect, 1)).toMatchObject({
+      number: 2,
+      kind: 'intensity',
+      speed: 600, // 800 is more than an effect can run: the fastest
+      run: 'bounce',
+      layers: [],
+    });
+    // the intensity layer at 4 times 200 BPM flashes 13.3 times a second
+    expect(flashesPerSecond(effect, 200)).toBeCloseTo(13.33, 1);
+    expect(EFFECT_FOLLOWS.map((item) => item.follows)).toEqual([
+      '',
+      'level',
+      'bass',
+      'mid',
+      'treble',
+      'beat',
+    ]);
+  });
+
+  it('every kind mixes as usual first, a movement can add, the others also mask or subtract', () => {
+    expect(effectBlends('movement').map((item) => item.blend)).toEqual(['', 'add']);
+    expect(effectBlends('pixel').map((item) => item.blend)).toEqual([
+      '',
+      'add',
+      'mask',
+      'subtract',
+    ]);
+    expect(effectBlends('intensity')[0].label).toBe('As usual: the higher wins');
+    expect(newEffect(1, 'color', plan).blend).toBe('');
+    expect(EFFECT_SHAPES.pixel.map((item) => item.shape)).toEqual([
+      'gradient',
+      'ripple',
+      'plasma',
+      'rainbow',
+      'bars',
+      'sparkle',
+      'wipe',
+      'checker',
+      'spiral',
+      'fire',
+      'rain',
+    ]);
   });
 
   it('the running effects give their channels what the desk program reports', () => {

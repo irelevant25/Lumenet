@@ -153,6 +153,34 @@ internal static class FixtureLooks
         return shares;
     }
 
+    /// <summary>
+    /// The color the color channels of one cell give, the way back of <see cref="MixCell"/>: a white
+    /// channel gives white, an amber one red with a third of green, an ultraviolet one nothing.
+    /// </summary>
+    /// <param name="letters">The letters of the light's channels.</param>
+    /// <param name="offsets">The places of the cell's color channels among them.</param>
+    /// <param name="shares">The share of each of these channels, in the order of <paramref name="offsets"/>.</param>
+    /// <returns>Red, green and blue, the strongest at 1; all 0 for none.</returns>
+    internal static (double R, double G, double B) ColorOfCell(string letters, IReadOnlyList<int> offsets, IReadOnlyList<double> shares)
+    {
+        double red = 0, green = 0, blue = 0;
+        for (int index = 0; index < offsets.Count && index < shares.Count; index++)
+        {
+            double share = shares[index];
+            switch (letters[offsets[index]])
+            {
+                case 'R': red += share; break;
+                case 'G': green += share; break;
+                case 'B': blue += share; break;
+                case 'W': red += share; green += share; blue += share; break;
+                case 'A': red += share; green += share * 0.35; break;
+            }
+        }
+
+        double strongest = Math.Max(red, Math.Max(green, blue));
+        return strongest > 0 ? (red / strongest, green / strongest, blue / strongest) : (0, 0, 0);
+    }
+
     /// <summary>The slot of a color wheel whose color is nearest to the color wanted (red, green and blue, 0 to 255).</summary>
     internal static FixtureRange Nearest(FixtureRange[] ranges, (double R, double G, double B) wanted)
     {

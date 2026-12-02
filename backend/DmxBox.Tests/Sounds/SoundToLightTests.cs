@@ -39,6 +39,26 @@ public sealed class SoundToLightTests : IDisposable
     }
 
     [Fact]
+    public void AnInputAnEffectFollowsIsHeardWithoutAConsoleAndPlaysTheEffect()
+    {
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "PAR", 1, "DRGB", null, 2, 2, 0)]));
+        _desk.SetEffect(new Effect(1, "Loud", Effect.IntensityKind, "sine") { Lights = [1], Size = 0, Spread = 0, Follows = "level", Input = LineIn });
+        _light.Look();
+        Assert.Equal([LineIn], _light.View.Inputs.Select(input => input.Input));
+        Assert.Equal(SoundToLight.Listening, _light.View.Inputs[0].State);
+
+        _desk.SetEffectControl(1, "go", 1);
+        Assert.Equal(0, _desk.GetOutput()[0]);   // nothing heard yet
+        _capture.Play(LineIn, BeatTrackerTests.Music(120, seconds: 3, kick: 0.5));
+        Assert.True(_desk.GetOutput()[0] > 50, $"the music lifts the PAR to {_desk.GetOutput()[0]}");
+
+        // No effect follows it any more: it is not heard.
+        _desk.DeleteEffect(1);
+        _light.Look();
+        Assert.Empty(_light.View.Inputs);
+    }
+
+    [Fact]
     public void TheInputsAreThoseTheConsoleNamesEachHeardOnce()
     {
         _light.Look();

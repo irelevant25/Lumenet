@@ -46,8 +46,22 @@ internal sealed partial class Desk
     // The playback of each effect, also of a number without an effect.
     private readonly EffectRun[] _runs = [.. Enumerable.Range(0, Effect.MaxEffects).Select(_ => new EffectRun())];
 
-    // The lights of each effect, made when first needed and anew when the plan or the effect changes.
-    private readonly EffectRig?[] _rigs = new EffectRig?[Effect.MaxEffects];
+    // The lights of each effect and of each of its layers, made when first needed and anew when the plan
+    // or the effect changes.
+    private readonly EffectRig[]?[] _rigs = new EffectRig[]?[Effect.MaxEffects];
+
+    // What the sound inputs that effects follow hear now, by their names as a Sound to light has them;
+    // told by Sound to light (HearSound), on the inputs' own threads, under a lock of its own.
+    private readonly Dictionary<string, HeardSound> _heardSounds = new(StringComparer.Ordinal);
+    private readonly Lock _hearing = new();
+
+    // How long ago a sound input must have been heard to count: older is silence.
+    private const double HeardFor = 0.5;
+
+    // How fast the light of a beat fades, in seconds: to a third in this time.
+    private const double BeatFades = 0.12;
+
+    private sealed record HeardSound(double Level, double Bass, double Mid, double Treble, double At, double? BeatAt);
 
     // The effect each effect key of the independents is bound to.
     private readonly int[] _effectIndependents = DefaultEffectIndependents();
@@ -256,18 +270,21 @@ internal sealed partial class Desk
     }
 
     /// <summary>
-    /// One cycle of an effect, sampled for the preview of the Effects view, at its full level: the
-    /// effect as given, whether or not it is stored. A movement starts from where each head points now.
+    /// One round of an effect (a cycle, or two when it runs there and back), sampled for the preview
+    /// of the Effects view, at its full level and in a loop whatever its times: the effect as given,
+    /// whether or not it is stored. A movement starts from where each head points now.
     /// </summary>
     /// <param name="effect">The effect.</param>
     /// <exception cref="DeskException">Something about it cannot be used.</exception>
     public EffectPreview PreviewEffect(Effect? effect)
     {
-        Effect shown = (effect ?? throw new DeskException("The effect is missing.")).Checked();
+        Effect shown = (effect ?? throw new DeskException("The effect is missing.")).Checked() with { Times = 0 };
 
         lock (_lock)
         {
-            const int frames = 48;
+            int round = EffectEngine.RoundOf(shown);
+            int frames = 48 * round;
+            double CyclesAt(int frame) => EffectEngine.RunAt(shown, (double)frame / frames * round);
             EffectRig rig = EffectRig.Of(_stage, shown);
             var items = new List<EffectPreviewItem>();
             double spread = shown.Spread / 100.0;
@@ -279,7 +296,7 @@ internal sealed partial class Desk
                     string[] colors = new string[frames];
                     for (int frame = 0; frame < frames; frame++)
                     {
-                        (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(shown, rig, pixel, (double)frame / frames, shown.Size);
+                        (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(shown, rig, pixel, CyclesAt(frame), shown.Size);
                         levels[frame] = Math.Round(bright, 3);
                         colors[frame] = color.Hex;
                     }
@@ -287,7 +304,7 @@ internal sealed partial class Desk
                     items.Add(new EffectPreviewItem(pixel.Target.Light.Id, pixel.Cell, pixel.X, pixel.Y) { Levels = levels, Colors = colors });
                 }
 
-                return new EffectPreview(shown.Kind, frames, [.. items]);
+                return new EffectPreview(shown.Kind, frames, [.. items]) { Cycles = round };
             }
 
             byte[] where = shown.IsMovement ? WhereHeadsPoint(Now) : [];
@@ -295,7 +312,7 @@ internal sealed partial class Desk
             {
                 int light = target.Light.Id;
                 var item = new EffectPreviewItem(light, -1, target.Light.X, target.Light.Y);
-                double PhaseAt(int frame) => EffectEngine.PhaseOf((double)frame / frames, target.Place, spread, shown.Backwards);
+                double PhaseAt(int frame) => EffectEngine.PhaseOf(CyclesAt(frame), target.Place, spread, shown.Backwards);
                 switch (shown.Kind)
                 {
                     case Effect.MovementKind:
@@ -313,6 +330,10 @@ internal sealed partial class Desk
                             break;
                         }
 
+                    case Effect.IntensityKind when shown.IsAttribute:
+                        // where the channel of the attribute stands, 0 to 1
+                        item = item with { Levels = [.. Enumerable.Range(0, frames).Select(frame => Math.Round(EffectEngine.AttributeValue(shown, PhaseAt(frame), light, shown.Size), 3))] };
+                        break;
                     case Effect.IntensityKind:
                         item = item with { Levels = [.. Enumerable.Range(0, frames).Select(frame => Math.Round(EffectEngine.Intensity(shown, PhaseAt(frame), light, shown.Size), 3))] };
                         break;
@@ -324,7 +345,7 @@ internal sealed partial class Desk
                 items.Add(item);
             }
 
-            return new EffectPreview(shown.Kind, frames, [.. items]);
+            return new EffectPreview(shown.Kind, frames, [.. items]) { Cycles = round };
         }
     }
 
@@ -634,15 +655,109 @@ internal sealed partial class Desk
             if (level <= 0)
                 continue;
 
-            EffectRig rig = _rigs[index] ??= EffectRig.Of(_stage, effect);
-            (running ??= []).Add(new EffectNow(effect, rig, run.Claim, PhaseOf(run, now), level, run.Size, run.Spread / 100.0));
+            EffectRig[] rigs = _rigs[index] ??= [.. effect.AllLayers.Select(layer => EffectRig.Of(_stage, layer))];
+            double cycles = EffectEngine.RunAt(effect, PhaseOf(run, now));
+            int at = 0;
+            foreach (Effect layer in effect.AllLayers)
+            {
+                // A layer runs at its share of the effect's speed, from its own offset; the live size and
+                // spread of the effect scale its own as they do the effect's.
+                bool own = at == 0;
+                double layerCycles = own ? cycles : (cycles * layer.SpeedFactor) + (layer.Offset / 100.0);
+                double size = own ? run.Size : Scaled(layer.Size, run.Size, effect.Size);
+                double spread = own ? run.Spread : Scaled(layer.Spread, run.Spread, effect.Spread);
+                double layerLevel = level;
+                if (layer.Follows != "")
+                {
+                    double depth = layer.Depth / 100.0;
+                    double factor = 1 - depth + (depth * HeardNow(layer, now));
+                    switch (layer.Changes)
+                    {
+                        case "size":
+                            size *= factor;
+                            break;
+                        case "spread":
+                            spread *= factor;
+                            break;
+                        default:
+                            layerLevel *= factor;
+                            break;
+                    }
+                }
+
+                (running ??= []).Add(new EffectNow(layer, rigs[at], run.Claim, layerCycles, layerLevel, (int)Math.Round(size), spread / 100.0) { Layer = at });
+                at++;
+            }
         }
 
         if (running is null)
             return null;
 
-        running.Sort((left, right) => left.Claim.CompareTo(right.Claim));
+        // In the order the effects started, the layers of one in their order.
+        running.Sort((left, right) => left.Claim != right.Claim ? left.Claim.CompareTo(right.Claim) : left.Layer.CompareTo(right.Layer));
         return new EffectFrame(running);
+    }
+
+    // A layer's own size or spread, as the effect's live one scales the effect's own; 0 to 100.
+    private static double Scaled(int layer, int live, int own)
+    {
+        return own > 0 ? Math.Clamp(layer * (double)live / own, 0, 100) : layer;
+    }
+
+    /// <summary>
+    /// What a sound input that effects follow hears now: Sound to light tells it as it hears it, many
+    /// times a second. An effect that follows the input changes with it (see <see cref="Effect.Follows"/>).
+    /// </summary>
+    /// <param name="input">The input, as a console's Sound to light names it.</param>
+    /// <param name="level">How loud the whole sound is, 0 to 1.</param>
+    /// <param name="bass">The lows, 0 to 1.</param>
+    /// <param name="mid">The middles, 0 to 1.</param>
+    /// <param name="treble">The highs, 0 to 1.</param>
+    /// <param name="beat">True when a beat was heard just now.</param>
+    public void HearSound(string input, double level, double bass, double mid, double treble, bool beat)
+    {
+        double now = Now;
+        lock (_hearing)
+        {
+            double? beatAt = beat ? now : _heardSounds.TryGetValue(input, out HeardSound? before) ? before.BeatAt : null;
+            _heardSounds[input] = new HeardSound(level, bass, mid, treble, now, beatAt);
+        }
+    }
+
+    /// <summary>The sound inputs the effects follow (and their layers), each once: Sound to light hears them.</summary>
+    public string[] FollowedInputs()
+    {
+        lock (_lock)
+        {
+            return [.. _effects.OfType<Effect>().SelectMany(effect => effect.AllLayers)
+                .Where(layer => layer.Follows != "")
+                .Select(layer => layer.Input)
+                .Distinct(StringComparer.Ordinal)];
+        }
+    }
+
+    // What of the sound a layer follows now, 0 to 1: the beat as a flash that fades fast; nothing heard
+    // lately is silence.
+    private double HeardNow(Effect layer, double now)
+    {
+        HeardSound? heard;
+        lock (_hearing)
+        {
+            _heardSounds.TryGetValue(layer.Input, out heard);
+        }
+
+        if (heard is null || now - heard.At > HeardFor)
+            return 0;
+
+        return layer.Follows switch
+        {
+            "level" => heard.Level,
+            "bass" => heard.Bass,
+            "mid" => heard.Mid,
+            "treble" => heard.Treble,
+            "beat" => heard.BeatAt is double at ? Math.Exp(-Math.Max(0, now - at) / BeatFades) : 0,
+            _ => 0,
+        };
     }
 
     private static int Percent(double value, string what)
@@ -671,14 +786,15 @@ internal sealed partial class Desk
 
     // Where a movement takes a head, each axis 0 to 1: around where it points, or around the effect's
     // center (as far towards it as the fader is up: in the fade-in all the way), the shape scaled by
-    // the size and the fader. An axis the shape does not use stays where it points.
+    // the size and the fader. An axis the shape does not use stays where it points. A movement that
+    // adds goes around where the head is taken already, never around a center of its own.
     private static (double Pan, double Tilt) Moved(
         Effect effect, EffectTarget target, double phase, double basePan, double baseTilt, int size, double level)
     {
         (double offsetPan, double offsetTilt) = EffectEngine.Movement(effect, phase, target.Light.Id);
         double amount = size / 100.0 * level;
         double pan = basePan, tilt = baseTilt;
-        if (effect.CenterPan is double centerPan && effect.CenterTilt is double centerTilt)
+        if (effect.MixesAsUsual && effect.CenterPan is double centerPan && effect.CenterTilt is double centerTilt)
         {
             pan = basePan + ((centerPan / 100 - basePan) * level);
             tilt = baseTilt + ((centerTilt / 100 - baseTilt) * level);

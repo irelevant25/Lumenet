@@ -19,12 +19,48 @@ export const MAX_EFFECT_SPEED = 600;
 export const MAX_EFFECT_FADE = 999.9;
 /** The most colors a chase, a fade or a pattern can have. */
 export const MAX_EFFECT_COLORS = 8;
+/** The most layers an effect can have besides itself: four in all. */
+export const MAX_EFFECT_LAYERS = 3;
+/** What of the sound an effect can follow: '' nothing. */
+export type EffectFollows = '' | 'level' | 'bass' | 'mid' | 'treble' | 'beat';
+/** What the sound an effect follows changes. */
+export type EffectChanges = 'level' | 'size' | 'spread';
 /** The longest name. */
 export const EFFECT_NAME_LENGTH = 24;
 
 export type EffectKind = 'movement' | 'intensity' | 'color' | 'pixel';
 export type EffectDirection = 'forward' | 'back';
 export type EffectOrder = 'address' | 'left' | 'center' | 'random';
+/**
+ * How an effect mixes with what is under it: '' as its kind does (an intensity the higher wins, a
+ * color or a pattern takes over, a movement takes over its axes), or it adds, masks or subtracts on
+ * top of the rest. A movement mixes as usual or adds.
+ */
+export type EffectBlend = '' | 'add' | 'mask' | 'subtract';
+/** How an effect runs: round and round, or there and back. */
+export type EffectRun = 'loop' | 'bounce';
+/**
+ * What the wave of an intensity moves: '' the brightness, or a channel of a light from the fixture
+ * library found by its name (the strobe also at a light's letter S).
+ */
+export type EffectAttribute =
+  | ''
+  | 'zoom'
+  | 'focus'
+  | 'iris'
+  | 'gobo'
+  | 'goborotation'
+  | 'prism'
+  | 'strobe'
+  | 'temperature'
+  | 'frost';
+/** The most times an effect can run before it stays at its end. */
+export const MAX_EFFECT_TIMES = 999;
+/** The fewest and the most points of a movement drawn point by point. */
+export const MIN_EFFECT_POINTS = 3;
+export const MAX_EFFECT_POINTS = 32;
+/** The most times the pan or the tilt of a Lissajous figure swings in a cycle. */
+export const MAX_EFFECT_SWINGS = 9;
 
 /** An effect as the desk program keeps it (Effect.cs). */
 export interface Effect {
@@ -66,6 +102,47 @@ export interface Effect {
   pointY?: number | null;
   /** Chooses the random order and the random shapes. */
   seed: number;
+  /** How it mixes; '' (or missing, from an older desk program) as its kind does. */
+  blend?: EffectBlend;
+  /** A movement: how wide and how high its shape is, per cent of its size (100 when missing). */
+  width?: number;
+  height?: number;
+  /** A movement: degrees its shape is turned, clockwise as the preview shows it. */
+  rotation?: number;
+  /** A Lissajous figure: how many times the pan and the tilt swing in a cycle (3 and 2 when missing). */
+  panSwings?: number;
+  tiltSwings?: number;
+  /** A drawn movement: its points, pan and tilt in turn, -50 to 50 per cent from its middle (the tilt down). */
+  points?: number[];
+  /** A drawn movement: a smooth curve through its points. */
+  smooth?: boolean;
+  /** Round and round, or there and back ('loop' when missing). */
+  run?: EffectRun;
+  /** How many cycles it runs before it stays at its end; 0 (or missing) for ever. */
+  times?: number;
+  /** Where in its cycle it starts, per cent. */
+  offset?: number;
+  /** An intensity: what its wave moves; '' (or missing) the brightness. */
+  attribute?: EffectAttribute;
+  /** An intensity on an attribute: where the bottom and the top of its wave put the channel, per cent (0 and 100 when missing). */
+  low?: number;
+  high?: number;
+  /**
+   * Its layers besides itself (up to 3), each an effect of its own kind on lights of its own, played
+   * with it at its speed times the layer's speedFactor; a layer's number, name, speed, fades, run and
+   * times are its effect's.
+   */
+  layers?: Effect[];
+  /** A layer: how fast it runs as a share of its effect's speed (1 when missing). */
+  speedFactor?: number;
+  /** What of the sound it follows; '' (or missing) nothing. */
+  follows?: EffectFollows;
+  /** The sound input it hears, as a Sound to light names it: '' the PC's default input. */
+  input?: string;
+  /** What the sound changes ('level' when missing). */
+  changes?: EffectChanges;
+  /** How much the sound changes it, per cent (100 when missing). */
+  depth?: number;
 }
 
 /** The playback of an effect: whether it runs, its fader, its live values. None of it is stored. */
@@ -101,11 +178,13 @@ export interface EffectLevels {
   levels: number[];
 }
 
-/** One cycle of an effect, sampled for the preview. */
+/** One round of an effect, sampled for the preview. */
 export interface EffectPreview {
   kind: EffectKind;
   frames: number;
   items: EffectPreviewItem[];
+  /** How many cycles the round takes: 2 for an effect that runs there and back (1 when missing). */
+  cycles?: number;
 }
 
 /** A light, or a pixel (a cell of a light), of a preview. */

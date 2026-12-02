@@ -42,6 +42,10 @@ export class EffectPreviewPanel {
   private readonly still = inject(BlinkClock).reducedMotion;
   readonly effect = input.required<Effect>();
   readonly playback = input<EffectPlayback | undefined>(undefined);
+  /** For a layer of an effect: how fast it runs against the effect, whose playback is given. */
+  readonly factor = input(1);
+  /** False for a layer: the live size and spread of the effect's run are the effect's, not its own. */
+  readonly liveValues = input(true);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly preview = signal<EffectPreview | null>(null);
@@ -49,8 +53,11 @@ export class EffectPreviewPanel {
   private playbackAt = 0;
   private readonly startedAt = performance.now();
 
-  /** The speed the preview goes at: the effect's, as it runs. */
-  private readonly bpm = computed(() => this.playback()?.bpm ?? this.effect().speed);
+  /** The speed the preview goes at: the effect's (a layer's share of it), as it runs. */
+  private readonly bpm = computed(() => {
+    const playback = this.playback();
+    return playback ? playback.bpm * this.factor() : this.effect().speed;
+  });
 
   /**
    * The effect as the preview shows it: with the live size and spread of its run, which the live
@@ -60,7 +67,9 @@ export class EffectPreviewPanel {
     () => {
       const effect = this.effect();
       const playback = this.playback();
-      return playback ? { ...effect, size: playback.size, spread: playback.spread } : effect;
+      return playback && this.liveValues()
+        ? { ...effect, size: playback.size, spread: playback.spread }
+        : effect;
     },
     { equal: (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b) },
   );
@@ -186,7 +195,7 @@ export class EffectPreviewPanel {
     const playback = this.playback();
     const perMs = (this.bpm() / 60000) * this.slowedBy();
     if (playback?.running && this.slowedBy() === 1)
-      return playback.phase + (now - this.playbackAt) * perMs;
+      return playback.phase * this.factor() + (now - this.playbackAt) * perMs;
     return (now - this.startedAt) * perMs;
   }
 
@@ -209,8 +218,9 @@ export class EffectPreviewPanel {
     const preview = this.preview();
     if (!preview || preview.items.length === 0 || preview.frames === 0) return;
 
-    const phase = this.phase(performance.now());
-    const at = Math.floor((phase - Math.floor(phase)) * preview.frames) % preview.frames;
+    // A round of two cycles (there and back) is shown over both.
+    const round = this.phase(performance.now()) / (preview.cycles ?? 1);
+    const at = Math.floor((round - Math.floor(round)) * preview.frames) % preview.frames;
     switch (preview.kind) {
       case 'movement': {
         const effect = this.effect();

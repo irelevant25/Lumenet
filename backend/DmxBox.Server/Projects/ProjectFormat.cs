@@ -104,18 +104,28 @@ namespace DmxBox.Server.Projects;
 /// Version 14 has up to 16 "universes", and memories, effects and sounds numbered up to 512 (before: 8
 /// universes, 128 memories, 64 effects and 64 sounds); a project that uses more says version 14 (see
 /// ProjectFormat.Limits.cs).
+/// Version 15 has the effects of Effects 2: an effect that adds, masks or subtracts ("blend"), the
+/// patterns "wipe", "checker", "spiral", "fire" and "rain", the movements "square", "triangle",
+/// "lissajous" (with its "swings") and "drawn" (with its "points" and "smooth"), a movement's "width",
+/// "height" and "rotation", any effect's "run" ("bounce"), "times" and "offset", the intensities
+/// "triangle", "steps" and "smooth", an intensity on an "attribute" (like "zoom") with its "range", the
+/// "layers" of an effect (each like an effect without a "number", "name" or "speed", with its
+/// "speedFactor"), and an effect or a layer that follows the sound ("follows", "input", "changes",
+/// "depth"). An older program would play them wrong or refuse them with a message about the effect, so a
+/// project with one says version 15.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with more than 8 universes or a
-    // memory, an effect or a sound numbered beyond 128, 64 and 64 (see the remarks). Version 13 has an Open DMX
-    // USB, a console's Sound to light, a button of the beat or a clock without its click or hold; version 12 a
-    // console; version 11 muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences
-    // that add, release or play effects; version 7 effects; version 6 a stack with steps that add or release;
-    // version 5 the universes and the boxes.
-    private const int CurrentVersion = 14;
+    // The newest version this program reads, and the one it writes for a project with an effect of Effects 2 (see
+    // the remarks). Version 14 has more than 8 universes or a memory, an effect or a sound numbered beyond 128, 64
+    // and 64; version 13 an Open DMX USB, a console's Sound to light, a button of the beat or a clock without its
+    // click or hold; version 12 a console; version 11 muted cues; version 10 cues at moments of sounds; version 9
+    // sounds; version 8 sequences that add, release or play effects; version 7 effects; version 6 a stack with
+    // steps that add or release; version 5 the universes and the boxes.
+    private const int CurrentVersion = 15;
+    private const int VersionWithMoreRoom = 14;
     private const int VersionWithOpenDmx = 13;
     private const int VersionWithConsole = 12;
     private const int VersionWithMuted = 11;
@@ -162,7 +172,9 @@ internal static partial class ProjectFormat
         bool console = project.Console is { Pages.Length: > 0 };
         bool openDmx = project.Outputs.Any(output => output.Kind == OutputPlan.OpenDmx);
         bool soundToLight = project.Console?.HasVersion13Parts == true;
-        int version = BeyondVersion13(project) ? CurrentVersion
+        bool newerEffects = project.Effects.Any(effect => effect is { IsNewer: true });
+        int version = newerEffects ? CurrentVersion
+            : BeyondVersion13(project) ? VersionWithMoreRoom
             : openDmx || soundToLight ? VersionWithOpenDmx
             : console ? VersionWithConsole
             : muted ? VersionWithMuted

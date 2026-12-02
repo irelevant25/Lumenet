@@ -72,12 +72,14 @@ internal interface ISoundToLightOut
 /// <summary>
 /// Sound to light: the desk hears the sound inputs that the console's Sound to light controls name (an
 /// empty name is the PC's default recording device), or what the PC plays on the outputs they name (see
-/// <see cref="SoundSource"/>), each once, while the project's console has them.
+/// <see cref="SoundSource"/>), and those that effects follow (<see cref="Effect.Follows"/>), each once,
+/// while the project has them.
 /// It looks at the console four times a second, and tries an input that is not there, or failed, again
 /// every two seconds.
 /// <list type="bullet">
 /// <item>Each input is heard by a <see cref="BeatTracker"/>: its bars, its beats and its tempo go to every
-/// page (<see cref="SoundToLightView"/>), up to 15 times a second and at once on each beat.</item>
+/// page (<see cref="SoundToLightView"/>), up to 15 times a second and at once on each beat; its level,
+/// lows, middles, highs and beats go to the desk for the effects that follow it, as often as it hears.</item>
 /// <item>While it is on, its beats flash the lit buttons of the beat that follow a Sound to light of it, on
 /// every beat, every 2nd or every 4th: on the page that presses the keys, down on the beat and up a quarter
 /// of a beat later.</item>
@@ -193,8 +195,9 @@ internal sealed class SoundToLight : BackgroundService
     {
         lock (_looking)
         {
+            // The inputs the console's Sound to light controls name, and those the effects follow.
             ConsolePlan plan = _desk.ConsolePlan;
-            string[] wanted = [.. plan.SoundToLights.Select(music => music.Input).Distinct(StringComparer.Ordinal)];
+            string[] wanted = [.. plan.SoundToLights.Select(music => music.Input).Concat(_desk.FollowedInputs()).Distinct(StringComparer.Ordinal)];
             TimeSpan now = _now();
             var closed = new List<Input>();
             var tried = new List<Input>();
@@ -353,6 +356,7 @@ internal sealed class SoundToLight : BackgroundService
         bool on;
         bool tell;
         double until;
+        (double Level, double Bass, double Mid, double Treble) bands;
         lock (_lock)
         {
             if (input.Closed || generation != input.Generation || rate < 8000)
@@ -369,6 +373,7 @@ internal sealed class SoundToLight : BackgroundService
             tracker.Beat = beats.Add;
             tracker.TempoChanged = changed => tempo = changed;
             tracker.Feed(samples);
+            bands = (tracker.Level, tracker.Bass, tracker.Mid, tracker.Treble);
 
             on = !_off.Contains(input.Key);
             for (int index = input.Held.Count - 1; index >= 0; index--)
@@ -391,6 +396,8 @@ internal sealed class SoundToLight : BackgroundService
                 input.ToldAt = now;
         }
 
+        // The effects that follow this input hear it, also while its Sound to light is off.
+        _desk.HearSound(input.Key, bands.Level, bands.Bass, bands.Mid, bands.Treble, beats.Count > 0);
         foreach (Flash flash in ended)
             _out.FlashUp(flash.Page, flash.Control);
         if (on && beats.Count > 0)

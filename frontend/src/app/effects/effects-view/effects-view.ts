@@ -1,6 +1,12 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { EFFECT_KINDS, effectLights, effectSummary, newEffect } from '../effect-shapes';
+import {
+  EFFECT_KINDS,
+  effectLights,
+  effectSummary,
+  layerAsEffect,
+  newEffect,
+} from '../effect-shapes';
 import { EffectKind } from '../effects';
 import { EffectEditor } from '../effect-editor/effect-editor';
 import { EffectLive } from '../effect-live/effect-live';
@@ -26,6 +32,20 @@ export class EffectsView {
   protected readonly chosen = this.store.chosenEffect;
   protected readonly effect = computed(() => this.store.effectsByNumber().get(this.chosen()));
   protected readonly playback = computed(() => this.store.effectPlaybacks().get(this.chosen()));
+  /** The layer the editor and the preview show: the effect itself (0) again when another is chosen. */
+  protected readonly layer = linkedSignal(() => {
+    this.chosen();
+    return 0;
+  });
+  /** The layer shown, as an effect of its own for the preview, and how fast it runs against the effect. */
+  protected readonly previewed = computed(() => {
+    const effect = this.effect();
+    return effect ? layerAsEffect(effect, this.layer()) : undefined;
+  });
+  protected readonly factor = computed(() => {
+    const layer = this.layer();
+    return layer === 0 ? 1 : (this.effect()?.layers?.[layer - 1]?.speedFactor ?? 1);
+  });
 
   /** One sentence about the effect that is chosen. */
   protected readonly summary = computed(() => {

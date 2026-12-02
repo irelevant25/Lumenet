@@ -869,6 +869,35 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   light's place in the run. `EffectEngine.cs` holds the shapes, waves, colors and patterns, as plain
   functions of the phase. `Desk.Effects.cs` plays the effects and mixes them in, frame by frame with the
   classes of `Desk.EffectFrames.cs`; `EffectPlayback.cs` is what the pages get.
+* **Effects 2 (2026-12-02, the plan of the owner's artifact, steps 1.0 to 4.0):**
+  * **Mixing:** `Effect.Blend` is "" (as its kind does), "add", "mask" or "subtract" (a movement and an
+    intensity on an attribute: "" or "add"). `EffectFrame.PutLight` goes in three passes: the intensities
+    that mix as usual, the colors and patterns that mix as usual (in the order they started), then every
+    effect that adds, masks or subtracts, in the order they started, on the light of each cell as RGB
+    (`LightState.BlendLight`, the cell's color back from its channel shares by `FixtureLooks.ColorOfCell`).
+    So the old effects mix exactly as before.
+  * **Patterns:** wipe, checker (by `EffectPixel.Column` and `Row`, the ranks of the places of all pixels),
+    spiral, fire (smooth noise, `Noise`) and rain (lanes by the place across the fall). Bars and rings take
+    all colors but the last in turn; sparkles take each one of them.
+  * **Movements:** square, triangle and drawn go round their points at an even pace (`AlongPath`; drawn:
+    `Points`, a Catmull-Rom curve with `Smooth`), Lissajous by `PanSwings` and `TiltSwings`; `Width`,
+    `Height` and `Rotation` act on every shape. `UsesPan`/`UsesTilt` count a rotation.
+  * **Timing:** `EffectEngine.RunAt` turns the cycles since the start into those a shape takes: the
+    `Offset` added, held at the end once it has run its `Times`, there and back with `Run` "bounce".
+    `PreviewEffect` samples a round (`RoundOf`: two cycles there and back, 96 frames) and says so in
+    `EffectPreview.Cycles`; it loops whatever the times.
+  * **Attributes:** an intensity with `Attribute` (zoom, focus, iris, gobo, goborotation, prism, strobe,
+    temperature, frost) finds its channel by the name of the library's channel (`EffectAttributes`), the
+    strobe also at the letter S, and puts it between `Low` and `High` in `EffectFrame.PutAttributes`, after
+    the faders' attributes: taken over by the fader, or swung around the rest's value when it adds.
+  * **Layers:** `Effect.Layers` (up to 3), each an `Effect` checked as a layer (its number, name, speed,
+    fades, run and times its effect's, no layers of its own, `SpeedFactor` 0.25 to 4). `_rigs` keeps a rig
+    per layer; `EffectFrameAt` makes an `EffectNow` per layer (cycles times the factor plus its offset, its
+    size and spread scaled by the live ones), sorted by the start and then the layer.
+  * **Following the sound:** `Follows` (level, bass, mid, treble, beat), `Input` (as a Sound to light names
+    it), `Changes` (level, size, spread) and `Depth`. `SoundToLight` hears the console's inputs and
+    `Desk.FollowedInputs()`, and tells the desk what each hears on every buffer (`Desk.HearSound`, under a
+    lock of its own); a beat fades with a time of 0.12 s, and nothing heard for 0.5 s is silence.
 * **Time:** the phase counts cycles since the start, at the effect's speed in cycles a minute (BPM), times
   the tempo / 120 while Rate is lit. A change of the speed or of the tempo goes on from where the effect is.
   Each light runs the phase moved on by the spread times its place in the run (order, blocks, wings,
@@ -929,6 +958,10 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
 * **Project file version 7:** `effects` (the lights and the group of each by their places in the plan's
   lists, like the steps), `effectIndependents`, and steps with `"target": "effect"`. Only a project with
   any of them says version 7; others stay version 5 or 6, which older desks read.
+* **Project file version 15:** the effects of Effects 2 (`Effect.IsNewer`): a `blend`, the newer shapes,
+  `width`, `height`, `rotation`, `swings`, `points`, `smooth`, `run`, `times`, `offset`, an `attribute` with its
+  `range`, `layers` (each an effect without `number`, `name` and `speed`, with its `speedFactor`), and
+  `follows`, `input`, `changes` and `depth`. Only a project with one says version 15.
 * **Project file version 8:** sequences whose steps add (`"add": true`), release (`"target": "release"`,
   `"number"`: the step it takes down, counted from 1 in its sequence, no `releases`) or play an effect. A
   desk that reads versions 6 and 7 would play a step that adds as one that does not, or refuse the release
@@ -1435,7 +1468,13 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1112 tests; a pixel pattern of one color on dark cells, and under its fader at
+`dotnet test backend/DmxBox.sln` (1156 tests; Effects 2: the patterns wipe, checker, spiral, fire and rain,
+bars and rings in all their colors and sparkles in each, add, mask and subtract on top of the effects that mix
+as usual and a movement that adds, square, triangle, Lissajous and drawn movements with their width, height
+and rotation, runs there and back, times and offsets and the preview of a round, intensities on a zoom, a gobo
+rotation and the strobe of a light of letters, layers at their speed and offset and scaled by the live size,
+the bass and the beat followed and an input an effect follows heard without a console, version 15 written
+and read back, and the shapes of QLC+'s EFX (an ellipse); a pixel pattern of one color on dark cells, and under its fader at
 half, dimmed in its own color and never paler; only the channels the sequences light going to the pages; the way back into a show: the start options and the last
 project, the live state taken and put back through JSON (the stack, a fade that goes on, effects, clocks,
 sounds coming in or staying off, paused ones), the recovery asking, continuing by itself, starting clean,
@@ -1512,7 +1551,10 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (386 tests of the page; the width a watcher of sizes tells an element; the window of a show that stopped (Continue, Start clean,
+`npm test -- --watch=false` (398 tests of the page; the fields of Effects 2 in the editor (how it mixes,
+rain and fire on their way, a drawn movement and its points with the mouse and the keyboard, width, runs and
+times, an intensity on a zoom, the layers with their speed and the sound they follow), and the flashes of a
+layer; the width a watcher of sizes tells an element; the window of a show that stopped (Continue, Start clean,
 a problem, Esc), the Start part of Settings, the Go keys and the double click on the wheel, the window of a
 desk program that does not respond with the guard's countdown and keys, and the offline window of a restart; the memories, effects and sounds shown, None, 1, 2 or 4
 rows of each kind of faders and the pages they turn, ↺ of the Main view in Settings, the Timecode part of the MIDI tab with the port the desk tells, Timecode in the cue's

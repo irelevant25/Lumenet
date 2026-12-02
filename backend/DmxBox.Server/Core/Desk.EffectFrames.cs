@@ -26,9 +26,13 @@ internal partial class Desk
         public bool Plays => Running || Played > 0;
     }
 
-    // An effect that gives something in this frame.
+    // An effect, or a layer of one, that gives something in this frame.
     private sealed record EffectNow(
-        Effect Effect, EffectRig Rig, long Claim, double Cycles, double Level, int Size, double Spread);
+        Effect Effect, EffectRig Rig, long Claim, double Cycles, double Level, int Size, double Spread)
+    {
+        // Which layer of its effect it is: 0 the effect itself.
+        public int Layer { get; init; }
+    }
 
     // The effects of one frame, and what they do to the lights: PutLight on the light the faders
     // give (step 2), PutAttributes once the attributes are in (step 4). "touched" collects the
@@ -40,7 +44,7 @@ internal partial class Desk
 
         public void PutLight(byte[] output, HashSet<int>? touched)
         {
-            foreach (EffectNow now in effects.Where(item => item.Effect.Kind == Effect.IntensityKind))
+            foreach (EffectNow now in effects.Where(item => item.Effect.Kind == Effect.IntensityKind && item.Effect.MixesAsUsual && !item.Effect.IsAttribute))
             {
                 foreach (EffectTarget target in now.Rig.Targets)
                 {
@@ -54,7 +58,7 @@ internal partial class Desk
             }
 
             // The colors in the order the effects started: the one started last has the last word.
-            foreach (EffectNow now in effects.Where(item => item.Effect.Kind is Effect.ColorKind or Effect.PixelKind))
+            foreach (EffectNow now in effects.Where(item => item.Effect.Kind is Effect.ColorKind or Effect.PixelKind && item.Effect.MixesAsUsual))
             {
                 double amount = now.Level;
                 if (now.Effect.IsPixel)
@@ -75,8 +79,48 @@ internal partial class Desk
                 }
             }
 
+            // What adds, masks or subtracts acts on top of all that, in the order the effects started.
+            foreach (EffectNow now in effects.Where(item => !item.Effect.MixesAsUsual && !item.Effect.IsMovement && !item.Effect.IsAttribute))
+                Blend(now, output);
+
             foreach (LightState light in _lights.Values)
                 light.Put(output, touched);
+        }
+
+        // An effect that adds, masks or subtracts: an intensity its wave from the brightness of each
+        // light, a color its color from the light of each cell, a pattern its light from each pixel.
+        private void Blend(EffectNow now, byte[] output)
+        {
+            string blend = now.Effect.Blend;
+            switch (now.Effect.Kind)
+            {
+                case Effect.IntensityKind:
+                    foreach (EffectTarget target in now.Rig.Targets)
+                    {
+                        double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
+                        StateOf(target, output).BlendLevel(blend, EffectEngine.Intensity(now.Effect, phase, target.Light.Id, now.Size), now.Level);
+                    }
+
+                    break;
+
+                case Effect.PixelKind:
+                    foreach (EffectPixel pixel in now.Rig.Pixels)
+                    {
+                        (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(now.Effect, now.Rig, pixel, now.Cycles, now.Size);
+                        StateOf(pixel.Target, output).BlendLight(pixel.Cell, color.Times(bright), blend, now.Level);
+                    }
+
+                    break;
+
+                default:
+                    foreach (EffectTarget target in now.Rig.Targets)
+                    {
+                        double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
+                        StateOf(target, output).BlendColor(EffectEngine.ColorOf(now.Effect, phase, now.Size), blend, now.Level);
+                    }
+
+                    break;
+            }
         }
 
         public void PutAttributes(byte[] output, HashSet<int>? touched)
@@ -84,15 +128,40 @@ internal partial class Desk
             foreach (LightState light in _lights.Values)
                 light.PutAttributes(output, touched);
 
-            // Every movement from where the head points without effects; the one started last
-            // takes each axis it uses.
-            Dictionary<int, (double Pan, double Tilt)> where = [];
-            foreach (EffectNow now in effects.Where(item => item.Effect.IsMovement))
+            // The intensities on attributes (a zoom, the strobe): those that mix as usual take the
+            // channel over from the rest as far as their fader is up, the one started last having the
+            // last word; then those that add, each swinging it around where it is taken already.
+            foreach (EffectNow now in effects.Where(item => item.Effect.IsAttribute && item.Effect.MixesAsUsual)
+                .Concat(effects.Where(item => item.Effect.IsAttribute && !item.Effect.MixesAsUsual)))
             {
+                double middle = (now.Effect.Low + now.Effect.High) / 200.0;
+                foreach (EffectTarget target in now.Rig.Targets)
+                {
+                    if (target.Attribute < 0 || target.Attribute >= output.Length)
+                        continue;
+
+                    double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
+                    double value = EffectEngine.AttributeValue(now.Effect, phase, target.Light.Id, now.Size);
+                    double rest = AxisOf(output, target.Attribute, target.AttributeFine);
+                    double result = now.Effect.MixesAsUsual ? rest + ((value - rest) * now.Level) : rest + ((value - middle) * now.Level);
+                    PutAxis(output, target.Attribute, target.AttributeFine, Math.Clamp(result, 0, 1), touched);
+                }
+            }
+
+            // Every movement that mixes as usual from where the head points without effects; the one
+            // started last takes each axis it uses. Then the movements that add, each from where the
+            // head is taken already, in the order they started.
+            Dictionary<int, (double Pan, double Tilt)> where = [];
+            foreach (EffectNow now in effects.Where(item => item.Effect.IsMovement && item.Effect.MixesAsUsual)
+                .Concat(effects.Where(item => item.Effect.IsMovement && !item.Effect.MixesAsUsual)))
+            {
+                bool adds = !now.Effect.MixesAsUsual;
                 foreach (EffectTarget target in now.Rig.Targets)
                 {
                     if (!where.TryGetValue(target.Light.Id, out (double Pan, double Tilt) start))
                         where[target.Light.Id] = start = (AxisOf(output, target.Pan, target.PanFine), AxisOf(output, target.Tilt, target.TiltFine));
+                    if (adds)
+                        start = (AxisOf(output, target.Pan, target.PanFine), AxisOf(output, target.Tilt, target.TiltFine));
 
                     double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
                     (double pan, double tilt) = Moved(now.Effect, target, phase, start.Pan, start.Tilt, now.Size, now.Level);
@@ -229,6 +298,99 @@ internal partial class Desk
             // a color of its own, and a cell less than fully bright came out paler instead of darker.
             TintCell(cell, color, amount);
             RaiseCell(cell, amount);
+        }
+
+        // An intensity that adds, masks or subtracts: its wave, 0-1, on the brightness of every cell
+        // (or of a light without cells), as much as "amount" says. A dark cell without a color that
+        // gets light comes up white.
+        public void BlendLevel(string blend, double wave, double amount)
+        {
+            if (amount <= 0)
+                return;
+
+            _lit |= blend == Effect.AddBlend && wave > 0;
+            if (_cells.Length == 0)
+            {
+                _gel = Blended(_gel, wave, blend, amount);
+                return;
+            }
+
+            for (int index = 0; index < _cells.Length; index++)
+            {
+                CellState state = _cells[index];
+                double bright = Blended(state.Brightness, wave, blend, amount);
+                if (bright == state.Brightness)
+                    continue;
+
+                if (bright > state.Brightness)
+                    state.Shares ??= SharesOf(index, EffectEngine.Rgb.White);
+                state.Brightness = bright;
+                state.Changed = true;
+            }
+        }
+
+        // A color that adds, masks or subtracts: its color, at full, on the light of every cell. A
+        // light without color cells is left alone.
+        public void BlendColor(EffectEngine.Rgb color, string blend, double amount)
+        {
+            for (int index = 0; index < _cells.Length; index++)
+                BlendLight(index, color, blend, amount);
+        }
+
+        // A pixel that adds, masks or subtracts: its light (its color as bright as it is there) on the
+        // light of the cell (-1 for the whole of a light without cells), as much as "amount" says.
+        public void BlendLight(int cell, EffectEngine.Rgb light, string blend, double amount)
+        {
+            if (amount <= 0)
+                return;
+
+            if (cell < 0)
+            {
+                double level = Math.Max(light.R, Math.Max(light.G, light.B));
+                _lit |= blend == Effect.AddBlend && level > 0;
+                _gel = Blended(_gel, level, blend, amount);
+                return;
+            }
+
+            CellState state = _cells[cell];
+            EffectEngine.Rgb under = LightOf(cell);
+            var mixed = new EffectEngine.Rgb(
+                Blended(under.R, light.R, blend, amount),
+                Blended(under.G, light.G, blend, amount),
+                Blended(under.B, light.B, blend, amount));
+            double bright = Math.Max(mixed.R, Math.Max(mixed.G, mixed.B));
+            if (bright == state.Brightness && mixed == under)
+                return;
+
+            if (bright > 0)
+                state.Shares = SharesOf(cell, mixed);
+            _lit |= blend == Effect.AddBlend && bright > 0;
+            state.Brightness = bright;
+            state.Changed = true;
+        }
+
+        // The light of a cell as it is now: its color as bright as the cell, each part 0-1.
+        private EffectEngine.Rgb LightOf(int index)
+        {
+            CellState state = _cells[index];
+            if (state.Shares is not { } shares || state.Brightness <= 0)
+                return EffectEngine.Rgb.Black;
+
+            (double red, double green, double blue) = FixtureLooks.ColorOfCell(_target.Light.Channels, _target.Cells[index].Offsets, shares);
+            return new EffectEngine.Rgb(red, green, blue).Times(state.Brightness);
+        }
+
+        // What adds, masks or subtracts makes of one part of the light, 0-1: "under" as it is, "over"
+        // what the effect gives, "amount" how much of the effect there is.
+        private static double Blended(double under, double over, string blend, double amount)
+        {
+            return blend switch
+            {
+                Effect.AddBlend => Math.Min(1, under + (over * amount)),
+                Effect.SubtractBlend => Math.Max(0, under - (over * amount)),
+                Effect.MaskBlend => under * (1 - amount + (amount * over)),
+                _ => under,
+            };
         }
 
         // Writes the light back into the output, the cells that changed.

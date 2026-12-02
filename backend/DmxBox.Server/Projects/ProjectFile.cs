@@ -376,9 +376,12 @@ internal sealed class ProjectFileSound
 /// </summary>
 internal sealed class ProjectFileEffect
 {
-    /// <summary>Its number, 1-64.</summary>
+    /// <summary>Its number, 1-64; none for a layer of an effect.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Number { get; set; }
 
+    /// <summary>Its name; none for a layer of an effect.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 
     /// <summary>"movement", "intensity", "color" or "pixel".</summary>
@@ -395,7 +398,8 @@ internal sealed class ProjectFileEffect
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<int>? Lights { get; set; }
 
-    /// <summary>Cycles a minute. A file that does not say means 30.</summary>
+    /// <summary>Cycles a minute. A file that does not say means 30; none for a layer, which runs at its effect's.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Speed { get; set; }
 
     /// <summary>Per cent. A file that does not say means 100.</summary>
@@ -451,6 +455,78 @@ internal sealed class ProjectFileEffect
     /// <summary>Chooses the random order and shapes; none for 0.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Seed { get; set; }
+
+    /// <summary>"add", "mask" or "subtract" (version 15); none to mix as its kind does.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Blend { get; set; }
+
+    /// <summary>A movement: per cent of its size across (version 15); none for 100.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Width { get; set; }
+
+    /// <summary>A movement: per cent of its size up and down (version 15); none for 100.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Height { get; set; }
+
+    /// <summary>A movement: degrees it is turned (version 15); none for 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rotation { get; set; }
+
+    /// <summary>A Lissajous figure: how often the pan and the tilt swing in a cycle; none for 3 and 2.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? Swings { get; set; }
+
+    /// <summary>A drawn movement: its points, pan and tilt in turn, in per cent from its middle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<double>? Points { get; set; }
+
+    /// <summary>A drawn movement: true for a smooth curve through its points; none for straight lines.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Smooth { get; set; }
+
+    /// <summary>"bounce" there and back (version 15); none for a loop.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Run { get; set; }
+
+    /// <summary>Cycles it runs before it stays at its end (version 15); none for ever.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Times { get; set; }
+
+    /// <summary>Per cent of a cycle it starts into it (version 15); none for 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Offset { get; set; }
+
+    /// <summary>An intensity: what its wave moves, like "zoom" (version 15); none for the brightness.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Attribute { get; set; }
+
+    /// <summary>An intensity on an attribute: the lowest and highest it puts the channel, per cent; none for 0 and 100.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<int>? Range { get; set; }
+
+    /// <summary>Its layers besides itself (version 15), each written as an effect without a number, name or speed; none for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFileEffect?>? Layers { get; set; }
+
+    /// <summary>A layer: how fast it runs as a share of its effect's speed; none for 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? SpeedFactor { get; set; }
+
+    /// <summary>What of the sound it follows: "level", "bass", "mid", "treble" or "beat" (version 15); none for nothing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Follows { get; set; }
+
+    /// <summary>The sound input it follows, as a Sound to light names it; none for the PC's default recording device.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Input { get; set; }
+
+    /// <summary>What the sound changes: "size" or "spread"; none for its level.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Changes { get; set; }
+
+    /// <summary>How much the sound changes it, per cent; none for 100.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Depth { get; set; }
 }
 
 /// <summary>A memory that holds a sequence, as it stands in a project file.</summary>

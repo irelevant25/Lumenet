@@ -225,8 +225,10 @@ internal partial class Desk
                 return;
             }
 
-            RaiseCell(cell, amount);
+            // The color first: a dark cell takes the pattern's color as it is. Raised first, it got white as
+            // a color of its own, and a cell less than fully bright came out paler instead of darker.
             TintCell(cell, color, amount);
+            RaiseCell(cell, amount);
         }
 
         // Writes the light back into the output, the cells that changed.

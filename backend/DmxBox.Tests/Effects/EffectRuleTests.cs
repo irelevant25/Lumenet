@@ -208,6 +208,39 @@ public sealed class EffectRuleTests
     }
 
     [Fact]
+    public void APixelPatternOfOneColorOnDarkCellsIsThatColorDimmedNeverPaler()
+    {
+        _desk.SetStage(Plan(Bar()));
+        // A red ripple: rings of red on black. On the flanks of a ring a cell is a darker red, never a paler one.
+        Start(new Effect(1, "Ripple", Effect.PixelKind, "ripple") { Lights = [4], Speed = 60, Colors = ["#ff0000"] });
+
+        var reds = new HashSet<int>();
+        for (int step = 0; step < 16; step++)
+        {
+            for (int cell = 0; cell < 4; cell++)
+            {
+                int[] rgb = Output(41 + (cell * 3), 3);
+                Assert.Equal([0, 0], rgb[1..]);   // no green and no blue
+                reds.Add(rgb[0]);
+            }
+
+            _time.Pass(1.0 / 16);
+        }
+
+        Assert.Contains(reds, red => red is > 0 and < 255);   // the flanks were there
+    }
+
+    [Fact]
+    public void APixelPatternUnderItsFaderAtHalfKeepsItsColorsAndIsDarker()
+    {
+        _desk.SetStage(Plan(Bar()));
+        Start(new Effect(1, "Rainbow", Effect.PixelKind, "rainbow") { Lights = [4], Speed = 60 });
+        _desk.SetEffectControl(1, "level", 50);
+
+        Assert.Equal([128, 0, 0], Output(41, 3));   // the first cell half as bright, and still red
+    }
+
+    [Fact]
     public void AMovementMovesAHeadFromWhereItPointsAndItsFaderScalesTheShape()
     {
         _desk.SetStage(Plan(Head()));

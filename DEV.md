@@ -1435,7 +1435,8 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1110 tests; only the channels the sequences light going to the pages; the way back into a show: the start options and the last
+`dotnet test backend/DmxBox.sln` (1112 tests; a pixel pattern of one color on dark cells, and under its fader at
+half, dimmed in its own color and never paler; only the channels the sequences light going to the pages; the way back into a show: the start options and the last
 project, the live state taken and put back through JSON (the stack, a fade that goes on, effects, clocks,
 sounds coming in or staying off, paused ones), the recovery asking, continuing by itself, starting clean,
 opening its project or saying it is gone, the box's uptime and the light coming back in, the hub's whole round

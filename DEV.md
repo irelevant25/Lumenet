@@ -1468,7 +1468,9 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1156 tests; Effects 2: the patterns wipe, checker, spiral, fire and rain,
+`dotnet test backend/DmxBox.sln` (1159 tests; example 13, Layered effects: its lights of cells only, its heads
+from the library with every attribute its effects move found on them, a gobo rotation beside a rotating gobo
+wheel, and its console playing every effect; Effects 2: the patterns wipe, checker, spiral, fire and rain,
 bars and rings in all their colors and sparkles in each, add, mask and subtract on top of the effects that mix
 as usual and a movement that adds, square, triangle, Lissajous and drawn movements with their width, height
 and rotation, runs there and back, times and offsets and the preview of a round, intensities on a zoom, a gobo

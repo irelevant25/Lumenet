@@ -169,6 +169,15 @@ describe('effects on the page', () => {
     expect(attributeChannel(channels, 'gobo')).toBe(6);
     expect(attributeChannel(channels, 'goborotation')).toBe(7);
     expect(attributeChannel(channels, 'iris')).toBe(-1);
+    // a rotating gobo wheel chooses the gobos; the rotation is the channel of its own beside it
+    const turning = [
+      { name: 'Rotating Gobo Wheel', code: 'X' },
+      { name: 'Gobo Rotation', code: 'X' },
+      { name: 'Static Gobo Wheel', code: 'X' },
+    ];
+    expect(attributeChannel(turning, 'goborotation')).toBe(1);
+    expect(attributeChannel(turning, 'gobo')).toBe(2);
+    expect(attributeChannel(turning.slice(0, 1), 'goborotation')).toBe(0);
 
     // the head of the library has a color wheel but no zoom; a light of letters has a strobe at S
     expect(fitsKind(plan.lights[4], 'intensity', plan, 'zoom')).toBe(false);

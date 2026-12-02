@@ -56,7 +56,7 @@ public sealed class ExampleProjectTests : IDisposable
     public void TheExamplesGoFromOneThingToAllOfIt()
     {
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light"],
+            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects"],
             _store.List().Examples);
     }
 
@@ -341,6 +341,50 @@ public sealed class ExampleProjectTests : IDisposable
             }
 
             Assert.Equal(shortcuts.Length, shortcuts.Select(shortcut => shortcut.Value.GetString()).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void TheLayeredEffectsExampleShowsEffects2OnLightsOfCellsAndOnHeadsFromTheLibrary()
+    {
+        _store.OpenExample("13 Layered effects");
+        Effect[] effects = _desk.GetEffects();
+        StagePlan stage = _desk.Stage;
+        Effect[] layers = [.. effects.SelectMany(effect => effect.AllLayers)];
+
+        // Lights of cells only (no dimmer), and heads from the library with the attributes the effects move.
+        Assert.Contains(stage.Lights, light => light.Channels == string.Concat(Enumerable.Repeat("RGB", 16)));
+        Assert.Contains(stage.Lights, light => light.Channels == string.Concat(Enumerable.Repeat("RGBW", 8)));
+        Assert.Equal("Auro Spot Z300", Assert.Single(stage.Types).Model);
+
+        // Something of each step of Effects 2.
+        Assert.True(effects.Count(effect => effect.Layers.Length > 0) >= 10);
+        Assert.Contains(layers, layer => layer.Blend == Effect.MaskBlend);
+        Assert.Contains(layers, layer => layer.Blend == Effect.AddBlend && layer.IsMovement);
+        Assert.Contains(layers, layer => layer.Shape is "fire" or "rain" or "checker" or "spiral" or "wipe");
+        Assert.Contains(effects, effect => effect.Shape == "drawn" && effect.Points.Length >= 6);
+        Assert.Contains(effects, effect => effect.Run == Effect.Bounce);
+        Assert.Contains(layers, layer => layer.Follows != "");
+        Assert.Equal(
+            ["focus", "frost", "gobo", "goborotation", "prism", "strobe", "zoom"],
+            layers.Where(layer => layer.IsAttribute).Select(layer => layer.Attribute).Distinct().Order(StringComparer.Ordinal));
+
+        // Every intensity on an attribute finds its channel on the heads.
+        foreach (Effect layer in layers.Where(layer => layer.IsAttribute))
+            Assert.Equal(4, EffectRig.Of(stage, layer).Targets.Count(target => target.Attribute >= 0));
+
+        // The console plays every effect, on two pages; every effect starts and goes out again.
+        int[] played = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls).SelectMany(control => control.Targets)
+            .Where(target => target.Kind == ConsoleTarget.EffectKind).Select(target => target.Number).Distinct().Order()];
+        Assert.Equal(effects.Select(effect => effect.Number), played);
+        Assert.Equal(["Wall and PARs", "Heads"], _desk.ConsolePlan.Pages.Select(page => page.Name));
+        foreach (Effect effect in effects)
+        {
+            byte[] before = _desk.GetOutput();
+            _desk.SetEffectControl(effect.Number, "level", 100);
+            Assert.True(_desk.GetEffectPlayback(effect.Number).Running);
+            _desk.SetEffectControl(effect.Number, "level", 0);
+            Assert.Equal(before, _desk.GetOutput());
         }
     }
 

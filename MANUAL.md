@@ -530,6 +530,15 @@ the top, one line each.
     the pars every beat, the bars every 2nd, the heads every 4th), eight looks and the eight effects, which
     run with the tempo of the music. The page Heads has a second Sound to light of the same input with 16
     bars, whose tempo does not count, with buttons of the beat that follow it, the pad, positions and colors.
+  * **13 Layered effects:** the effects of Effects 2 on lights of every kind: a wall of six LED bars of 16
+    cells and two side bars of 8 (lights of cells only), six PARs, and four moving heads from the library
+    (the Cameo Auro Spot Z300, with zoom, focus, a prism, gobo wheels, frost and a strobe). On the wall a
+    rainbow seen through bars that mask it, fire with embers, rain over a gradient, a checker, a spiral, a
+    wipe there and back and a ripple that follows the bass; on the PARs a wave there and back and a
+    breathing mask over the looks; on the heads a Lissajous fan with its zoom, a star drawn point by point
+    with turning gobos and frost, a circle on a circle, a square on its corner, a gobo chase, the prism and
+    the zoom, and a strobe that swells. It is played from two pages of the console, **Wall and PARs** and
+    **Heads**, with the looks, live faders for speeds and sizes, the pad and the tempo.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.

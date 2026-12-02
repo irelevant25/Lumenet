@@ -65,6 +65,15 @@ public sealed class EffectAttributeTests
         Assert.Equal(3, EffectAttributes.ChannelOf(spot, EffectAttributes.Strobe));  // the shutter
         Assert.Equal(10, EffectAttributes.ChannelOf(spot, EffectAttributes.Temperature));
         Assert.Equal(11, EffectAttributes.ChannelOf(spot, EffectAttributes.Frost));
+
+        // A rotating gobo wheel chooses gobos; the rotation is the channel of its own beside it.
+        FixtureType turning = spot with
+        {
+            Channels = [new FixtureChannel("Rotating Gobo Wheel", "X"), new FixtureChannel("Gobo Rotation", "X"), new FixtureChannel("Static Gobo Wheel", "X")],
+        };
+        Assert.Equal(1, EffectAttributes.ChannelOf(turning, EffectAttributes.GoboRotation));
+        Assert.Equal(2, EffectAttributes.ChannelOf(turning, EffectAttributes.Gobo));
+        Assert.Equal(0, EffectAttributes.ChannelOf(turning with { Channels = turning.Channels[..1] }, EffectAttributes.GoboRotation));
     }
 
     [Fact]

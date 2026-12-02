@@ -215,16 +215,19 @@ function attributeFit(channel: { name: string; code: string }, attribute: Effect
   const name = channel.name.toLowerCase();
   const gobo = name.includes('gobo');
   const turns = name.includes('rot') || name.includes('spin') || name.includes('index');
+  const wheel = name.includes('wheel');
   switch (attribute) {
     case 'zoom':
     case 'focus':
     case 'iris':
     case 'frost':
       return name.includes(attribute) ? 1 : 0;
+    // "Rotating Gobo Wheel" chooses the gobos that turn: a gobo wheel, and a gobo rotation only where
+    // the light has no "Gobo Rotation" of its own
     case 'gobo':
-      return gobo && !turns ? 1 : 0;
+      return gobo && !turns ? 2 : gobo && wheel ? 1 : 0;
     case 'goborotation':
-      return gobo && turns ? 1 : 0;
+      return gobo && turns ? (wheel ? 1 : 2) : 0;
     case 'prism':
       return name.includes('prism') ? (turns ? 2 : 1) : 0;
     case 'strobe':

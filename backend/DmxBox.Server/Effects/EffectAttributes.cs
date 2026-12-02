@@ -53,13 +53,17 @@ internal static class EffectAttributes
         bool gobo = name.Contains("gobo", StringComparison.Ordinal);
         bool turns = name.Contains("rot", StringComparison.Ordinal) || name.Contains("spin", StringComparison.Ordinal)
             || name.Contains("index", StringComparison.Ordinal);
+        bool wheel = name.Contains("wheel", StringComparison.Ordinal);
         return attribute switch
         {
             Zoom => name.Contains("zoom", StringComparison.Ordinal) ? 1 : 0,
             Focus => name.Contains("focus", StringComparison.Ordinal) ? 1 : 0,
             Iris => name.Contains("iris", StringComparison.Ordinal) ? 1 : 0,
-            Gobo => gobo && !turns ? 1 : 0,
-            GoboRotation => gobo && turns ? 1 : 0,
+
+            // "Rotating Gobo Wheel" chooses the gobos that turn: a gobo wheel, and a gobo rotation only
+            // where the light has no "Gobo Rotation" of its own.
+            Gobo => gobo && !turns ? 2 : gobo && wheel ? 1 : 0,
+            GoboRotation => gobo && turns ? (wheel ? 1 : 2) : 0,
             Prism => name.Contains("prism", StringComparison.Ordinal) ? (turns ? 2 : 1) : 0,
             Strobe => name.Contains("strobe", StringComparison.Ordinal) ? 2 : channel.Code == "S" || name.Contains("shutter", StringComparison.Ordinal) ? 1 : 0,
             Temperature => name.Contains("temp", StringComparison.Ordinal) || name.Contains("cto", StringComparison.Ordinal)

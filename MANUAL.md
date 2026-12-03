@@ -83,7 +83,7 @@ sudo ./install.sh            # or: sudo ./install.sh --screen
 * `install.sh` installs what the desk needs and the system lacks (OpenSSL, the certificates of the web, ALSA),
   makes the user `lumenet` the desk runs as (in the groups audio and dialout), puts the desk in /opt/lumenet
   and its shows, settings and sounds in /var/lib/lumenet, and starts it. At its end it says the addresses of
-  the desk (http://<address>:5080) and the LAN password.
+  the desk (`http://<address>:5080`) and the LAN password.
 * **LAN** is on from the start. Only a page on the computer itself switches it off or changes the password:
   the page on its own screen.
 * **--screen:** the desk also shows full screen on a screen of the computer (Chromium; the script installs
@@ -285,7 +285,7 @@ the top, one line each.
 
 ![The Main view with the row of effects under the memories and six effect keys among the independents](docs/screenshots/main-effects.png)
 
-![The Memories view: the levels of memory 3 for every channel](docs/screenshots/memories.png)
+![The Memories view: the levels of memory 1, Warm, of example 11 for every channel](docs/screenshots/memories.png)
 
 * **The Memories view** shows what is stored. The memory keys along the top choose a memory, each with the
   two lines of its note under it, and the table under them shows the level that memory holds for each of
@@ -307,7 +307,7 @@ the top, one line each.
     is changed on the Sequences view, so only the note can change here. Each change is a step of Undo, and
     while the stack is live nothing changes.
 
-![The Stage view: the stack of the example concert at the left, live on step 5.0, the rig in its live colors, the LED bar chosen and its faders in the panel](docs/screenshots/stage.png)
+![The Stage view with its side panels hidden: example 13 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
 
 * **The Stage view** is a plan of the stage seen from above, for programming without the rig: a grid of
   squares (16 by 10 at first), the audience below it, and the lights of the rig on it, each in the color
@@ -861,7 +861,7 @@ yellow. A sequence runs while the fader of its memory is up: it starts at its fi
 leaves zero, and the fader dims what it gives, like a look. It moves no fader; the channel faders show what
 it gives in red.
 
-![The Sequences view: the rainbow of the LED bar, six steps of a fixture in a loop, step 5 running](docs/screenshots/sequences.png)
+![The Sequences view: Party medium of example 11, five steps (a mood, a position and three effects) played once, step 5 running](docs/screenshots/sequences.png)
 
 * Choose a memory with the keys along the top; the two lines of its note stand under each. Add step puts
   in a step like the last one that is no release, on the next channel or memory. Every change goes to the
@@ -1064,7 +1064,7 @@ rainbow, bars move over the cells of LED bars. It works on the lights of a group
 plan; a pixel effect works on every cell of its lights, by where the cell is on the stage. A project has up to
 512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same. An effect can have up to three layers besides itself, each a shape of its own on lights of its own, and any of them can follow the sound (see [Layers](#layers) and [Following the sound](#following-the-sound)).
 
-![The Effects view: the effects of the example 7 Effects, four of them running, and effect 1, a circle of the heads, in the editor with its preview](docs/screenshots/effects.png)
+![The Effects view: example 13 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
 
 ### The Effects view
 

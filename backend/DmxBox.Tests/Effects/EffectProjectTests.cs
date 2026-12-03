@@ -72,6 +72,30 @@ public sealed class EffectProjectTests
     }
 
     [Fact]
+    public void ALayerSwitchedOffMakesTheFileVersion16AndComesBackOff()
+    {
+        static JsonElement Effects(string text) => JsonDocument.Parse(text).RootElement.GetProperty("effects").Clone();
+        static int VersionOf(string text) => JsonDocument.Parse(text).RootElement.GetProperty("version").GetInt32();
+
+        _desk.SetStage(TwoHeads());
+        Effect layered = Circle() with { Layers = [new Effect(3, "", Effect.ColorKind, "rainbow") { Lights = [7] }] };
+        _desk.SetEffect(layered);
+        Assert.Equal(15, VersionOf(ProjectFormat.WriteText(_desk.GetProject().Content)));   // layers, all on
+
+        _desk.SetEffect(layered with { Layers = [layered.Layers[0] with { Disabled = true }] });
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        Assert.Equal(16, VersionOf(text));
+        JsonElement effect = Effects(text)[0];
+        Assert.True(effect.GetProperty("layers")[0].GetProperty("disabled").GetBoolean());
+        Assert.False(effect.TryGetProperty("disabled", out _));   // the effect's own layer is on: not written
+
+        var loaded = new Desk(_time);
+        loaded.ReplaceProject(ProjectFormat.ReadText(text));
+        Effect back = loaded.GetEffects()[0];
+        Assert.Equal((false, true), (back.Disabled, back.Layers[0].Disabled));
+    }
+
+    [Fact]
     public void LayersAndTheSoundAnEffectFollowsComeBackWholeFromTheFile()
     {
         _desk.SetStage(TwoHeads());

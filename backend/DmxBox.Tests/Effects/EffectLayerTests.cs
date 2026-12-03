@@ -44,6 +44,44 @@ public sealed class EffectLayerTests
     }
 
     [Fact]
+    public void ALayerThatIsSwitchedOffGivesNothingAndTheOthersPlayOn()
+    {
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Par()));
+        Effect both = On(1, Effect.ColorKind, "chase", 1) with
+        {
+            Colors = ["#ff0000"],
+            Layers = [On(1, Effect.IntensityKind, "rampup", 1)],
+        };
+        Start(both);
+        _time.Pass(0.25);
+        Assert.Equal([64, 255, 0, 0], Output(1, 4));     // red, as bright as the intensity, a quarter up
+
+        _desk.SetEffect(both with { Layers = [both.Layers[0] with { Disabled = true }] });
+        Assert.Equal([255, 255, 0, 0], Output(1, 4));    // the intensity is off: the color lights the PAR itself
+
+        _desk.SetEffect(both with { Disabled = true });
+        Assert.Equal([64, 255, 255, 255], Output(1, 4)); // the effect's own layer is off: the intensity alone, white
+        Assert.True(_desk.GetEffectPlayback(1).Running);
+
+        // an effect alone is never off: it would give nothing
+        _desk.SetEffect(both with { Disabled = true, Layers = [] });
+        Assert.False(_desk.GetEffects()[0].Disabled);
+        Assert.Equal([255, 255, 0, 0], Output(1, 4));
+    }
+
+    [Fact]
+    public void ALayerThatIsSwitchedOffHearsNoSound()
+    {
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Par()));
+        Effect layer = On(1, Effect.IntensityKind, "sine", 1) with { Follows = "bass", Input = "output:" };
+        _desk.SetEffect(On(1, Effect.ColorKind, "rainbow", 1) with { Layers = [layer with { Disabled = true }] });
+        Assert.Empty(_desk.FollowedInputs());
+
+        _desk.SetEffect(On(1, Effect.ColorKind, "rainbow", 1) with { Layers = [layer] });
+        Assert.Equal(["output:"], _desk.FollowedInputs());
+    }
+
+    [Fact]
     public void ALayerRunsAtItsShareOfTheEffectsSpeedFromItsOwnStart()
     {
         _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Par(), EffectRuleTests.Par(id: 6, address: 5, x: 3)));
@@ -99,9 +137,13 @@ public sealed class EffectLayerTests
         _desk.HearSound("output:", 0, 0, 0, 0, beat: true);
         Assert.Equal(255, Output(1, 1)[0]);
         _time.Pass(0.12);
-        Assert.Equal(94, Output(1, 1)[0]);    // to a third in an eighth of a second
+        Assert.Equal(85, Output(1, 1)[0]);    // to about a third in an eighth of a second
         _time.Pass(0.18);
-        Assert.Equal(21, Output(1, 1)[0]);
+        Assert.Equal(9, Output(1, 1)[0]);
+        _time.Pass(0.08);
+        Assert.Equal(0, Output(1, 1)[0]);     // and dark before the next beat at 120 BPM, not glowing on at 1 or 2
+        _desk.HearSound("output:", 0, 0, 0, 0, beat: true);
+        Assert.Equal(255, Output(1, 1)[0]);
     }
 
     [Fact]

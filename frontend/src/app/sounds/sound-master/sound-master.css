@@ -39,6 +39,14 @@ lm-fader {
   width: var(--key-w);
 }
 
+/* Standing with the words of its scale, the fader stays in the middle and needs 70 pixels: the cap (30),
+   and on each side the marks past it and the words right of them. It reaches into the padding at each
+   side, so the column gets wider than the keys only as much as that is not enough (to 52 pixels). */
+lm-fader.words {
+  width: max(calc(var(--key-w) + 18px), 70px);
+  margin-inline: -9px;
+}
+
 /* muted: the fader can be set, but nothing goes out */
 lm-fader.off {
   opacity: 0.45;

@@ -159,7 +159,7 @@ internal partial class Desk
                 {
                     state.Sounds.Add(new SoundRunState(
                         index + 1, run.Level, run.Moving, run.MoveFrom, run.MoveTo, run.MoveStart, run.MoveTime, run.Voice,
-                        run.Ended, run.Position, run.StartOrder, run.Length, run.EndFading, run.Paused, run.Unheard));
+                        run.Ended, run.Position, run.StartOrder, run.Length, run.EndFading, run.Paused, run.Unheard, run.HandPaused));
                 }
             }
 
@@ -310,6 +310,7 @@ internal partial class Desk
             {
                 run.StartAt = kept.Position > 0 ? kept.Position : null;
                 run.StartPaused = kept.Paused;
+                run.StartHandPaused = kept.HandPaused;
                 if (soundFade > 0 && !kept.Moving && kept.Level > 0)
                 {
                     run.Moving = true;

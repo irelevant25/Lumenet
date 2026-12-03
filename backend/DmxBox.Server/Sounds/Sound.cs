@@ -32,8 +32,14 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
     /// <summary>The level of a sound that gives nothing, in decibels: the bottom of every level.</summary>
     public const double MinDecibels = -100;
 
-    /// <summary>The highest level of a sound, in decibels: its file as it is.</summary>
+    /// <summary>The highest volume of all sounds, in decibels: the sounds as their levels have them.</summary>
     public const double MaxDecibels = 0;
+
+    /// <summary>
+    /// The highest level of a sound itself, in decibels: 10 dB over its file as it is (0 dB), for a file that is
+    /// too quiet, as the fader of a mixer goes. A loud file over 0 dB can clip.
+    /// </summary>
+    public const double MaxLevelDecibels = 10;
 
     /// <summary>The slowest a sound can be played (its pitch stays).</summary>
     public const double MinSpeed = 0.5;
@@ -66,8 +72,9 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
     public bool Loop { get; init; }
 
     /// <summary>
-    /// Its level, in decibels: <see cref="MinDecibels"/> (nothing) to <see cref="MaxDecibels"/> (its file as it
-    /// is); its fader at full gives this. A track of the mixer plays at this level on PLAYER L/R.
+    /// Its level, in decibels: <see cref="MinDecibels"/> (nothing) through 0 dB (its file as it is) to
+    /// <see cref="MaxLevelDecibels"/>; its fader at full gives this. A track of the mixer plays at this level on
+    /// PLAYER L/R (whose fader goes to +10 dB too).
     /// </summary>
     public double Decibels { get; init; }
 
@@ -210,8 +217,8 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
     private void CheckDecibels(string where)
     {
         // "Not a number" fails both comparisons, so it is refused as well.
-        if (!(Decibels >= MinDecibels && Decibels <= MaxDecibels))
-            throw new DeskException(Text($"{where}: its level goes from {MinDecibels} dB (nothing) to {MaxDecibels} dB, not {Decibels}."));
+        if (!(Decibels >= MinDecibels && Decibels <= MaxLevelDecibels))
+            throw new DeskException(Text($"{where}: its level goes from {MinDecibels} dB (nothing) to {MaxLevelDecibels} dB, not {Decibels}."));
     }
 
     private static double Fade(double time, string where, string which)

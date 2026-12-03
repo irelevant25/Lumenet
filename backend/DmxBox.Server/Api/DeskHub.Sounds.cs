@@ -79,12 +79,12 @@ internal partial class DeskHub
     }
 
     /// <summary>
-    /// Works the playback of a sound: its key and its fader, see <see cref="Desk.SetSoundControl"/>.
-    /// A fader moved goes to the other UIs, like a fader; a key to every UI.
+    /// Works the playback of a sound: its key, its fader, and Play, Pause and Stop of the Sounds view, see
+    /// <see cref="Desk.SetSoundControl"/>. A fader moved goes to the other UIs, like a fader; the rest to every UI.
     /// </summary>
     /// <param name="number">The sound, 1-64.</param>
-    /// <param name="control">"go", "toggle" or "level".</param>
-    /// <param name="value">1 or 0 for "go", per cent for "level".</param>
+    /// <param name="control">"go", "toggle", "level", "pause" or "stop".</param>
+    /// <param name="value">1 or 0 for "go" and "pause", per cent for "level".</param>
     /// <returns>The playback after the change.</returns>
     public async Task<SoundPlayback> SetSoundControl(int number, string control, double value)
     {

@@ -1,0 +1,109 @@
+/* The form of an editor, shared by the effect editor and the sound editor (each names this file, and has
+   a stylesheet of its own besides): columns of fields side by side, each field in a row with its name at
+   the left and the field at the right. Every column is as wide as the others (a name of --name-w, a field
+   of --field-w), so nothing gets wider when a field grows, and the columns of one editor stand in line. */
+:host {
+  --name-w: 100px;
+  --field-w: 260px;
+}
+
+/* two columns of fields, each as wide as it needs (less where the room is less), the room that is left
+   at the right */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  justify-content: start;
+  align-items: start;
+  gap: 5px 32px;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: var(--name-w) minmax(0, var(--field-w));
+  align-items: center;
+  gap: 5px 12px;
+}
+
+.part > label,
+.label {
+  color: var(--legend-dim);
+}
+
+/* the name of a group of fields stands at its top */
+.label {
+  align-self: start;
+  padding-top: 5px;
+}
+
+input:not([type='checkbox'], [type='radio'], [type='color']),
+select {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+}
+
+.part > input:not([type='checkbox']),
+.part > select {
+  width: 100%;
+}
+
+/* a box that is a field of its own (Disabled, Loop): at the left of its row */
+input.check {
+  justify-self: start;
+  margin: 0;
+}
+
+/* fields that share a row: the words between them, and the fields as wide as a number needs */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.pair input:not([type='checkbox']) {
+  width: 5em;
+}
+
+.dim {
+  color: var(--legend-dim);
+}
+
+button.text {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px dashed var(--legend-dim);
+  border-radius: 4px;
+  background: none;
+  color: var(--legend);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- a small screen: the columns side by side while the width has room for them; under each other
+   below that, with one column of names for all, so that the fields start in one line */
+:host-context(.mobile) {
+  container: editor-form / inline-size;
+}
+
+@container editor-form (max-width: 760px) {
+  .columns {
+    grid-template-columns: var(--name-w) minmax(0, 1fr);
+    align-items: center;
+    gap: 5px 12px;
+  }
+
+  .part {
+    display: contents;
+  }
+}

@@ -61,19 +61,52 @@ internal static class EffectEngine
     /// starts as far into its cycle as its offset says, stays at the end of its last cycle once it
     /// has run its times, and runs there and back when it bounces (the way back counting downwards).
     /// </summary>
-    public static double RunAt(Effect effect, double cycles)
+    public static double RunAt(Effect effect, double cycles) => LayerRunAt(effect, effect, cycles);
+
+    /// <summary>
+    /// The cycles a layer of an effect is at, as its shapes take them, after "cycles" of the effect since
+    /// it started: at its share of the effect's speed, from its own offset, standing where the effect's
+    /// times stop the effect, and there and back over each of its own cycles when the effect runs there
+    /// and back. So a layer runs as its preview shows it: the offset of the effect itself does not move
+    /// it, and a layer at a quarter of the speed never jumps where a round of its effect begins again.
+    /// </summary>
+    /// <param name="effect">The effect.</param>
+    /// <param name="layer">The effect itself (its first layer) or one of its layers.</param>
+    /// <param name="cycles">How many cycles the effect has run since it started.</param>
+    public static double LayerRunAt(Effect effect, Effect layer, double cycles)
     {
-        double run = (effect.Times > 0 ? Math.Min(cycles, effect.Times - 0.000001) : cycles) + (effect.Offset / 100.0);
+        double ran = effect.Times > 0 ? Math.Min(cycles, effect.Times - 0.000001) : cycles;
+        double run = (ran * layer.SpeedFactor) + (layer.Offset / 100.0);
         if (!effect.Bounces)
             return run;
 
+        // Where it turns it stands at the end of its cycle, as just before and after: a whole number of
+        // cycles would be the start of one (a ramp up would show its bottom there, for that moment).
         double pair = Math.Floor(run / 2) * 2;
         double into = run - pair;
-        return pair + (into <= 1 ? into : 2 - into);
+        return pair + Math.Min(into <= 1 ? into : 2 - into, 1 - 0.000001);
     }
 
-    /// <summary>How many cycles one round of an effect takes: two when it runs there and back.</summary>
-    public static int RoundOf(Effect effect) => effect.Bounces ? 2 : 1;
+    /// <summary>
+    /// How many cycles one round of an effect takes, after which it looks the same again: one; for bars and
+    /// rings that take several colors in turn, and a checker of several colors, as many as their colors take
+    /// to come round; and when it runs there and back, twice as many as the rounds there and back take (each
+    /// starts two cycles on). Shapes that take new random values every cycle never come round: theirs is one
+    /// cycle, or two there and back.
+    /// </summary>
+    public static int RoundOf(Effect effect)
+    {
+        int colors = effect.Colors.Length;
+        int loop = !effect.IsPixel ? 1 : effect.Shape switch
+        {
+            "bars" or "ripple" => Math.Max(1, colors - 1),
+            "checker" when colors > 1 => colors / Gcd(colors, 2),
+            _ => 1,
+        };
+        return effect.Bounces ? 2 * (loop / Gcd(loop, 2)) : loop;
+    }
+
+    private static int Gcd(int one, int other) => other == 0 ? one : Gcd(other, one % other);
 
     /// <summary>True for a movement that moves the pan.</summary>
     public static bool UsesPan(Effect effect) =>
@@ -460,6 +493,17 @@ internal static class EffectEngine
             4 => new Rgb(rising, 0, 1),
             _ => new Rgb(1, 0, 1 - rising),
         };
+    }
+
+    /// <summary>
+    /// A color with its strongest part at full, as a light gives it: a color effect or a pattern changes the
+    /// color of a light, its brightness comes from its fader (the mix of red and blue half way through a fade
+    /// is a full magenta, not a dim one). Black stays black.
+    /// </summary>
+    public static Rgb Full(Rgb color)
+    {
+        double strongest = Math.Max(color.R, Math.Max(color.G, color.B));
+        return strongest > 0 ? color.Times(1 / strongest) : color;
     }
 
     /// <summary>The way between two colors: 0 the first, 1 the second.</summary>

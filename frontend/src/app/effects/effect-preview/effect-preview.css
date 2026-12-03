@@ -1,12 +1,19 @@
-/* The preview: a dark box in the proportions of a screen, and a line under it when it shows less than the effect. */
+/* The preview: a dark box in the proportions of a screen, and a line under it when it shows less than the
+   effect. Where its place is lower than that (the Effects view on a low window), the box is as high as the
+   place leaves above the line, and wider than a screen: the drawing fits itself into any box. Without a
+   line the box takes that room too. */
 :host {
   display: grid;
+  grid-template-rows: minmax(0, auto) auto;
+  align-content: start;
   gap: 6px;
 }
 
 canvas {
   box-sizing: border-box; /* its edge inside its width: it never sticks out of its column */
   width: 100%;
+  min-height: 0; /* not at least as high as 4:3 makes it: lower when its place is */
+  max-height: 100%;
   aspect-ratio: 4 / 3;
   border: 1px solid var(--edge);
   border-radius: 4px;

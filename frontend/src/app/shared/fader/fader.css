@@ -43,14 +43,17 @@
   --cap-length: min(48px, 33%);
 }
 
-/* A mark of the scale (--at, 0 to 1): a short line on each side of the slot, at the height the cap's
-   middle line has at that value. With words, the words stand at the right instead of the right line,
-   so that a minus is never read as a second line. The cap covers the mark as it passes. */
+/* A mark of the scale (--at, 0 to 1): a line on each side of the slot, at the height the cap's middle
+   line has at that value, from beside the slot to 3 pixels past the cap's edge, so that a mark still
+   shows beside the cap that stands on it. The mark is as wide as the fader: the percentages of its
+   lines and words count against the fader's width, as the cap's (min(84%, 30px)) does. The words
+   stand right of the right line, past the cap as well; a fader with words needs the room for them
+   (the volume of the sound section has it, see sound-master.css). */
 .mark {
   position: absolute;
+  right: 0;
   bottom: calc(var(--cap-length) / 2 + var(--at) * (100% - var(--cap-length)));
-  left: 50%;
-  width: 0;
+  left: 0;
   height: 1px;
   pointer-events: none;
 }
@@ -60,27 +63,23 @@
   content: '';
   position: absolute;
   top: 0;
-  width: 4px;
+  width: calc(min(42%, 15px) - 1px);
   height: 1px;
   background: var(--legend-dim);
 }
 
 .mark::before {
-  right: 5px;
+  right: calc(50% + 4px);
 }
 
 .mark::after {
-  left: 5px;
-}
-
-:host(.words) .mark::after {
-  display: none;
+  left: calc(50% + 4px);
 }
 
 .word {
   position: absolute;
   top: 50%;
-  left: 6px;
+  left: calc(50% + min(42%, 15px) + 6px);
   translate: 0 -50%;
   color: var(--legend-dim);
   font-size: 9px;
@@ -190,13 +189,19 @@
   }
 }
 
-/* lying, a mark stands above and under the slot; with words, the words stand under it */
+/* lying, a mark stands above and under the slot; with words, the words stand under it instead of
+   the line under it */
 :host(.horizontal) .mark {
   top: 50%;
+  right: auto;
   bottom: auto;
   left: calc(var(--cap-length) / 2 + var(--at) * (100% - var(--cap-length)));
   width: 1px;
   height: 0;
+}
+
+:host(.horizontal.words) .mark::after {
+  display: none;
 }
 
 :host(.horizontal) .mark::before,

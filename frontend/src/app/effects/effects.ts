@@ -143,6 +143,11 @@ export interface Effect {
   changes?: EffectChanges;
   /** How much the sound changes it, per cent (100 when missing). */
   depth?: number;
+  /**
+   * True for a layer that is switched off: it stays as it is but gives nothing while the effect plays.
+   * The effect itself (its layer 1) can be off while it has other layers; alone it is never off.
+   */
+  disabled?: boolean;
 }
 
 /** The playback of an effect: whether it runs, its fader, its live values. None of it is stored. */

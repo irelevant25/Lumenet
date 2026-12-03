@@ -193,13 +193,31 @@ public sealed class SoundDeskTests : IDisposable
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { File = "notes.txt" }));
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Start = 2, End = 1 }));
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Pitch = 13 }));
-        Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Decibels = 1 }));     // 0 dB, its file as it is, at most
+        Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Decibels = 10.1 }));  // 10 dB over its file at most
+        Assert.Equal(10, _desk.SetSound(Tone() with { Decibels = 10 }).Decibels);
         Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Decibels = -100.5 }));
         Assert.Equal(-7.3, _desk.SetSound(Tone() with { Decibels = -7.26 }).Decibels);         // to a tenth of a decibel
 
         _desk.SetSound(Tone() with { Name = "Rain", Loop = true });
         Sound copy = _desk.CopySound(1, 5);
         Assert.Equal((5, "Rain", true), (copy.Number, copy.Name, copy.Loop));
+    }
+
+    [Fact]
+    public void ASoundLouderThanItsFileMakesTheProjectVersion17AndComesBackAsLoud()
+    {
+        _desk.SetSound(Tone() with { Decibels = 6 });
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        Assert.Contains("\"version\": 17", text, StringComparison.Ordinal);
+        Assert.Contains("\"decibels\": 6", text, StringComparison.Ordinal);
+
+        var other = new Desk(new ManualTime());
+        other.ReplaceProject(ProjectFormat.ReadText(text));
+        Assert.Equal(6, Assert.Single(other.GetSounds()).Decibels);
+
+        // at its file's level again, or quieter, it is as old a project as it was
+        _desk.SetSound(Tone() with { Decibels = 0 });
+        Assert.Contains("\"version\": 9", ProjectFormat.WriteText(_desk.GetProject().Content), StringComparison.Ordinal);
     }
 
     [Fact]

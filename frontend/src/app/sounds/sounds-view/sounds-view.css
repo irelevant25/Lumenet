@@ -20,13 +20,28 @@ header {
   min-width: 0;
 }
 
-/* the number of the sound, and the wave of its file over the rest of the line */
+/* the number of the sound, Play and Stop, and the wave of its file over the rest of the line */
 .heading {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   min-width: 0;
+}
+
+.transport {
+  display: flex;
+  gap: var(--strip-gap);
+}
+
+/* The signs of Play, Pause and Stop, drawn in a square of 24: the two bars of Pause and the square of Stop
+   in its middle and as high as the triangle of Play, which stands a little right of the middle (its weight
+   lies at its flat side), as signs of players do. The key puts the square in its middle. */
+.transport .sign {
+  display: block;
+  width: calc(var(--key-h) * 0.62);
+  height: calc(var(--key-h) * 0.62);
+  fill: currentColor;
 }
 
 h2,
@@ -73,10 +88,10 @@ h3 {
   scrollbar-width: thin;
 }
 
-/* the editor (or the files to add) */
+/* the editor in its two columns (or the files to add) */
 .edit {
   display: grid;
-  grid-template-columns: fit-content(640px);
+  grid-template-columns: minmax(0, max-content);
   justify-content: start;
   align-items: start;
   gap: 16px 28px;

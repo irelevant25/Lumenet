@@ -3,24 +3,25 @@ import { DeskStore } from '../../desk/desk-store';
 import { uploadSoundFile } from '../sound-files';
 import { Fader } from '../../shared/fader/fader';
 import {
-  DECIBEL_MARKS,
   MAX_ECHO_REPEATS,
   MAX_ECHO_TIME,
+  MAX_SOUND_DECIBELS,
   MAX_SOUND_PITCH,
   MAX_SOUND_SPEED,
-  MAX_DECIBELS,
   MIN_DECIBELS,
   MIN_ECHO_TIME,
   MIN_SOUND_SPEED,
+  SOUND_DECIBEL_MARKS,
   SOUND_FILE_ENDINGS,
   SOUND_NAME_LENGTH,
   Sound,
-  decibelsAt,
   isTrack,
-  placeOf,
+  soundDecibelsAt,
+  soundPlaceOf,
   timeText,
   trackText,
 } from '../sounds';
+import { SOUND_TIPS } from '../sound-tips';
 
 /** The longest fade, as for a step. */
 const MAX_FADE = 999.9;
@@ -54,8 +55,8 @@ const LIVE_KEYS: readonly (keyof Sound)[] = [
 @Component({
   imports: [Fader],
   selector: 'lm-sound-editor',
-  // the form of the effect editor, and what only a sound has
-  styleUrls: ['../../effects/effect-editor/effect-editor.css', './sound-editor.css'],
+  // the form it shares with the effect editor, and what only a sound has
+  styleUrls: ['../../shared/editor-form.css', './sound-editor.css'],
   templateUrl: './sound-editor.html',
 })
 export class SoundEditor {
@@ -65,11 +66,12 @@ export class SoundEditor {
   protected readonly nameLength = SOUND_NAME_LENGTH;
   protected readonly locked = this.store.live;
   protected readonly minDecibels = MIN_DECIBELS;
-  protected readonly maxDecibels = MAX_DECIBELS;
-  /** Where the fader of its level stands, 0 to 255: the gain is the place squared, as on the fader of all sounds. */
-  protected readonly levelPlace = computed(() => placeOf(this.sound().decibels));
-  /** The scale of the level's fader, in decibels. */
-  protected readonly levelMarks = DECIBEL_MARKS;
+  /** Its own level goes on to 10 dB over its file. */
+  protected readonly maxDecibels = MAX_SOUND_DECIBELS;
+  /** Where the slider of its level stands, 0 to 255, as a mixer's fader: 0 dB near its end, +10 dB at it. */
+  protected readonly levelPlace = computed(() => soundPlaceOf(this.sound().decibels));
+  /** The scale of the level's slider, in decibels. */
+  protected readonly levelMarks = SOUND_DECIBEL_MARKS;
   protected readonly minSpeed = MIN_SOUND_SPEED;
   protected readonly maxSpeed = MAX_SOUND_SPEED;
   protected readonly maxPitch = MAX_SOUND_PITCH;
@@ -78,6 +80,11 @@ export class SoundEditor {
   protected readonly maxEchoRepeats = MAX_ECHO_REPEATS;
   protected readonly maxFade = MAX_FADE;
   protected readonly accept = SOUND_FILE_ENDINGS.join(',');
+  /** The tooltips: what each field is for (the level of a track says it is PLAYER L/R on the mixer). */
+  protected readonly tips = SOUND_TIPS;
+  protected readonly levelTip = computed(() =>
+    this.track() ? SOUND_TIPS.trackLevel : SOUND_TIPS.level,
+  );
 
   /** The file and how long it is: "thunder.mp3, 12.5 s". */
   protected readonly fileText = computed(
@@ -146,7 +153,7 @@ export class SoundEditor {
 
   /** The fader of its level moved: the decibels where it stands. */
   protected onLevel(place: number): void {
-    this.update({ decibels: decibelsAt(place) });
+    this.update({ decibels: soundDecibelsAt(place) });
   }
 
   /**

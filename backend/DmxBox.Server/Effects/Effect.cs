@@ -296,6 +296,13 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
     /// <summary>How much the sound changes it, 0 to 100 per cent: 100 from nothing at silence to all of it at the loudest.</summary>
     public int Depth { get; init; } = 100;
 
+    /// <summary>
+    /// True for a layer that is switched off: it stays in its effect as it is, but gives nothing while the
+    /// effect plays. The effect itself, its first layer, can be off as well while it has other layers;
+    /// an effect alone is never off (it is not played instead).
+    /// </summary>
+    public bool Disabled { get; init; }
+
     /// <summary>True for an effect that moves heads.</summary>
     internal bool IsMovement => Kind == MovementKind;
 
@@ -319,6 +326,12 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
 
     /// <summary>The effect itself and its layers, in their order.</summary>
     internal IEnumerable<Effect> AllLayers => [this, .. Layers];
+
+    /// <summary>
+    /// True when a layer of it (or the effect itself) is switched off: a project with such an effect says
+    /// version 16, which an older program refuses rather than playing the layer.
+    /// </summary>
+    internal bool HasLayerOff => AllLayers.Any(layer => layer.Disabled);
 
     /// <summary>True for an intensity that moves an attribute (a zoom, the strobe), not the brightness.</summary>
     internal bool IsAttribute => Kind == IntensityKind && Attribute != EffectAttributes.Brightness;
@@ -476,6 +489,9 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
             Times = parent is null ? Times : 0,
             SpeedFactor = parent is null ? 1 : Math.Round(SpeedFactor, 2),
             Layers = keptLayers,
+
+            // the effect itself is off only while it has other layers: alone it would give nothing at all
+            Disabled = Disabled && (parent is not null || keptLayers.Length > 0),
             Follows = follows,
             Changes = changes,
             Input = input,

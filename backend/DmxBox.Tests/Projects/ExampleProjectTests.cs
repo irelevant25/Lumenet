@@ -56,7 +56,7 @@ public sealed class ExampleProjectTests : IDisposable
     public void TheExamplesGoFromOneThingToAllOfIt()
     {
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects"],
+            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects", "14 One LED bar"],
             _store.List().Examples);
     }
 
@@ -341,6 +341,66 @@ public sealed class ExampleProjectTests : IDisposable
             }
 
             Assert.Equal(shortcuts.Length, shortcuts.Select(shortcut => shortcut.Value.GetString()).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void TheOneLedBarExampleShowsWhatEffectsDoOnOneLightOfFourCells()
+    {
+        _store.OpenExample("14 One LED bar");
+        StageLight bar = Assert.Single(_desk.Stage.Lights);
+        Effect[] effects = _desk.GetEffects();
+        Effect[] layers = [.. effects.SelectMany(effect => effect.AllLayers)];
+        static string[] Sorted(IEnumerable<string> words) => [.. words.Distinct().Order(StringComparer.Ordinal)];
+
+        // An RGB bar of four cells at address 5, one square wide on the plan: a pattern of full size then runs
+        // once across its four cells (on a wider light the first and the last cell would show the same).
+        Assert.Equal((5, "RGBRGBRGBRGB", 1), (bar.Address, bar.Channels, bar.Width));
+
+        // Every kind but a movement (the bar has no pan or tilt), every color and every pattern but the spiral,
+        // every way of mixing, a run there and back, a number of times, and three things of the sound.
+        Assert.Equal([Effect.ColorKind, Effect.IntensityKind, Effect.PixelKind], Sorted(layers.Select(layer => layer.Kind)));
+        Assert.Equal(Sorted(Effect.Shapes[Effect.ColorKind]), Sorted(layers.Where(layer => layer.Kind == Effect.ColorKind).Select(layer => layer.Shape)));
+        Assert.Equal(
+            Sorted(Effect.Shapes[Effect.PixelKind].Where(shape => shape != "spiral")),
+            Sorted(layers.Where(layer => layer.IsPixel).Select(layer => layer.Shape)));
+        Assert.Equal([Effect.UsualBlend, Effect.AddBlend, Effect.MaskBlend, Effect.SubtractBlend], Sorted(layers.Select(layer => layer.Blend)));
+        Assert.Contains(effects, effect => effect.Run == Effect.Bounce);
+        Assert.Contains(effects, effect => effect.Times > 0);
+        Assert.Equal(["bass", "beat", "level"], Sorted(layers.Select(layer => layer.Follows).Where(follows => follows != "")));
+
+        // A pattern of full size gives each of the four cells a color of its own (channel 5 is at 4).
+        int across = effects.Single(effect => effect.Name == "Rainbow across").Number;
+        _desk.SetEffectControl(across, "level", 100);
+        byte[] output = _desk.GetOutput();
+        Assert.Equal(4, Enumerable.Range(0, 4).Select(cell => (output[4 + (cell * 3)], output[5 + (cell * 3)], output[6 + (cell * 3)])).Distinct().Count());
+        _desk.SetEffectControl(across, "level", 0);
+
+        // The showreel on memory 1 plays effects alone, round and round.
+        Sequence reel = _desk.GetSequences()[1];
+        Assert.True(reel.Loop);
+        Assert.All(reel.Steps, step => Assert.Equal(Step.EffectTarget, step.Target));
+
+        // The stack goes through every effect, the one that masks on top of a look.
+        StackStep[] stack = _desk.GetStack().Steps;
+        Assert.Equal(effects.Select(effect => effect.Number), stack.Where(step => step.Target == Step.EffectTarget).Select(step => step.Number).Distinct().Order());
+        StackStep over = Assert.Single(stack, step => step.Add);
+        Assert.Equal(Effect.MaskBlend, effects.Single(effect => effect.Number == over.Number).Blend);
+        Assert.Equal(Step.Memory, stack[Array.IndexOf(stack, over) - 1].Target);
+
+        // The console plays every effect, one at a time, on two pages; every effect starts and goes out again.
+        ConsoleControl[] buttons = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls)
+            .Where(control => control.Targets.Any(target => target.Kind == ConsoleTarget.EffectKind))];
+        Assert.Equal(effects.Select(effect => effect.Number), buttons.Select(button => button.Targets[0].Number).Order());
+        Assert.All(buttons, button => Assert.Equal("Effects", button.Group));
+        Assert.Equal(["The bar", "Layers, timing, music"], _desk.ConsolePlan.Pages.Select(page => page.Name));
+        foreach (Effect effect in effects)
+        {
+            byte[] before = _desk.GetOutput();
+            _desk.SetEffectControl(effect.Number, "level", 100);
+            Assert.True(_desk.GetEffectPlayback(effect.Number).Running);
+            _desk.SetEffectControl(effect.Number, "level", 0);
+            Assert.Equal(before, _desk.GetOutput());
         }
     }
 

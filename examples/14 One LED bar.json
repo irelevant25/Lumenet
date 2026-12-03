@@ -1,0 +1,1933 @@
+{
+  "format": "lumenet-project",
+  "version": 15,
+  "universes": 1,
+  "notes": "<div><font size=\"5\"><b>One LED bar</b></font></div><div>One light: an RGB bar of four cells at address 5 (channels 5 to 16), and what Lumenet can do with it: 27 effects, three looks, a showreel and a stack to go through it all.</div><div>For a bar of your own: set it to address 5, in its mode of 12 channels (red, green and blue for each of its cells).</div><div><b><font color=\"#ffb020\">How to show it</font></b></div><ul><li><b>Console</b> view: one button an effect, one effect at a time. The page <b>The bar</b> has what takes the whole bar and the patterns cell by cell; <b>Layers, timing, music</b> the rest.</li><li><b>Showreel</b> (memory 1) plays 20 of the effects in turn, 7 seconds each, round and round.</li><li>The <b>stack</b> goes through everything with GO, one step a look or an effect.</li><li><b>Tempo</b> and <b>RATE</b> make every effect faster or slower. <b>Breathing look</b> breathes the look under it: press a look first.</li><li><b>Bass glow</b>, <b>Beat flash</b> and <b>Fire meter</b> follow the music the PC plays.</li></ul>",
+  "memories": [
+    {
+      "number": 2,
+      "levels": {
+        "5": 255,
+        "6": 150,
+        "7": 60,
+        "8": 255,
+        "9": 150,
+        "10": 60,
+        "11": 255,
+        "12": 150,
+        "13": 60,
+        "14": 255,
+        "15": 150,
+        "16": 60
+      }
+    },
+    {
+      "number": 3,
+      "levels": {
+        "5": 255,
+        "8": 255,
+        "9": 120,
+        "12": 255,
+        "13": 60,
+        "15": 70,
+        "16": 255
+      }
+    },
+    {
+      "number": 4,
+      "levels": {
+        "6": 30,
+        "7": 140,
+        "9": 90,
+        "10": 220,
+        "12": 170,
+        "13": 230,
+        "15": 240,
+        "16": 190
+      }
+    }
+  ],
+  "channelNotes": {},
+  "memoryNotes": {
+    "1": "Showreel",
+    "2": "Warm white",
+    "3": "Four colors",
+    "4": "Ocean"
+  },
+  "independents": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "memoryIndependents": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "sequences": [
+    {
+      "number": 1,
+      "loop": true,
+      "random": false,
+      "speed": 1,
+      "steps": [
+        {
+          "target": "effect",
+          "number": 1,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 3,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 4,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 5,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 7,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 8,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 9,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 10,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 11,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 12,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 13,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 14,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 15,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 16,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 17,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 18,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 19,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 20,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 21,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        },
+        {
+          "target": "effect",
+          "number": 23,
+          "value": 255,
+          "up": 1,
+          "wait": 6,
+          "down": 1
+        }
+      ]
+    }
+  ],
+  "stack": [
+    {
+      "cue": "1.0",
+      "target": "memory",
+      "number": 2,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "2.0",
+      "target": "memory",
+      "number": 3,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "3.0",
+      "target": "memory",
+      "number": 4,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "4.0",
+      "target": "effect",
+      "number": 1,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "5.0",
+      "target": "effect",
+      "number": 2,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "6.0",
+      "target": "effect",
+      "number": 3,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "7.0",
+      "target": "effect",
+      "number": 4,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "8.0",
+      "target": "effect",
+      "number": 5,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "9.0",
+      "target": "effect",
+      "number": 6,
+      "value": 255,
+      "up": 0,
+      "wait": 0,
+      "down": 0
+    },
+    {
+      "cue": "10.0",
+      "target": "effect",
+      "number": 7,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "11.0",
+      "target": "effect",
+      "number": 8,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "12.0",
+      "target": "effect",
+      "number": 9,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "13.0",
+      "target": "effect",
+      "number": 10,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "14.0",
+      "target": "effect",
+      "number": 11,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "15.0",
+      "target": "effect",
+      "number": 12,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "16.0",
+      "target": "effect",
+      "number": 13,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "17.0",
+      "target": "effect",
+      "number": 14,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "18.0",
+      "target": "effect",
+      "number": 15,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "19.0",
+      "target": "effect",
+      "number": 16,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "20.0",
+      "target": "effect",
+      "number": 17,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "21.0",
+      "target": "effect",
+      "number": 18,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "22.0",
+      "target": "effect",
+      "number": 19,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "23.0",
+      "target": "effect",
+      "number": 20,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "24.0",
+      "target": "effect",
+      "number": 21,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "25.0",
+      "target": "memory",
+      "number": 3,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "26.0",
+      "target": "effect",
+      "number": 22,
+      "add": true,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "27.0",
+      "target": "effect",
+      "number": 23,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "28.0",
+      "target": "effect",
+      "number": 24,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "29.0",
+      "target": "effect",
+      "number": 25,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "30.0",
+      "target": "effect",
+      "number": 26,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "31.0",
+      "target": "effect",
+      "number": 27,
+      "value": 255,
+      "up": 1,
+      "wait": 0,
+      "down": 1
+    },
+    {
+      "cue": "32.0",
+      "target": "memory",
+      "number": 2,
+      "value": 255,
+      "up": 3,
+      "wait": 0,
+      "down": 1
+    }
+  ],
+  "effects": [
+    {
+      "number": 1,
+      "name": "Rainbow",
+      "kind": "color",
+      "shape": "rainbow",
+      "group": 1,
+      "speed": 6,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5
+    },
+    {
+      "number": 2,
+      "name": "Color chase",
+      "kind": "color",
+      "shape": "chase",
+      "group": 1,
+      "speed": 12,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff0000",
+        "#ffb000",
+        "#00ff40",
+        "#0040ff",
+        "#ff00c0"
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Color fade",
+      "kind": "color",
+      "shape": "fade",
+      "group": 1,
+      "speed": 4,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff2000",
+        "#ff00a0",
+        "#2040ff",
+        "#00e0ff"
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Breathing",
+      "kind": "intensity",
+      "shape": "sine",
+      "group": 1,
+      "speed": 15,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "layers": [
+        {
+          "kind": "color",
+          "shape": "fade",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "colors": [
+            "#ff3000",
+            "#ff8c00",
+            "#ff0050"
+          ],
+          "speedFactor": 0.25
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "name": "Color hits",
+      "kind": "intensity",
+      "shape": "rampdown",
+      "group": 1,
+      "speed": 60,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "layers": [
+        {
+          "kind": "color",
+          "shape": "chase",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "colors": [
+            "#ff0040",
+            "#ffb000",
+            "#00e0ff",
+            "#a040ff"
+          ],
+          "speedFactor": 0.25
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "name": "Strobe",
+      "kind": "intensity",
+      "shape": "pulse",
+      "group": 1,
+      "speed": 180,
+      "size": 100,
+      "spread": 100,
+      "duty": 15
+    },
+    {
+      "number": 7,
+      "name": "Running light",
+      "kind": "pixel",
+      "shape": "bars",
+      "group": 1,
+      "speed": 60,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "duty": 25,
+      "colors": [
+        "#00c8ff"
+      ]
+    },
+    {
+      "number": 8,
+      "name": "Rainbow across",
+      "kind": "pixel",
+      "shape": "rainbow",
+      "group": 1,
+      "speed": 12,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5
+    },
+    {
+      "number": 9,
+      "name": "Gradient",
+      "kind": "pixel",
+      "shape": "gradient",
+      "group": 1,
+      "speed": 10,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff0000",
+        "#ff7000",
+        "#ff00a0"
+      ]
+    },
+    {
+      "number": 10,
+      "name": "Plasma",
+      "kind": "pixel",
+      "shape": "plasma",
+      "group": 1,
+      "speed": 10,
+      "size": 50,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#00ffff",
+        "#0040ff",
+        "#ff00ff",
+        "#ff2000",
+        "#ffd000"
+      ]
+    },
+    {
+      "number": 11,
+      "name": "Fire",
+      "kind": "pixel",
+      "shape": "fire",
+      "group": 1,
+      "speed": 50,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "angle": 90
+    },
+    {
+      "number": 12,
+      "name": "Twinkle",
+      "kind": "pixel",
+      "shape": "sparkle",
+      "group": 1,
+      "speed": 40,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ffffff",
+        "#9fd8ff"
+      ]
+    },
+    {
+      "number": 13,
+      "name": "Checker",
+      "kind": "pixel",
+      "shape": "checker",
+      "group": 1,
+      "speed": 30,
+      "size": 25,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff00a0",
+        "#00ffa0"
+      ]
+    },
+    {
+      "number": 14,
+      "name": "Halves",
+      "kind": "pixel",
+      "shape": "checker",
+      "group": 1,
+      "speed": 60,
+      "size": 50,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff0000",
+        "#0030ff"
+      ]
+    },
+    {
+      "number": 15,
+      "name": "Color wipe",
+      "kind": "pixel",
+      "shape": "wipe",
+      "group": 1,
+      "speed": 10,
+      "size": 50,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff2000",
+        "#ffd000",
+        "#00a0ff"
+      ]
+    },
+    {
+      "number": 16,
+      "name": "Meteor",
+      "kind": "pixel",
+      "shape": "rain",
+      "group": 1,
+      "speed": 30,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ffffff"
+      ]
+    },
+    {
+      "number": 17,
+      "name": "From the middle",
+      "kind": "pixel",
+      "shape": "ripple",
+      "group": 1,
+      "speed": 40,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#00ffc0"
+      ]
+    },
+    {
+      "number": 18,
+      "name": "Rainbow window",
+      "kind": "pixel",
+      "shape": "rainbow",
+      "group": 1,
+      "speed": 12,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "layers": [
+        {
+          "kind": "pixel",
+          "shape": "bars",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "colors": [
+            "#ffffff"
+          ],
+          "blend": "mask",
+          "speedFactor": 2
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "name": "Fire and sparks",
+      "kind": "pixel",
+      "shape": "fire",
+      "group": 1,
+      "speed": 50,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "angle": 90,
+      "layers": [
+        {
+          "kind": "pixel",
+          "shape": "sparkle",
+          "group": 1,
+          "size": 60,
+          "spread": 100,
+          "colors": [
+            "#ffe6a0"
+          ],
+          "blend": "add",
+          "speedFactor": 2
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "name": "Crossing bars",
+      "kind": "pixel",
+      "shape": "bars",
+      "group": 1,
+      "speed": 30,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff0000"
+      ],
+      "layers": [
+        {
+          "kind": "pixel",
+          "shape": "bars",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "colors": [
+            "#0040ff"
+          ],
+          "angle": 180,
+          "blend": "add"
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "name": "Gap in the colors",
+      "kind": "pixel",
+      "shape": "gradient",
+      "group": 1,
+      "speed": 8,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#00ffa0",
+        "#00a0ff",
+        "#8000ff"
+      ],
+      "layers": [
+        {
+          "kind": "pixel",
+          "shape": "bars",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "duty": 25,
+          "colors": [
+            "#ffffff"
+          ],
+          "blend": "subtract",
+          "speedFactor": 4
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "name": "Breathing look",
+      "kind": "intensity",
+      "shape": "sine",
+      "group": 1,
+      "speed": 12,
+      "size": 80,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "blend": "mask"
+    },
+    {
+      "number": 23,
+      "name": "Ping-pong",
+      "kind": "pixel",
+      "shape": "wipe",
+      "group": 1,
+      "speed": 20,
+      "size": 25,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff6000"
+      ],
+      "run": "bounce"
+    },
+    {
+      "number": 24,
+      "name": "Rise three times",
+      "kind": "intensity",
+      "shape": "rampup",
+      "group": 1,
+      "speed": 40,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "times": 3,
+      "layers": [
+        {
+          "kind": "color",
+          "shape": "fade",
+          "group": 1,
+          "size": 100,
+          "spread": 100,
+          "colors": [
+            "#00e0ff",
+            "#8040ff"
+          ],
+          "speedFactor": 0.5
+        }
+      ]
+    },
+    {
+      "number": 25,
+      "name": "Bass glow",
+      "kind": "pixel",
+      "shape": "rainbow",
+      "group": 1,
+      "speed": 10,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "follows": "bass",
+      "input": "output:"
+    },
+    {
+      "number": 26,
+      "name": "Beat flash",
+      "kind": "color",
+      "shape": "chase",
+      "group": 1,
+      "speed": 30,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "colors": [
+        "#ff0040",
+        "#ffb000",
+        "#00e0ff",
+        "#a040ff"
+      ],
+      "layers": [
+        {
+          "kind": "intensity",
+          "shape": "sine",
+          "group": 1,
+          "size": 0,
+          "spread": 100,
+          "follows": "beat",
+          "input": "output:"
+        }
+      ]
+    },
+    {
+      "number": 27,
+      "name": "Fire meter",
+      "kind": "pixel",
+      "shape": "fire",
+      "group": 1,
+      "speed": 50,
+      "size": 100,
+      "spread": 100,
+      "fadeIn": 0.5,
+      "fadeOut": 0.5,
+      "follows": "level",
+      "input": "output:",
+      "changes": "size"
+    }
+  ],
+  "effectIndependents": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "stage": {
+    "width": 4,
+    "depth": 4,
+    "lights": [
+      {
+        "name": "LED bar",
+        "address": 5,
+        "channels": "RGBRGBRGBRGB",
+        "x": 2,
+        "y": 2,
+        "angle": 0,
+        "shape": "square",
+        "width": 1,
+        "depth": 1
+      }
+    ],
+    "groups": [
+      {
+        "name": "Bar",
+        "lights": [
+          1
+        ]
+      }
+    ]
+  },
+  "console": {
+    "pages": [
+      {
+        "name": "The bar",
+        "controls": [
+          {
+            "id": 1,
+            "kind": "label",
+            "x": 1,
+            "y": 1,
+            "width": 8,
+            "height": 1,
+            "label": "The whole bar",
+            "size": "medium"
+          },
+          {
+            "id": 2,
+            "kind": "button",
+            "x": 1,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "kind": "button",
+            "x": 3,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "kind": "button",
+            "x": 5,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "kind": "button",
+            "x": 7,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "kind": "button",
+            "x": 1,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "kind": "button",
+            "x": 3,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "kind": "button",
+            "x": 5,
+            "y": 4,
+            "width": 4,
+            "height": 2,
+            "label": "Showreel",
+            "color": "#ffd54f",
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "kind": "label",
+            "x": 1,
+            "y": 6,
+            "width": 8,
+            "height": 1,
+            "label": "Looks",
+            "size": "medium"
+          },
+          {
+            "id": 10,
+            "kind": "button",
+            "x": 1,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "label": "Warm white",
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "kind": "button",
+            "x": 3,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "label": "Four colors",
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "kind": "button",
+            "x": 5,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "label": "Ocean",
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 13,
+            "kind": "button",
+            "x": 7,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 22
+              }
+            ]
+          },
+          {
+            "id": 14,
+            "kind": "label",
+            "x": 9,
+            "y": 1,
+            "width": 8,
+            "height": 1,
+            "label": "Cell by cell",
+            "size": "medium"
+          },
+          {
+            "id": 15,
+            "kind": "button",
+            "x": 9,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 7
+              }
+            ]
+          },
+          {
+            "id": 16,
+            "kind": "button",
+            "x": 11,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 8
+              }
+            ]
+          },
+          {
+            "id": 17,
+            "kind": "button",
+            "x": 13,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 9
+              }
+            ]
+          },
+          {
+            "id": 18,
+            "kind": "button",
+            "x": 15,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 10
+              }
+            ]
+          },
+          {
+            "id": 19,
+            "kind": "button",
+            "x": 9,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 11
+              }
+            ]
+          },
+          {
+            "id": 20,
+            "kind": "button",
+            "x": 11,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 12
+              }
+            ]
+          },
+          {
+            "id": 21,
+            "kind": "button",
+            "x": 13,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": 22,
+            "kind": "button",
+            "x": 15,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 14
+              }
+            ]
+          },
+          {
+            "id": 23,
+            "kind": "button",
+            "x": 9,
+            "y": 6,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 15
+              }
+            ]
+          },
+          {
+            "id": 24,
+            "kind": "button",
+            "x": 11,
+            "y": 6,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 16
+              }
+            ]
+          },
+          {
+            "id": 25,
+            "kind": "button",
+            "x": 13,
+            "y": 6,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 17
+              }
+            ]
+          },
+          {
+            "id": 26,
+            "kind": "knob",
+            "x": 1,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Master",
+            "targets": [
+              {
+                "kind": "master",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 27,
+            "kind": "knob",
+            "x": 3,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Tempo",
+            "targets": [
+              {
+                "kind": "rate",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 28,
+            "kind": "button",
+            "x": 5,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.rate"
+              }
+            ]
+          },
+          {
+            "id": 29,
+            "kind": "button",
+            "x": 7,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.tempo"
+              }
+            ]
+          },
+          {
+            "id": 30,
+            "kind": "button",
+            "x": 9,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.blackout"
+              }
+            ]
+          },
+          {
+            "id": 31,
+            "kind": "button",
+            "x": 11,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.clear"
+              }
+            ]
+          },
+          {
+            "id": 32,
+            "kind": "button",
+            "x": 13,
+            "y": 9,
+            "width": 4,
+            "height": 2,
+            "label": "Layers, timing, music",
+            "color": "#b388ff",
+            "targets": [
+              {
+                "kind": "page",
+                "number": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Layers, timing, music",
+        "controls": [
+          {
+            "id": 33,
+            "kind": "label",
+            "x": 1,
+            "y": 1,
+            "width": 8,
+            "height": 1,
+            "label": "Layers",
+            "size": "medium"
+          },
+          {
+            "id": 34,
+            "kind": "button",
+            "x": 1,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 18
+              }
+            ]
+          },
+          {
+            "id": 35,
+            "kind": "button",
+            "x": 3,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 19
+              }
+            ]
+          },
+          {
+            "id": 36,
+            "kind": "button",
+            "x": 5,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 20
+              }
+            ]
+          },
+          {
+            "id": 37,
+            "kind": "button",
+            "x": 7,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 21
+              }
+            ]
+          },
+          {
+            "id": 38,
+            "kind": "label",
+            "x": 1,
+            "y": 4,
+            "width": 8,
+            "height": 1,
+            "label": "Timing",
+            "size": "medium"
+          },
+          {
+            "id": 39,
+            "kind": "button",
+            "x": 1,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 23
+              }
+            ]
+          },
+          {
+            "id": 40,
+            "kind": "button",
+            "x": 3,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 24
+              }
+            ]
+          },
+          {
+            "id": 41,
+            "kind": "label",
+            "x": 9,
+            "y": 1,
+            "width": 8,
+            "height": 1,
+            "label": "With the music",
+            "size": "medium"
+          },
+          {
+            "id": 42,
+            "kind": "music",
+            "x": 9,
+            "y": 2,
+            "width": 8,
+            "height": 3,
+            "label": "What the PC plays",
+            "input": "output:",
+            "bars": 8
+          },
+          {
+            "id": 43,
+            "kind": "button",
+            "x": 9,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 25
+              }
+            ]
+          },
+          {
+            "id": 44,
+            "kind": "button",
+            "x": 11,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 26
+              }
+            ]
+          },
+          {
+            "id": 45,
+            "kind": "button",
+            "x": 13,
+            "y": 5,
+            "width": 2,
+            "height": 2,
+            "group": "Effects",
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 27
+              }
+            ]
+          },
+          {
+            "id": 46,
+            "kind": "knob",
+            "x": 1,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Master",
+            "targets": [
+              {
+                "kind": "master",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 47,
+            "kind": "knob",
+            "x": 3,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Tempo",
+            "targets": [
+              {
+                "kind": "rate",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 48,
+            "kind": "button",
+            "x": 5,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.rate"
+              }
+            ]
+          },
+          {
+            "id": 49,
+            "kind": "button",
+            "x": 7,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.tempo"
+              }
+            ]
+          },
+          {
+            "id": 50,
+            "kind": "button",
+            "x": 9,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.blackout"
+              }
+            ]
+          },
+          {
+            "id": 51,
+            "kind": "button",
+            "x": 11,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.clear"
+              }
+            ]
+          },
+          {
+            "id": 52,
+            "kind": "button",
+            "x": 13,
+            "y": 9,
+            "width": 4,
+            "height": 2,
+            "label": "The bar",
+            "color": "#b388ff",
+            "targets": [
+              {
+                "kind": "page",
+                "number": 1
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      "Effects",
+      "Looks"
+    ]
+  }
+}

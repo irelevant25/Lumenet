@@ -1,52 +1,30 @@
-/* The fields of the effect, each in one row: its name at the left, the field at the right. */
+/* What only the effect editor has besides the form it shares with the sound editor (shared/editor-form.css):
+   the effect's own fields at the top, and under them a tab for each layer over a card with the fields of
+   the layer chosen. The fields of the effect stand right over those of the card. Only the card's fields
+   scroll, and only when the room is too low for them. */
 :host {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
+  --card: var(--panel);
+  --card-edge: color-mix(in srgb, var(--effect) 45%, var(--edge));
 
-.form {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 6px 12px;
-  max-width: 640px;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   font-size: 14px;
 }
 
-.form > label,
-.label {
-  color: var(--legend-dim);
+/* the effect's fields over the card's: in line with them (the card's border and padding) */
+.effect {
+  padding: 0 13px 10px;
 }
 
-/* the name of a group of fields stands at its top */
-.label {
-  align-self: start;
-  padding-top: 5px;
-}
-
-input:not([type='checkbox'], [type='radio'], [type='color']),
-select {
-  box-sizing: border-box;
-  min-height: 28px;
-  padding: 2px 6px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--well);
-  color: var(--legend);
-  font: inherit;
-}
-
-/* the fields 260 pixels wide, or as wide as a small screen has room for */
-.form > input,
-.form > select,
 .lights > select {
-  width: 260px;
-  max-width: 100%;
+  width: 100%;
 }
 
-.pair input {
-  width: 6em;
+/* a value that is not a field (the speed of layer 1) */
+.value {
+  padding: 4px 0;
 }
 
 .lights,
@@ -56,20 +34,18 @@ select {
 }
 
 .choices,
-.pair,
 .colors {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 6px 12px;
 }
 
-/* the lights to choose from: a box that scrolls when there are many */
+/* the lights to choose from, two in a row: a box that scrolls when there are many */
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  max-width: 420px;
-  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 2px 10px;
   max-height: 150px;
   padding: 6px 8px;
   overflow-y: auto;
@@ -83,10 +59,6 @@ select {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dim {
-  color: var(--legend-dim);
 }
 
 .list p {
@@ -108,8 +80,9 @@ input[type='color'] {
   background: var(--well);
 }
 
-button.text,
-button.delete {
+button.delete,
+button.add,
+button.delete-layer {
   min-height: 28px;
   padding: 2px 10px;
   border: 1px dashed var(--legend-dim);
@@ -120,63 +93,101 @@ button.delete {
   cursor: pointer;
 }
 
-button.delete {
-  padding: 2px 6px;
-  border-style: solid;
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* the effect and its layers, each a button that shows it in the fields under them */
-.layers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 6px;
-  max-width: 640px;
-  font-size: 13px;
-}
-
-button.layer {
-  display: grid;
-  gap: 1px;
-  padding: 5px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--well);
-  color: var(--legend);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-button.layer[aria-pressed='true'] {
-  border-color: var(--effect);
-  box-shadow: inset 0 0 0 1px var(--effect);
-}
-
-.layer-number {
-  font-weight: 600;
-}
-
+button.delete,
 button.delete-layer {
   border-style: solid;
   border-color: var(--danger);
   color: var(--danger);
 }
 
-/* the sentence about the kind wraps in the width of the fields: it does not widen the editor, so
-   the preview stays close to them */
-.explain {
-  contain: inline-size;
-  max-width: 72ch;
-  margin: 0;
-  color: var(--legend-dim);
+button.delete {
+  padding: 2px 6px;
+}
+
+/* ---- the tabs of the layers: the one chosen is part of the card under it */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 4px;
   font-size: 13px;
-  line-height: 1.35;
+}
+
+button.layer {
+  display: grid;
+  gap: 1px;
+  padding: 5px 12px;
+  border: 1px solid var(--edge);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--legend);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.layer:hover {
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+}
+
+/* the tab chosen: the card's color and edge, over the card's top edge */
+button.layer[aria-pressed='true'] {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+  padding-bottom: 6px;
+  border-color: var(--card-edge);
+  background: var(--card);
+}
+
+.layer-number {
+  font-weight: 600;
+}
+
+/* a layer that is disabled: its tab dimmed and dashed, chosen or not */
+button.layer.off {
+  border-style: dashed;
+  color: var(--legend-dim);
+}
+
+/* + Layer beside the tabs, and Take out at the right, over the card's right edge; both a little
+   above the card */
+button.add,
+button.delete-layer {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+button.delete-layer {
+  margin-left: auto;
+}
+
+/* the card of the layer chosen, as high as its fields (at most as the room): they scroll on their own */
+.card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--card-edge);
+  border-radius: 0 6px 6px;
+  background: var(--card);
+}
+
+.fields {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* ---- a small screen: the page scrolls, not the fields */
+:host-context(.mobile) {
+  grid-template-rows: none;
+}
+
+:host-context(.mobile) .fields {
+  overflow: visible;
 }

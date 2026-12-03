@@ -194,8 +194,13 @@ export class EffectPreviewPanel {
     if (this.still) return 0;
     const playback = this.playback();
     const perMs = (this.bpm() / 60000) * this.slowedBy();
-    if (playback?.running && this.slowedBy() === 1)
-      return playback.phase * this.factor() + (now - this.playbackAt) * perMs;
+    if (playback?.running && this.slowedBy() === 1) {
+      // the effect's cycles since it started: once it has run its times it stands at the end of its
+      // last one, as its lights do (a layer at its share of them)
+      const times = this.effect().times ?? 0;
+      const ran = playback.phase + ((now - this.playbackAt) * playback.bpm) / 60000;
+      return (times > 0 ? Math.min(ran, times - 1e-6) : ran) * this.factor();
+    }
     return (now - this.startedAt) * perMs;
   }
 

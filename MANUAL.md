@@ -539,6 +539,17 @@ the top, one line each.
     with turning gobos and frost, a circle on a circle, a square on its corner, a gobo chase, the prism and
     the zoom, and a strobe that swells. It is played from two pages of the console, **Wall and PARs** and
     **Heads**, with the looks, live faders for speeds and sizes, the pad and the tempo.
+  * **14 One LED bar:** what the effects can do on one light: an RGB bar of four cells at address 5
+    (channels 5 to 16), one square wide on the stage so that a pattern runs once across its four cells. On
+    the whole bar a rainbow, a color chase, a color fade, breathing, color hits and a strobe; cell by cell a
+    running light, a rainbow across, a gradient, plasma, fire, twinkles, a checker, halves, a color wipe, a
+    meteor and rings from the middle; in layers a rainbow through a moving window, fire with sparks, red and
+    blue bars that cross and add up, a dark gap running through the colors and a breathing mask over a look;
+    a wipe there and back, a rise three times that then stays, and three that follow the music the PC plays.
+    With three looks, a **Showreel** on memory 1 (20 of the effects in turn, round and round), a stack that
+    goes through all of it with GO, and two pages of the console, **The bar** and **Layers, timing, music**,
+    with a button for every effect (one at a time), Tempo and RATE. For a bar of your own, set it to address
+    5 in its mode of 12 channels.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
@@ -1074,29 +1085,44 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
     effect shows a dash.
 * **Record** beside the row has **Copy** and **Del**, as on Main: Copy, the effect to copy, then the number
   for the copy (which the editor then shows); Del, then the effect to take out. Undo brings it back.
+* **General** at the right edge, as on Main but without Solo up and Solo down: Clear, and Rate with its
+  tempo fader and Tempo, so the tempo the effects run at while Rate is lit is at hand (see Rate under
+  [Speed, spread and order](#speed-spread-and-order)). On a low window its keys get flatter.
 * **To make an effect,** press the key (or the dash) of a number without one: the view offers Movement,
   Intensity, Color and Pixel, and the effect is made with the first shape of its kind, on every light of the
   plan that can do it, at a speed that suits it. (On Main, the key of a number without an effect only says
   so.)
-* **Live** (over the editor): the speed, size and spread of this run, on lying faders. They change the run
-  only, not the effect, and work also while the stack is live; nothing of it is saved or undone. **↺**
-  takes the effect's own values again, **Keep** stores these in the effect. The speed fader goes in
-  octaves: twice as fast is always the same way further. While Rate is lit, a line says how fast the effect
-  really runs.
-* **The editor** changes the effect itself: its name, kind and shape; its lights (**These**: a list of the
-  lights of the plan that can do what it does, with All and None; or **A group**); its speed, size, spread,
-  order, blocks, wings, direction and fade times; how it **mixes**, how it **runs** (in a loop, or there and
-  back), how many **times** and where it **starts**; what of the sound it **follows**; and what its shape
-  needs besides: how long a pulse is on, how wide bars are, an angle, a center, a point, colors, the width,
-  height and rotation of a movement, the points of a drawn one. The buttons over the fields show **Layer 1**
-  (the effect itself) and its other layers; **+ Layer** adds one, **Take layer 2 out** (and so on) takes the
-  one shown out. Every change is stored at once, and is a step of Undo. An effect still called after its shape takes the name of a shape chosen next. (Record beside the
-  row copies an effect and takes it out.) While the stack is live the editor is locked.
-* **The preview** (at the right) is one round of the layer shown as the desk program plays it (a cycle, two
-  for an effect that runs there and back): a movement as the
+* **Live** (under the preview): the speed, size and spread of this run of the effect, with all its layers,
+  on lying faders. They change the run only, not the effect, and work also while the stack is live; nothing
+  of it is saved or undone. **↺** takes the effect's own values again, **Keep** stores these in the effect
+  (and in its layers the sizes and spreads they play at). The speed fader goes in octaves: twice as fast is
+  always the same way further. While Rate is lit, a line says how fast the effect really runs.
+* **The editor** changes the effect. At its top are the effect's own fields, the same whichever layer is
+  shown: its **name**, its **speed** in BPM, its **fade** times (**In** and **Out**), how it **runs** (in a
+  loop, or there and back) and how many **times**. Under them is a tab for each layer: **Layer 1** is the
+  effect's own shape, the others its layers (see [Layers](#layers)). **+ Layer** adds one, **Take layer 2
+  out** (and so on) takes the one shown out. **Take layer 1 out** lets layer 2 take its place, with
+  everything it has, while the effect keeps its number, name, speed, fades and how it runs (a name after its
+  shape follows the new shape); an effect without other layers goes, as Del takes it out.
+  * **The card** under the tabs has the fields of the layer shown, in two columns. At the left what it is:
+    **Disabled** while the effect has layers, its kind and shape, its lights (**These**: a list of the lights
+    of the plan that can do what it does, with All and None; or **A group**), its size, and what its shape
+    needs besides (how long a pulse is on, how wide bars are, an angle, a center, a point, colors, the width,
+    height and rotation of a movement, the points of a drawn one). At the right how it runs: its speed (the
+    effect's for layer 1, a share of it for the others), its spread, order, blocks and wings, its direction,
+    how it **mixes**, where it **starts** and what of the sound it **follows**.
+  * **Every field says what it is for** when the pointer rests on its name or on the field.
+  * Every change is stored at once, and is a step of Undo. An effect still called after its shape takes the
+    name of a shape chosen next. (Record beside the row copies an effect and takes it out.) While the stack is
+    live the editor is locked. On a PC only the fields of the card scroll, and only when the window is too
+    low for them: the effect's fields, the tabs, the preview and the live values stay in sight.
+* **The preview** (at the right) is one round of the layer shown as the desk program plays it (a cycle; two
+  for an effect that runs there and back; for bars, rings and a checker of several colors as many as their
+  colors take to come round): a movement as the
   path of each head over its pan (across) and tilt (down) with a dot where it is now; an intensity as a bar
-  for each light; a color as a swatch for each light; a pattern as the cells of its lights where they are on
-  the plan. While the effect runs, the preview goes with it, at the live speed, size and spread. For a
+  for each light; a color as a swatch for each light, at full; a pattern as the cells of its lights where
+  they are on the plan. While the effect runs, the preview goes with it, at the live speed, size and spread,
+  and once it has run its times it stands at the end of its last cycle, as the lights do. For a
   movement around a center of its own a cross shows the center, and a press or a drag on the preview puts it
   there (not while the stack is live). It never flashes more than 3 times a second: a faster effect is shown
   slower, and the line under it says so. With reduced motion (a setting of the device) it stands still.
@@ -1154,13 +1180,14 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
 * **Wings:** the lights split into parts, every second one the other way round; 2 runs from both ends to the
   middle, or out from it.
 * **Direction:** forward, or back: the other way through the lights, the other way round a circle.
-* **Fade in** and **Fade out:** the seconds the key takes to move the fader from zero to full and back. A
+* **Fade** (**In** and **Out**): the seconds the key takes to move the fader from zero to full and back. A
   movement grows from where the heads point, and shrinks back to it.
 * **Runs:** in a loop, or there and back: a cycle forward, the next one backward (the preview shows both).
+  Each layer goes there and back over its own cycles.
 * **Times:** how many cycles it runs; then it stays at the end of its last one until it is stopped. 0 for
   ever.
 * **Starts at:** how far into its cycle it starts, in per cent: two effects of the same speed, one starting
-  at 50 %, run half a cycle apart.
+  at 50 %, run half a cycle apart. Each layer starts by its own: the effect's moves only layer 1.
 * **Rate** (Main, General): while it is lit, every effect runs at its speed times the tempo over 120 BPM. At
   120 BPM nothing changes; an effect of 120 BPM then makes one cycle per beat, one of 60 BPM one every two
   beats. An effect goes on from where it is when the tempo changes; the fade times stay.
@@ -1175,23 +1202,30 @@ times: those are the effect's. The effect's key and fader play all its layers, a
 cue that play the effect.
 
 * **Speed** of a layer: a quarter, half, the same, twice, 3 or 4 times the effect's. **Starts at** sets it
-  apart: a layer at the same speed that starts at 50 % runs half a cycle behind the effect.
+  apart: a layer at the same speed that starts at 50 % runs half a cycle behind a layer 1 that starts at 0 %.
 * The layers mix in their order: a layer that masks masks what the effect itself and the layers before it
   give (see [How an effect mixes with the rest](#how-an-effect-mixes-with-the-rest)). A rainbow on a wall of
   LED bars with a layer of white and black bars that masks shows the rainbow in moving bars.
-* The live size and spread of the effect scale the sizes and spreads of its layers as they do its own.
-* The buttons over the editor choose the layer the fields and the preview show.
+* The live size and spread of the effect scale the sizes and spreads of its layers as they do its own, in
+  proportion: a live size of 50 for an effect of 100 halves them. Keep stores them so.
+* The tabs over the card of the editor choose the layer its fields and the preview show.
+* **Disabled**, the first field of the layer shown, keeps a layer as it is but lets it give nothing while
+  the effect plays: to see the effect without it, or to keep it for later. Its tab then says
+  **(disabled)** and is dashed. Layer 1, the effect itself, can be disabled too while the effect has other
+  layers; an effect alone never is. The preview still shows a disabled layer, as it would play.
 
 ### Following the sound
 
 An effect, or a layer of it, can **follow** the sound of an input of the PC, or what the PC plays on an
 output (**Of the sound**), as Sound to light hears it: the desk hears it while an effect follows it, with or
 without a Sound to light on the console. What it follows (**the loudness**, **the bass**, **the middles**,
-**the highs**, or **the beat**: a flash on each beat that fades within a fraction of a second) **changes** its
-level, its size or its spread. **How much** (per cent): at 100 from nothing at silence to all of it at the
+**the highs**, or **the beat**: a flash on each beat that is gone in about a third of a second) **changes** its
+level, its size or its spread (a pattern has no spread). **How much** (per cent): at 100 from nothing at silence to all of it at the
 loudest; at 50 half of it stays and the sound gives the other half. Nothing heard for half a second is
 silence. The speed follows the music with Rate and the tempo of Sound to light, and a MIDI fader or a slider
-of the console can move an effect's level, speed, size and spread by hand.
+of the console can move an effect's level, speed, size and spread by hand. The beat a layer follows comes from
+the music itself, so Rate does not move it: Rate sets how fast the effect's cycle runs (the colors of a
+chase, say). A layer that should flash on the tempo of Rate instead is a pulse that follows nothing.
 
 ### How an effect mixes with the rest
 
@@ -1296,16 +1330,20 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
   that plays goes on with it, and follows a slider while it moves. The sliders are lying faders, as on the
   Effects view: a drag, the mouse wheel (with Shift one step at a time) and the arrow keys move them. While
   the stack is live only the level, pan, speed, pitch, echo with its repeats and reverb with its room size
-  can be changed; the rest is locked.
+  can be changed; the rest is locked. Its level stands over the other fields, as wide as they are; under it
+  on a PC they stand in two columns: what plays at the left (its name, file, where it plays, loop and fades),
+  how it sounds at the right (its pan, speed, pitch, echo and reverb). Every field says what it is for when
+  the pointer rests on its name or on the field.
   * **Name:** what the key, the steps and the cards call it.
   * **File:** its name and how long it is. **Another file…** puts another file in its place and keeps the
     rest; a sound that plays starts again with it.
   * **Plays from** and **to**, in seconds of the file: empty "to" is the end of the file. **Loop**: after
     its end it starts again from its start, until it is stopped.
-  * **Level:** its own level in decibels, from -100 dB (nothing) to 0 dB (the file as it is, at first),
-    to a tenth of a decibel: typed, or with the slider, where half way is -12 dB (the gain goes with the
-    square of its place, as on the fader of all sounds). A double click on the slider puts it back to 0 dB.
-  * **Fade in** and **Fade out:** the seconds its key takes to bring it up and to take it down.
+  * **Level:** its own level in decibels, from -100 dB (nothing) through 0 dB (the file as it is, at first)
+    to +10 dB, for a file that is too quiet (a loud file over 0 dB can clip), to a tenth of a decibel: typed,
+    or with the long slider, which goes as the fader of a Soundcraft Ui mixer: 0 dB at about three quarters of
+    the way, about -12 dB half way, +10 dB at its end. A double click on the slider puts it back to 0 dB.
+  * **Fade** (**In** and **Out**): the seconds its key takes to bring it up and to take it down.
   * **Pan:** from -100 (all left) to 100 (all right); a double click on the slider puts it in the middle.
   * **Speed:** 0.5 to 2 times, with 1× in the middle of its slider; its pitch stays. **Pitch:** -12 to 12
     semitones; its speed stays. A double click on a slider puts it back to 1× or 0.
@@ -1317,6 +1355,10 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     times: the mixer's player plays it as it is, and while it plays its level comes on top of PLAYER L/R
     on the mixer (see [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)). A new track is at 0 dB, as every
     new sound: the volume of all sounds keeps it down.
+* **Play and Stop** stand before the wave. Play starts the sound as its key does (in its fade in, from its
+  start); while it plays the same key is **Pause**, which holds it where it is, silent, until Play lets it go
+  on from there (GO of the stack does not). **Stop**, the square, ends it at once, without its fade out, and
+  the next Play starts it from its start again.
 * **The wave** over the editor is the sound's whole file: at the left where the sound is (where it starts,
   while it is quiet), at the right how long the file is, and a line that glides along while it plays. Before
   From and after To the wave is dim; what the sound has played is brighter than what is still to come.

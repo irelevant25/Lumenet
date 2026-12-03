@@ -6,7 +6,8 @@ namespace DmxBox.Tests.Sounds;
 /// cues that are on (also while the stack only waits for GO) and GO lets them go on, while sounds of the
 /// hand play on; a muted cue plays its sound unheard, on its way down too, a later cue of the same sound
 /// aloud, the mute switches while the stack is live, and Stack off stops the sound of a muted cue; a step
-/// of a sequence cannot be muted; the file.
+/// of a sequence cannot be muted; the file. And Play, Pause and Stop of the Sounds view: its Pause holds a
+/// sound until Play, whatever GO of the stack does, and Stop ends it at once, from its start next time.
 /// </summary>
 public sealed class SoundPauseMuteTests
 {
@@ -59,6 +60,62 @@ public sealed class SoundPauseMuteTests
 
         _desk.StackPlay();    // and then on to the next cue
         Assert.NotEqual(first, Stack.CurrentId);
+    }
+
+    [Fact]
+    public void PauseOfTheSoundsViewHoldsASoundUntilPlayWhateverGoOfTheStackDoes()
+    {
+        _desk.AddStackStep(SoundStep(1));
+        _desk.AddStackStep(ChannelStep(5));
+        _desk.SetStackLive(true);
+        _desk.Tick();
+        _desk.SetSoundControl(2, "go", 1);   // a sound of the hand
+        _desk.Tick();
+
+        _desk.SetSoundControl(2, "pause", 1);
+        _desk.SetSoundControl(1, "pause", 1);   // the sound of the cue too
+        Assert.Equal(["start 1", "start 2", "pause 2", "pause 1"], _player.Calls);
+        Assert.Equal((true, true, true, true), (Playing(1).Playing, Playing(1).Paused, Playing(2).Playing, Playing(2).Paused));
+
+        _desk.StackPause();
+        _desk.StackPlay();   // GO lets go on what Pause of the stack held, not what the hand holds
+        Assert.DoesNotContain(_player.Calls, call => call.StartsWith("resume", StringComparison.Ordinal));
+        Assert.Equal((true, true), (Playing(1).Paused, Playing(2).Paused));
+
+        _desk.SetSoundControl(2, "pause", 0);   // Play
+        Assert.Equal(("resume 2", true, false), (_player.Calls[^1], Playing(2).Playing, Playing(2).Paused));
+        _desk.SetSoundControl(2, "pause", 1);
+        _desk.SetSoundControl(2, "go", 0);      // its key takes it down: it stops, and with it the pause
+        _desk.Tick();
+        _desk.SetSoundControl(2, "go", 1);
+        _desk.Tick();
+        Assert.Equal(("start 2", false), (_player.Calls[^1], Playing(2).Paused));
+
+        // a sound that does not play is not paused
+        _desk.SetSoundControl(2, "stop", 0);
+        _desk.SetSoundControl(2, "pause", 1);
+        Assert.Equal((false, false), (Playing(2).Playing, Playing(2).Paused));
+    }
+
+    [Fact]
+    public void StopOfTheSoundsViewEndsASoundAtOnceAndItStartsFromItsStartAgain()
+    {
+        _desk.SetSound(_desk.GetSounds()[0] with { Start = 2, FadeOut = 3 });
+        _desk.SetSoundControl(1, "go", 1);
+        _desk.Tick();
+        _player.Position[0] = 6.5;
+        _desk.SetSoundControl(1, "pause", 1);
+        _desk.Tick();
+        Assert.Equal((6.5, true), (Playing(1).Position, Playing(1).Paused));
+
+        _desk.SetSoundControl(1, "stop", 0);   // at once, not in its fade out of 3 seconds, and back to its start
+        Assert.Equal("stop 1", _player.Calls[^1]);
+        Assert.Equal((false, false, 0, 2.0), (Playing(1).Playing, Playing(1).Paused, Playing(1).Level, Playing(1).Position));
+
+        _desk.SetSoundControl(1, "go", 1);     // Play again: from its start
+        _desk.Tick();
+        Assert.Equal("start 1", _player.Calls[^1]);
+        Assert.Throws<DeskException>(() => _desk.SetSoundControl(1, "rewind", 0));
     }
 
     [Fact]

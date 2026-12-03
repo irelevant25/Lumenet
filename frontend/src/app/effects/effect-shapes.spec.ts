@@ -209,6 +209,10 @@ describe('effects on the page', () => {
     });
     // the intensity layer at 4 times 200 BPM flashes 13.3 times a second
     expect(flashesPerSecond(effect, 200)).toBeCloseTo(13.33, 1);
+    // a layer that is switched off flashes nothing; the effect's own layer off leaves its layers
+    const layerOff = { ...effect, layers: [{ ...effect.layers![0], disabled: true }] };
+    expect(flashesPerSecond(layerOff, 200)).toBe(flashesPerSecond({ ...effect, layers: [] }, 200));
+    expect(flashesPerSecond({ ...effect, disabled: true }, 200)).toBeCloseTo(13.33, 1);
     expect(EFFECT_FOLLOWS.map((item) => item.follows)).toEqual([
       '',
       'level',

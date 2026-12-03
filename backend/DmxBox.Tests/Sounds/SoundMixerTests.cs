@@ -119,6 +119,11 @@ public sealed class SoundMixerTests : IDisposable
         string half = Tone(name: "half.wav");
         SoundMixer quieter = Playing(SoundOf(half) with { Decibels = -6.0206 }, half);   // half the gain
         Assert.InRange(Rms(Read(quieter, 0.1), 0), 0.17, 0.185);
+
+        // over its file: a quiet file comes up, 6 dB twice as loud
+        string twice = Tone(name: "twice.wav");
+        SoundMixer louder = Playing(SoundOf(twice) with { Decibels = 6.0206 }, twice);
+        Assert.InRange(Rms(Read(louder, 0.1), 0), 0.68, 0.74);
     }
 
     [Fact]

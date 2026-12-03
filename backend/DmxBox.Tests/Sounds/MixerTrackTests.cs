@@ -643,7 +643,8 @@ public sealed class MixerTrackTests : IDisposable
         var desk = new Desk(new ManualTime());
         Assert.Throws<DeskException>(() => desk.SetSound(Track(1, "a^b.mp3")));
         Assert.Throws<DeskException>(() => desk.SetSound(Track(1, "Intro.mp3", "")));
-        Assert.Throws<DeskException>(() => desk.SetSound(Track() with { Decibels = 3 }));
+        Assert.Throws<DeskException>(() => desk.SetSound(Track() with { Decibels = 10.5 }));   // +10 dB at most, as PLAYER L/R goes
+        Assert.Equal(6, desk.SetSound(Track() with { Decibels = 6 }).Decibels);
         Sound kept = desk.SetSound(Track() with { Pan = 50, Speed = 2, Echo = 40, Loop = true, FadeIn = 2, Decibels = -12.5 });
         Assert.Equal((0, 1.0, 0, false, 2.0, -12.5), (kept.Pan, kept.Speed, kept.Echo, kept.Loop, kept.FadeIn, kept.Decibels));   // the player plays it as it is, at its level
 

@@ -127,8 +127,9 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
   programs such as QLab and TouchOSC work the same keys and faders with **OSC**.
 * A keyboard shortcut for every key, the usual ones from the start, and settings for how each device shows
   the desk, with a setup by the kind of show on the first start.
-* **Twelve example shows** to start from, from a few looks and cues to a whole concert, one of effects, two of
-  sounds, one whose cues come on the music, a concert played on the console and one played by the music.
+* **Fourteen example shows** to start from, from a few looks and cues to a whole concert, three of effects (one
+  of them all on a single LED bar of four cells), two of sounds, one whose cues come on the music, a concert
+  played on the console and one played by the music.
 
 The desk also works without the box, on other DMX hardware or none. The box speaks Art-Net too, so other
 lighting software such as QLC+ can use it.

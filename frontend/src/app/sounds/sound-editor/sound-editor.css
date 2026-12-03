@@ -1,28 +1,67 @@
-/* What only the editor of a sound has besides the form of the effect editor: lying faders beside
-   their numbers (as on the Effects view), the name of the file, and the box of the loop. */
-.pair lm-fader {
-  width: 200px;
-  max-width: 100%;
-  height: calc(var(--key-h) * 0.8);
+/* What only the editor of a sound has besides the form it shares with the effect editor
+   (shared/editor-form.css): its level over both columns, wider names and fields (a lying fader beside its
+   number fits in a field), the name of the file, and the faders. The level is as wide as the columns
+   under it. */
+:host {
+  --name-w: 130px;
+  --field-w: 300px;
+
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  gap: 10px;
+  font-size: 14px;
 }
 
-/* the stack is live: nothing can be changed */
-.pair lm-fader.off {
-  opacity: 0.45;
+/* its level: its name, a long lying fader with its marks, and its number */
+.level {
+  display: grid;
+  grid-template-columns: var(--name-w) minmax(0, 1fr) 6em;
+  align-items: center;
+  gap: 5px 12px;
+}
+
+.level > label {
+  color: var(--legend-dim);
+}
+
+.level lm-fader {
+  height: min(calc(var(--key-h) * 0.8), 28px);
+}
+
+/* a lying fader as wide as its field leaves beside its number */
+.pair lm-fader {
+  flex: 1 1 120px;
+  min-width: 120px;
+  height: min(calc(var(--key-h) * 0.8), 28px);
+}
+
+/* numbers a little wider than the effect editor's: "the end" of To fits */
+.pair input:not([type='checkbox']),
+.level input {
+  width: 6em;
+}
+
+/* a small screen with the columns under each other: the level's slider under its name and number, as
+   long as the width */
+@container editor-form (max-width: 760px) {
+  .level {
+    grid-template-columns: var(--name-w) minmax(0, 1fr);
+  }
+
+  .level lm-fader {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .level input {
+    justify-self: start;
+  }
 }
 
 .file {
-  max-width: 260px;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* (more particular than the 260 pixels of every field in the form) */
-.form > input.loop {
-  justify-self: start;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--legend);
 }

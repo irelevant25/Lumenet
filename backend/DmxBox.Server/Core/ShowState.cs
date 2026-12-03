@@ -76,7 +76,10 @@ internal sealed record EffectRunState(
     double PhaseAt,
     long Claim);
 
-/// <summary>A sound as it plays: its fader and the move of it, whether it plays and where in its file.</summary>
+/// <summary>
+/// A sound as it plays: its fader and the move of it, whether it plays and where in its file, and whether
+/// Pause of the stack or of the Sounds view holds it (the latter missing from an older state: false).
+/// </summary>
 internal sealed record SoundRunState(
     int Number,
     byte Level,
@@ -92,7 +95,8 @@ internal sealed record SoundRunState(
     double Length,
     bool EndFading,
     bool Paused,
-    bool Unheard);
+    bool Unheard,
+    bool HandPaused = false);
 
 /// <summary>A fader the stack holds or moves: "channel", "memory", "effect" or "sound", and its number.</summary>
 internal sealed record FaderState(string Kind, int Number);

@@ -217,9 +217,12 @@ internal sealed partial class Desk
     /// "go": 1 brings the fader up to full in the sound's fade-in time, which starts it (again, from its
     /// start, when it was over); 0 brings it down to zero in the fade-out time, which stops it. "toggle":
     /// down while it plays and is not already on its way down, else up. "level": its fader, 0 to 100 per
-    /// cent, at once; from zero it starts the sound, at zero it stops it.
+    /// cent, at once; from zero it starts the sound, at zero it stops it. "pause": 1 holds a sound that
+    /// plays where it is, silent, its fader up (the Pause of the Sounds view: GO of the stack does not let
+    /// it go on), 0 lets it go on from there, also one that Pause of the stack held. "stop": the fader to
+    /// zero at once, which stops the sound; it starts from its start again.
     /// </param>
-    /// <param name="value">The value; for "toggle" any.</param>
+    /// <param name="value">The value; for "toggle" and "stop" any.</param>
     /// <returns>The playback after the change.</returns>
     /// <exception cref="DeskException">No such control, the value is out of range, or there is no such sound to start.</exception>
     public SoundPlayback SetSoundControl(int number, string? control, double value)
@@ -247,8 +250,17 @@ internal sealed partial class Desk
                     run.EndFading = false;
                     run.Level = (byte)Math.Round(value * MaxLevel / 100, MidpointRounding.AwayFromZero);
                     break;
+                case "pause":
+                    PauseSoundByHand(number, value >= 0.5);
+                    break;
+                case "stop":
+                    run.Moving = false;
+                    run.EndFading = false;
+                    run.Level = 0;
+                    run.Position = _sounds[number - 1] is { IsTrack: false } stopped ? stopped.Start : 0;
+                    break;
                 default:
-                    throw new DeskException($"A sound has the controls go, toggle and level, not \"{control}\".");
+                    throw new DeskException($"A sound has the controls go, toggle, level, pause and stop, not \"{control}\".");
             }
 
             _moves.Remove(new Fader(Memory: false, number, Sound: true));   // the hand wins over the stack
@@ -256,6 +268,29 @@ internal sealed partial class Desk
             SettleSound(number - 1, now);
             return SoundPlaybackOf(number);
         }
+    }
+
+    // Call with the lock held. Pause of the Sounds view: a sound that plays is held where it is, silent, its
+    // fader up, until Play lets it go on (Play also lets go on one that Pause of the stack held); a sound that
+    // does not play is left alone.
+    private void PauseSoundByHand(int number, bool pause)
+    {
+        SoundRun run = _soundRuns[number - 1];
+        if (!run.Voice)
+            return;
+
+        if (pause)
+        {
+            if (!run.HandPaused && !run.Paused)
+                _player.Pause(number, true);
+            run.HandPaused = true;
+            return;
+        }
+
+        if (run.HandPaused || run.Paused)
+            _player.Pause(number, false);
+        run.HandPaused = false;
+        run.Paused = false;
     }
 
     /// <summary>
@@ -492,6 +527,7 @@ internal sealed partial class Desk
             run.Voice = false;
             run.Ended = false;   // from zero it can start again
             run.Paused = false;
+            run.HandPaused = false;
             run.Unheard = false;
             return;
         }
@@ -503,6 +539,7 @@ internal sealed partial class Desk
             run.Voice = false;
             run.Ended = true;
             run.Paused = false;
+            run.HandPaused = false;
             run.Unheard = false;
             run.Missing = state.Missing;
             if (!state.Missing && !sound.Loop && FaderOfHand(index))
@@ -520,6 +557,7 @@ internal sealed partial class Desk
             _player.Start(sound);
             run.Voice = true;
             run.Paused = false;   // a start ends a pause
+            run.HandPaused = false;
             run.StartOrder = ++_soundStarts;
             run.Missing = false;
 
@@ -530,12 +568,14 @@ internal sealed partial class Desk
                 _player.Seek(index + 1, place);
             }
 
-            // a show that continues: a sound the stack had paused stays paused where it is
-            if (run.StartPaused)
+            // a show that continues: a sound the stack or the hand had paused stays paused where it is
+            if (run.StartPaused || run.StartHandPaused)
             {
-                run.StartPaused = false;
                 _player.Pause(index + 1, true);
-                run.Paused = true;
+                run.Paused = run.StartPaused;
+                run.HandPaused = run.StartHandPaused;
+                run.StartPaused = false;
+                run.StartHandPaused = false;
             }
 
             state = _player.StateOf(index + 1);
@@ -636,7 +676,7 @@ internal sealed partial class Desk
             Position = Math.Round(run.Position, 2),
             Missing = run.Missing,
             Length = Math.Round(run.Length, 2),
-            Paused = run.Paused && run.Voice,
+            Paused = (run.Paused || run.HandPaused) && run.Voice,
             Muted = run.Unheard && run.Voice,
         };
     }
@@ -692,8 +732,10 @@ internal sealed partial class Desk
         public double Length;       // a track of the mixer: how long it is, as the mixer said; 0 when unknown
         public bool EndFading;      // the move of the fader goes down with the end of the sound (FadeAtEnd)
         public bool Paused;         // Pause of the stack holds it where it is, silent, until GO (Desk.StackPlay)
+        public bool HandPaused;     // Pause of the Sounds view holds it where it is, silent, until Play (GO does not)
         public bool Unheard;        // a muted cue of the stack plays it: its level goes out as nothing (Step.Muted)
         public double? StartAt;     // the place it starts at when it starts next, in seconds; null: at its start
         public bool StartPaused;    // it starts paused (a show that continues, with the stack paused)
+        public bool StartHandPaused; // it starts paused by the hand (a show that continues)
     }
 }

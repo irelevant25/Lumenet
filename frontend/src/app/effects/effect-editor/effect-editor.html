@@ -1,575 +1,698 @@
-<div class="layers" role="group" aria-label="The layers of the effect">
-  @for (name of layerNames(); track $index) {
-    <button
-      type="button"
-      class="layer"
-      [attr.aria-pressed]="$index === at()"
-      (click)="chooseLayer($index)"
-    >
-      <span class="layer-number">Layer {{ $index + 1 }}</span>
-      <span class="dim">{{ name }}</span>
-    </button>
-  }
-  @if (canAddLayer()) {
-    <button type="button" class="text" [disabled]="locked()" (click)="addLayer()">+ Layer</button>
-  }
-  @if (at() > 0) {
-    <button type="button" class="text delete-layer" [disabled]="locked()" (click)="removeLayer()">
-      Take layer {{ at() + 1 }} out
-    </button>
-  }
-</div>
-
-<div class="form">
-  @if (at() === 0) {
-    <label for="effect-name">Name</label>
+<!-- The effect itself: what all its layers share, the same whichever layer is shown. -->
+<div class="effect columns" role="group" aria-label="The effect">
+  <div class="part">
+    <label for="effect-name" [title]="tips.name">Name</label>
     <input
       id="effect-name"
       type="text"
       autocomplete="off"
+      [title]="tips.name"
       [attr.maxlength]="nameLength"
-      [value]="current().name"
+      [value]="effect().name"
       [disabled]="locked()"
       (change)="onName($event)"
       (keydown.enter)="leave($event)"
     />
-  }
 
-  <label for="effect-kind">Kind</label>
-  <select id="effect-kind" [disabled]="locked()" (change)="onKind($event)">
-    @for (item of kinds; track item.kind) {
-      <option [value]="item.kind" [selected]="item.kind === current().kind">
-        {{ item.label }}
-      </option>
-    }
-  </select>
-
-  <label for="effect-shape">Shape</label>
-  <select id="effect-shape" [disabled]="locked()" (change)="onShape($event)">
-    @for (item of shapes(); track item.shape) {
-      <option [value]="item.shape" [selected]="item.shape === current().shape">
-        {{ item.label }}
-      </option>
-    }
-  </select>
-
-  @if (attributeShown()) {
-    <label for="effect-attribute">Moves</label>
-    <select id="effect-attribute" [disabled]="locked()" (change)="onAttribute($event)">
-      @for (item of attributes; track item.attribute) {
-        <option [value]="item.attribute" [selected]="item.attribute === attribute()">
-          {{ item.label }}
-        </option>
-      }
-    </select>
-  }
-
-  @if (rangeShown()) {
-    <span class="label">Range (%)</span>
+    <span class="label" [title]="tips.fades">Fade (s)</span>
     <div class="pair">
-      <label
-        >Lowest
+      <label [title]="tips.fadeIn"
+        >In
         <input
+          id="effect-fade-in"
           type="number"
           min="0"
-          max="100"
-          aria-label="Where the bottom of the wave puts the channel, per cent"
-          [value]="value().low"
+          max="999.9"
+          step="0.1"
+          aria-label="Fade in, seconds"
+          [value]="effect().fadeIn"
           [disabled]="locked()"
-          (change)="onNumber('low', $event, 0, 100)"
+          (change)="onNumber('fadeIn', $event, 0, 999.9, 1)"
       /></label>
-      <label
-        >Highest
+      <label [title]="tips.fadeOut"
+        >Out
         <input
+          id="effect-fade-out"
           type="number"
           min="0"
-          max="100"
-          aria-label="Where the top of the wave puts the channel, per cent"
-          [value]="value().high"
+          max="999.9"
+          step="0.1"
+          aria-label="Fade out, seconds"
+          [value]="effect().fadeOut"
           [disabled]="locked()"
-          (change)="onNumber('high', $event, 0, 100)"
+          (change)="onNumber('fadeOut', $event, 0, 999.9, 1)"
       /></label>
     </div>
-  }
-
-  <span class="label" id="effect-on">Lights</span>
-  <div class="lights" role="group" aria-labelledby="effect-on">
-    <div class="choices">
-      <label
-        ><input
-          type="radio"
-          name="effect-on"
-          [checked]="!usesGroup()"
-          [disabled]="locked()"
-          (change)="useLights()"
-        />
-        These</label
-      >
-      <label>
-        <input
-          type="radio"
-          name="effect-on"
-          [checked]="usesGroup()"
-          [disabled]="locked() || groups().length === 0"
-          (change)="useGroup()"
-        />
-        A group
-      </label>
-    </div>
-    @if (usesGroup()) {
-      <select aria-label="The group" [disabled]="locked()" (change)="onGroup($event)">
-        @for (group of groups(); track group.id) {
-          <option [value]="group.id" [selected]="group.id === current().group">
-            {{ group.name || 'Group' }}
-          </option>
-        }
-      </select>
-    } @else {
-      <div class="list">
-        @for (light of fitting(); track light.id) {
-          <label>
-            <input
-              type="checkbox"
-              [checked]="current().lights.includes(light.id)"
-              [disabled]="locked()"
-              (change)="toggleLight(light.id, $event)"
-            />
-            {{ light.name || 'Light' }} <span class="dim">{{ address(light) }}</span>
-          </label>
-        } @empty {
-          <p class="dim">
-            No light of the stage plan can do this. Lights are added on the Stage view.
-          </p>
-        }
-      </div>
-      <div class="choices">
-        <button type="button" class="text" [disabled]="locked()" (click)="allLights()">All</button>
-        <button type="button" class="text" [disabled]="locked()" (click)="noLights()">None</button>
-      </div>
-    }
   </div>
 
-  @if (at() === 0) {
-    <label for="effect-speed">Speed (BPM)</label>
+  <div class="part">
+    <label for="effect-speed" [title]="tips.speed">Speed (BPM)</label>
     <input
       id="effect-speed"
       type="number"
       min="0.5"
       max="600"
       step="0.5"
-      [value]="current().speed"
+      [title]="tips.speed"
+      [value]="effect().speed"
       [disabled]="locked()"
       (change)="onNumber('speed', $event, 0.5, 600, 1)"
     />
-  } @else {
-    <label for="effect-speed-factor">Speed</label>
-    <select id="effect-speed-factor" [disabled]="locked()" (change)="onSpeedFactor($event)">
-      @for (item of speedFactors; track item.factor) {
-        <option [value]="item.factor" [selected]="item.factor === value().speedFactor">
-          {{ item.label }}
-        </option>
-      }
-    </select>
-  }
 
-  <label for="effect-size">Size (%)</label>
-  <input
-    id="effect-size"
-    type="number"
-    min="0"
-    max="100"
-    [value]="current().size"
-    [disabled]="locked()"
-    (change)="onNumber('size', $event, 0, 100)"
-  />
-
-  @if (movement()) {
-    <label for="effect-width">Width (%)</label>
-    <input
-      id="effect-width"
-      type="number"
-      min="0"
-      max="100"
-      [value]="value().width"
-      [disabled]="locked()"
-      (change)="onNumber('width', $event, 0, 100)"
-    />
-
-    <label for="effect-height">Height (%)</label>
-    <input
-      id="effect-height"
-      type="number"
-      min="0"
-      max="100"
-      [value]="value().height"
-      [disabled]="locked()"
-      (change)="onNumber('height', $event, 0, 100)"
-    />
-  }
-
-  @if (rotationShown()) {
-    <label for="effect-rotation">Rotation (°)</label>
-    <input
-      id="effect-rotation"
-      type="number"
-      min="0"
-      max="359"
-      [value]="value().rotation"
-      [disabled]="locked()"
-      (change)="onNumber('rotation', $event, 0, 359)"
-    />
-  }
-
-  @if (swingsShown()) {
-    <span class="label">Swings</span>
+    <label for="effect-run" [title]="tips.run">Runs</label>
     <div class="pair">
-      <label
-        >Pan
+      <select id="effect-run" [title]="tips.run" [disabled]="locked()" (change)="onRun($event)">
+        @for (item of runs; track item.run) {
+          <option [value]="item.run" [selected]="item.run === value().run">{{ item.label }}</option>
+        }
+      </select>
+      <label [title]="tips.times"
+        >Times
         <input
+          id="effect-times"
           type="number"
-          min="1"
-          [attr.max]="maxSwings"
-          aria-label="How many times the pan swings in a cycle"
-          [value]="value().panSwings"
+          min="0"
+          [attr.max]="maxTimes"
+          aria-label="How many times it runs, 0 for ever"
+          [value]="value().times"
           [disabled]="locked()"
-          (change)="onNumber('panSwings', $event, 1, maxSwings)"
-      /></label>
-      <label
-        >Tilt
-        <input
-          type="number"
-          min="1"
-          [attr.max]="maxSwings"
-          aria-label="How many times the tilt swings in a cycle"
-          [value]="value().tiltSwings"
-          [disabled]="locked()"
-          (change)="onNumber('tiltSwings', $event, 1, maxSwings)"
+          (change)="onNumber('times', $event, 0, maxTimes)"
       /></label>
     </div>
-  }
-
-  @if (drawn()) {
-    <span class="label">Points</span>
-    <div class="path">
-      <lm-effect-path
-        [points]="points()"
-        [smooth]="value().smooth"
-        [disabled]="locked()"
-        (changed)="onPoints($event)"
-      />
-      <label
-        ><input
-          type="checkbox"
-          [checked]="value().smooth"
-          [disabled]="locked()"
-          (change)="onSmooth($event)"
-        />
-        A smooth curve through them</label
-      >
-    </div>
-  }
-
-  @if (inRun()) {
-    <label for="effect-spread">Spread (%)</label>
-    <input
-      id="effect-spread"
-      type="number"
-      min="0"
-      max="100"
-      [value]="current().spread"
-      [disabled]="locked()"
-      (change)="onNumber('spread', $event, 0, 100)"
-    />
-
-    <label for="effect-order">Order</label>
-    <select id="effect-order" [disabled]="locked()" (change)="onOrder($event)">
-      @for (item of orders; track item.order) {
-        <option [value]="item.order" [selected]="item.order === current().order">
-          {{ item.label }}
-        </option>
-      }
-    </select>
-
-    <label for="effect-blocks">Blocks</label>
-    <input
-      id="effect-blocks"
-      type="number"
-      min="1"
-      max="64"
-      [value]="current().blocks"
-      [disabled]="locked()"
-      (change)="onNumber('blocks', $event, 1, 64)"
-    />
-
-    <label for="effect-wings">Wings</label>
-    <input
-      id="effect-wings"
-      type="number"
-      min="1"
-      max="8"
-      [value]="current().wings"
-      [disabled]="locked()"
-      (change)="onNumber('wings', $event, 1, 8)"
-    />
-  }
-
-  <label for="effect-direction">Direction</label>
-  <select id="effect-direction" [disabled]="locked()" (change)="onDirection($event)">
-    <option value="forward" [selected]="current().direction === 'forward'">Forward</option>
-    <option value="back" [selected]="current().direction === 'back'">Back</option>
-  </select>
-
-  <label for="effect-blend">Mixes</label>
-  <select id="effect-blend" [disabled]="locked()" (change)="onBlend($event)">
-    @for (item of blends(); track item.blend) {
-      <option [value]="item.blend" [selected]="item.blend === blend()">{{ item.label }}</option>
-    }
-  </select>
-
-  @if (at() === 0) {
-    <label for="effect-run">Runs</label>
-    <select id="effect-run" [disabled]="locked()" (change)="onRun($event)">
-      @for (item of runs; track item.run) {
-        <option [value]="item.run" [selected]="item.run === value().run">{{ item.label }}</option>
-      }
-    </select>
-
-    <label for="effect-times">Times (0: for ever)</label>
-    <input
-      id="effect-times"
-      type="number"
-      min="0"
-      [attr.max]="maxTimes"
-      [value]="value().times"
-      [disabled]="locked()"
-      (change)="onNumber('times', $event, 0, maxTimes)"
-    />
-  }
-
-  <label for="effect-offset">Starts at (%)</label>
-  <input
-    id="effect-offset"
-    type="number"
-    min="0"
-    max="99"
-    [value]="value().offset"
-    [disabled]="locked()"
-    (change)="onNumber('offset', $event, 0, 99)"
-  />
-
-  <label for="effect-follows">Follows</label>
-  <select id="effect-follows" [disabled]="locked()" (change)="onFollows($event)">
-    @for (item of followsChoices; track item.follows) {
-      <option [value]="item.follows" [selected]="item.follows === value().follows">
-        {{ item.label }}
-      </option>
-    }
-  </select>
-
-  @if (value().follows !== '') {
-    <label for="effect-input">Of the sound</label>
-    <lm-sound-input-select
-      selectId="effect-input"
-      [value]="value().input"
-      [disabled]="locked()"
-      (changed)="onInput($event)"
-    />
-
-    <label for="effect-changes">Changes</label>
-    <select id="effect-changes" [disabled]="locked()" (change)="onChanges($event)">
-      @for (item of changesChoices; track item.changes) {
-        <option [value]="item.changes" [selected]="item.changes === value().changes">
-          {{ item.label }}
-        </option>
-      }
-    </select>
-
-    <label for="effect-depth">How much (%)</label>
-    <input
-      id="effect-depth"
-      type="number"
-      min="0"
-      max="100"
-      [value]="value().depth"
-      [disabled]="locked()"
-      (change)="onNumber('depth', $event, 0, 100)"
-    />
-  }
-
-  @if (at() === 0) {
-    <label for="effect-fade-in">Fade in (s)</label>
-    <input
-      id="effect-fade-in"
-      type="number"
-      min="0"
-      max="999.9"
-      step="0.1"
-      [value]="current().fadeIn"
-      [disabled]="locked()"
-      (change)="onNumber('fadeIn', $event, 0, 999.9, 1)"
-    />
-
-    <label for="effect-fade-out">Fade out (s)</label>
-    <input
-      id="effect-fade-out"
-      type="number"
-      min="0"
-      max="999.9"
-      step="0.1"
-      [value]="current().fadeOut"
-      [disabled]="locked()"
-      (change)="onNumber('fadeOut', $event, 0, 999.9, 1)"
-    />
-  }
-
-  @if (dutyShown()) {
-    <label for="effect-duty">{{
-      current().shape === 'bars' ? 'Bar width (%)' : 'On for (%)'
-    }}</label>
-    <input
-      id="effect-duty"
-      type="number"
-      min="1"
-      max="99"
-      [value]="current().duty"
-      [disabled]="locked()"
-      (change)="onNumber('duty', $event, 1, 99)"
-    />
-  }
-
-  @if (angleShown()) {
-    <label for="effect-angle">Angle (°)</label>
-    <input
-      id="effect-angle"
-      type="number"
-      min="0"
-      max="359"
-      [value]="current().angle"
-      [disabled]="locked()"
-      (change)="onNumber('angle', $event, 0, 359)"
-    />
-  }
-
-  @if (centerShown()) {
-    <span class="label">Center</span>
-    <div class="pair">
-      <label
-        ><input
-          type="checkbox"
-          [checked]="current().centerPan != null"
-          [disabled]="locked()"
-          (change)="onCenter($event)"
-        />
-        Its own</label
-      >
-      @if (current().centerPan != null) {
-        <label
-          >Pan
-          <input
-            type="number"
-            min="0"
-            max="100"
-            aria-label="Pan of the center, per cent"
-            [value]="current().centerPan"
-            [disabled]="locked()"
-            (change)="onNumber('centerPan', $event, 0, 100, 1)"
-        /></label>
-        <label
-          >Tilt
-          <input
-            type="number"
-            min="0"
-            max="100"
-            aria-label="Tilt of the center, per cent"
-            [value]="current().centerTilt"
-            [disabled]="locked()"
-            (change)="onNumber('centerTilt', $event, 0, 100, 1)"
-        /></label>
-      }
-    </div>
-  }
-
-  @if (pointShown()) {
-    <span class="label">From</span>
-    <div class="pair">
-      <label
-        ><input
-          type="checkbox"
-          [checked]="current().pointX != null"
-          [disabled]="locked()"
-          (change)="onPoint($event)"
-        />
-        A point</label
-      >
-      @if (current().pointX != null) {
-        <label
-          >Across
-          <input
-            type="number"
-            step="0.5"
-            aria-label="Squares from the left of the stage"
-            [value]="current().pointX"
-            [disabled]="locked()"
-            (change)="onNumber('pointX', $event, -100, 100, 2)"
-        /></label>
-        <label
-          >Back
-          <input
-            type="number"
-            step="0.5"
-            aria-label="Squares from the back of the stage"
-            [value]="current().pointY"
-            [disabled]="locked()"
-            (change)="onNumber('pointY', $event, -100, 100, 2)"
-        /></label>
-      }
-    </div>
-  }
-
-  @if (colorsShown()) {
-    <span class="label" id="effect-colors">Colors</span>
-    <div class="colors" role="group" aria-labelledby="effect-colors">
-      @for (color of current().colors; track $index) {
-        <span class="color">
-          <input
-            type="color"
-            [attr.aria-label]="'Color ' + ($index + 1)"
-            [value]="color"
-            [disabled]="locked()"
-            (change)="onColor($index, $event)"
-          />
-          <button
-            type="button"
-            class="delete"
-            [attr.aria-label]="'Take color ' + ($index + 1) + ' out'"
-            [disabled]="locked()"
-            (click)="removeColor($index)"
-          >
-            ✕
-          </button>
-        </span>
-      } @empty {
-        <span class="dim">The usual ones</span>
-      }
-      <button
-        type="button"
-        class="text"
-        [disabled]="locked() || current().colors.length >= maxColors"
-        (click)="addColor()"
-      >
-        + Color
-      </button>
-    </div>
-  }
-
-  @if (randomShown()) {
-    <span class="label">Random</span>
-    <div>
-      <button type="button" class="text" [disabled]="locked()" (click)="newSeed()">
-        Choose anew
-      </button>
-    </div>
-  }
+  </div>
 </div>
 
-<p class="explain">{{ explain() }}</p>
+<!-- Its layers: a tab for each over the card of the one chosen; layer 1 is the effect's own shape. -->
+<div class="tabs" role="group" aria-label="The layers of the effect">
+  @for (name of layerNames(); track $index) {
+    <button
+      type="button"
+      class="layer"
+      [class.off]="layerOff($index)"
+      [attr.aria-pressed]="$index === at()"
+      (click)="chooseLayer($index)"
+    >
+      <span class="layer-number"
+        >Layer {{ $index + 1 }}{{ layerOff($index) ? ' (disabled)' : '' }}</span
+      >
+      <span class="dim">{{ name }}</span>
+    </button>
+  }
+  @if (canAddLayer()) {
+    <button
+      type="button"
+      class="add"
+      [title]="tips.addLayer"
+      [disabled]="locked()"
+      (click)="addLayer()"
+    >
+      + Layer
+    </button>
+  }
+  <!-- layer 1 out: the next layer takes its place; the only layer out: the effect goes -->
+  <button
+    type="button"
+    class="delete-layer"
+    [disabled]="locked()"
+    [title]="
+      at() > 0
+        ? 'Takes this layer out of the effect'
+        : layers().length > 0
+          ? 'Layer 2 becomes layer 1; the effect keeps its name, speed, fades and runs'
+          : 'The only layer: the effect goes, as Del takes it out'
+    "
+    (click)="removeLayer()"
+  >
+    Take layer {{ at() + 1 }} out
+  </button>
+</div>
+
+<!-- The fields of the layer chosen, in two columns: what it is (its kind, shape, lights, size and what
+     its shape needs) and how it runs (its speed, spread, order, direction, how it mixes, where it starts,
+     what of the sound it follows). They scroll, both together, only when the room is too low for them. -->
+<div class="card">
+  <div class="fields columns">
+    <div class="part">
+      <!-- the first property of a layer: an effect alone is never disabled -->
+      @if (layers().length > 0) {
+        <label for="effect-disabled" [title]="tips.disabled">Disabled</label>
+        <input
+          id="effect-disabled"
+          type="checkbox"
+          class="check"
+          [title]="tips.disabled"
+          [checked]="currentOff()"
+          [disabled]="locked()"
+          (change)="onDisabled($event)"
+        />
+      }
+
+      <label for="effect-kind" [title]="kindTip()">Kind</label>
+      <select id="effect-kind" [title]="kindTip()" [disabled]="locked()" (change)="onKind($event)">
+        @for (item of kinds; track item.kind) {
+          <option [value]="item.kind" [selected]="item.kind === current().kind">
+            {{ item.label }}
+          </option>
+        }
+      </select>
+
+      <label for="effect-shape" [title]="tips.shape">Shape</label>
+      <select
+        id="effect-shape"
+        [title]="tips.shape"
+        [disabled]="locked()"
+        (change)="onShape($event)"
+      >
+        @for (item of shapes(); track item.shape) {
+          <option [value]="item.shape" [selected]="item.shape === current().shape">
+            {{ item.label }}
+          </option>
+        }
+      </select>
+
+      @if (attributeShown()) {
+        <label for="effect-attribute" [title]="tips.attribute">Moves</label>
+        <select
+          id="effect-attribute"
+          [title]="tips.attribute"
+          [disabled]="locked()"
+          (change)="onAttribute($event)"
+        >
+          @for (item of attributes; track item.attribute) {
+            <option [value]="item.attribute" [selected]="item.attribute === attribute()">
+              {{ item.label }}
+            </option>
+          }
+        </select>
+      }
+
+      @if (rangeShown()) {
+        <span class="label" [title]="tips.range">Range (%)</span>
+        <div class="pair">
+          <label
+            >Lowest
+            <input
+              type="number"
+              min="0"
+              max="100"
+              aria-label="Where the bottom of the wave puts the channel, per cent"
+              [value]="value().low"
+              [disabled]="locked()"
+              (change)="onNumber('low', $event, 0, 100)"
+          /></label>
+          <label
+            >Highest
+            <input
+              type="number"
+              min="0"
+              max="100"
+              aria-label="Where the top of the wave puts the channel, per cent"
+              [value]="value().high"
+              [disabled]="locked()"
+              (change)="onNumber('high', $event, 0, 100)"
+          /></label>
+        </div>
+      }
+
+      <span class="label" id="effect-on" [title]="tips.lights">Lights</span>
+      <div class="lights" role="group" aria-labelledby="effect-on">
+        <div class="choices">
+          <label
+            ><input
+              type="radio"
+              name="effect-on"
+              [checked]="!usesGroup()"
+              [disabled]="locked()"
+              (change)="useLights()"
+            />
+            These</label
+          >
+          <label>
+            <input
+              type="radio"
+              name="effect-on"
+              [checked]="usesGroup()"
+              [disabled]="locked() || groups().length === 0"
+              (change)="useGroup()"
+            />
+            A group
+          </label>
+        </div>
+        @if (usesGroup()) {
+          <select aria-label="The group" [disabled]="locked()" (change)="onGroup($event)">
+            @for (group of groups(); track group.id) {
+              <option [value]="group.id" [selected]="group.id === current().group">
+                {{ group.name || 'Group' }}
+              </option>
+            }
+          </select>
+        } @else {
+          <div class="list">
+            @for (light of fitting(); track light.id) {
+              <label [title]="(light.name || 'Light') + ' ' + address(light)">
+                <input
+                  type="checkbox"
+                  [checked]="current().lights.includes(light.id)"
+                  [disabled]="locked()"
+                  (change)="toggleLight(light.id, $event)"
+                />
+                {{ light.name || 'Light' }} <span class="dim">{{ address(light) }}</span>
+              </label>
+            } @empty {
+              <p class="dim">
+                No light of the stage plan can do this. Lights are added on the Stage view.
+              </p>
+            }
+          </div>
+          <div class="choices">
+            <button type="button" class="text" [disabled]="locked()" (click)="allLights()">
+              All
+            </button>
+            <button type="button" class="text" [disabled]="locked()" (click)="noLights()">
+              None
+            </button>
+          </div>
+        }
+      </div>
+
+      <label for="effect-size" [title]="sizeTip()">Size (%)</label>
+      <input
+        id="effect-size"
+        type="number"
+        min="0"
+        max="100"
+        [title]="sizeTip()"
+        [value]="current().size"
+        [disabled]="locked()"
+        (change)="onNumber('size', $event, 0, 100)"
+      />
+
+      @if (movement()) {
+        <label for="effect-width" [title]="tips.width">Width (%)</label>
+        <input
+          id="effect-width"
+          type="number"
+          min="0"
+          max="100"
+          [title]="tips.width"
+          [value]="value().width"
+          [disabled]="locked()"
+          (change)="onNumber('width', $event, 0, 100)"
+        />
+
+        <label for="effect-height" [title]="tips.height">Height (%)</label>
+        <input
+          id="effect-height"
+          type="number"
+          min="0"
+          max="100"
+          [title]="tips.height"
+          [value]="value().height"
+          [disabled]="locked()"
+          (change)="onNumber('height', $event, 0, 100)"
+        />
+      }
+
+      @if (rotationShown()) {
+        <label for="effect-rotation" [title]="tips.rotation">Rotation (°)</label>
+        <input
+          id="effect-rotation"
+          type="number"
+          min="0"
+          max="359"
+          [title]="tips.rotation"
+          [value]="value().rotation"
+          [disabled]="locked()"
+          (change)="onNumber('rotation', $event, 0, 359)"
+        />
+      }
+
+      @if (swingsShown()) {
+        <span class="label" [title]="tips.swings">Swings</span>
+        <div class="pair">
+          <label
+            >Pan
+            <input
+              type="number"
+              min="1"
+              [attr.max]="maxSwings"
+              aria-label="How many times the pan swings in a cycle"
+              [value]="value().panSwings"
+              [disabled]="locked()"
+              (change)="onNumber('panSwings', $event, 1, maxSwings)"
+          /></label>
+          <label
+            >Tilt
+            <input
+              type="number"
+              min="1"
+              [attr.max]="maxSwings"
+              aria-label="How many times the tilt swings in a cycle"
+              [value]="value().tiltSwings"
+              [disabled]="locked()"
+              (change)="onNumber('tiltSwings', $event, 1, maxSwings)"
+          /></label>
+        </div>
+      }
+
+      @if (drawn()) {
+        <span class="label" [title]="tips.points">Points</span>
+        <div class="path">
+          <lm-effect-path
+            [points]="points()"
+            [smooth]="value().smooth"
+            [disabled]="locked()"
+            (changed)="onPoints($event)"
+          />
+          <label [title]="tips.smooth"
+            ><input
+              type="checkbox"
+              [checked]="value().smooth"
+              [disabled]="locked()"
+              (change)="onSmooth($event)"
+            />
+            A smooth curve through them</label
+          >
+        </div>
+      }
+
+      @if (dutyShown()) {
+        <label for="effect-duty" [title]="dutyTip()">{{
+          current().shape === 'bars' ? 'Bar width (%)' : 'On for (%)'
+        }}</label>
+        <input
+          id="effect-duty"
+          type="number"
+          min="1"
+          max="99"
+          [title]="dutyTip()"
+          [value]="current().duty"
+          [disabled]="locked()"
+          (change)="onNumber('duty', $event, 1, 99)"
+        />
+      }
+
+      @if (angleShown()) {
+        <label for="effect-angle" [title]="angleTip()">Angle (°)</label>
+        <input
+          id="effect-angle"
+          type="number"
+          min="0"
+          max="359"
+          [title]="angleTip()"
+          [value]="current().angle"
+          [disabled]="locked()"
+          (change)="onNumber('angle', $event, 0, 359)"
+        />
+      }
+
+      @if (centerShown()) {
+        <span class="label" [title]="tips.center">Center</span>
+        <div class="pair">
+          <label
+            ><input
+              type="checkbox"
+              [checked]="current().centerPan != null"
+              [disabled]="locked()"
+              (change)="onCenter($event)"
+            />
+            Its own</label
+          >
+          @if (current().centerPan != null) {
+            <label
+              >Pan
+              <input
+                type="number"
+                min="0"
+                max="100"
+                aria-label="Pan of the center, per cent"
+                [value]="current().centerPan"
+                [disabled]="locked()"
+                (change)="onNumber('centerPan', $event, 0, 100, 1)"
+            /></label>
+            <label
+              >Tilt
+              <input
+                type="number"
+                min="0"
+                max="100"
+                aria-label="Tilt of the center, per cent"
+                [value]="current().centerTilt"
+                [disabled]="locked()"
+                (change)="onNumber('centerTilt', $event, 0, 100, 1)"
+            /></label>
+          }
+        </div>
+      }
+
+      @if (pointShown()) {
+        <span class="label" [title]="tips.point">From</span>
+        <div class="pair">
+          <label
+            ><input
+              type="checkbox"
+              [checked]="current().pointX != null"
+              [disabled]="locked()"
+              (change)="onPoint($event)"
+            />
+            A point</label
+          >
+          @if (current().pointX != null) {
+            <label
+              >Across
+              <input
+                type="number"
+                step="0.5"
+                aria-label="Squares from the left of the stage"
+                [value]="current().pointX"
+                [disabled]="locked()"
+                (change)="onNumber('pointX', $event, -100, 100, 2)"
+            /></label>
+            <label
+              >Back
+              <input
+                type="number"
+                step="0.5"
+                aria-label="Squares from the back of the stage"
+                [value]="current().pointY"
+                [disabled]="locked()"
+                (change)="onNumber('pointY', $event, -100, 100, 2)"
+            /></label>
+          }
+        </div>
+      }
+
+      @if (colorsShown()) {
+        <span class="label" id="effect-colors" [title]="colorsTip()">Colors</span>
+        <div class="colors" role="group" aria-labelledby="effect-colors">
+          @for (color of current().colors; track $index) {
+            <span class="color">
+              <input
+                type="color"
+                [attr.aria-label]="'Color ' + ($index + 1)"
+                [value]="color"
+                [disabled]="locked()"
+                (change)="onColor($index, $event)"
+              />
+              <button
+                type="button"
+                class="delete"
+                [attr.aria-label]="'Take color ' + ($index + 1) + ' out'"
+                [disabled]="locked()"
+                (click)="removeColor($index)"
+              >
+                ✕
+              </button>
+            </span>
+          } @empty {
+            <span class="dim">The usual ones</span>
+          }
+          <button
+            type="button"
+            class="text"
+            [disabled]="locked() || current().colors.length >= maxColors"
+            (click)="addColor()"
+          >
+            + Color
+          </button>
+        </div>
+      }
+
+      @if (randomShown()) {
+        <span class="label" [title]="tips.random">Random</span>
+        <div>
+          <button
+            type="button"
+            class="text"
+            [title]="tips.random"
+            [disabled]="locked()"
+            (click)="newSeed()"
+          >
+            Choose anew
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="part">
+      @if (at() === 0) {
+        <span class="label" [title]="tips.layerOneSpeed">Speed</span>
+        <span class="dim value" [title]="tips.layerOneSpeed">The effect's</span>
+      } @else {
+        <label for="effect-speed-factor" [title]="tips.speedFactor">Speed</label>
+        <select
+          id="effect-speed-factor"
+          [title]="tips.speedFactor"
+          [disabled]="locked()"
+          (change)="onSpeedFactor($event)"
+        >
+          @for (item of speedFactors; track item.factor) {
+            <option [value]="item.factor" [selected]="item.factor === value().speedFactor">
+              {{ item.label }}
+            </option>
+          }
+        </select>
+      }
+
+      @if (inRun()) {
+        <label for="effect-spread" [title]="tips.spread">Spread (%)</label>
+        <input
+          id="effect-spread"
+          type="number"
+          min="0"
+          max="100"
+          [title]="tips.spread"
+          [value]="current().spread"
+          [disabled]="locked()"
+          (change)="onNumber('spread', $event, 0, 100)"
+        />
+
+        <label for="effect-order" [title]="tips.order">Order</label>
+        <select
+          id="effect-order"
+          [title]="tips.order"
+          [disabled]="locked()"
+          (change)="onOrder($event)"
+        >
+          @for (item of orders; track item.order) {
+            <option [value]="item.order" [selected]="item.order === current().order">
+              {{ item.label }}
+            </option>
+          }
+        </select>
+
+        <label for="effect-blocks" [title]="tips.blocks">Blocks</label>
+        <input
+          id="effect-blocks"
+          type="number"
+          min="1"
+          max="64"
+          [title]="tips.blocks"
+          [value]="current().blocks"
+          [disabled]="locked()"
+          (change)="onNumber('blocks', $event, 1, 64)"
+        />
+
+        <label for="effect-wings" [title]="tips.wings">Wings</label>
+        <input
+          id="effect-wings"
+          type="number"
+          min="1"
+          max="8"
+          [title]="tips.wings"
+          [value]="current().wings"
+          [disabled]="locked()"
+          (change)="onNumber('wings', $event, 1, 8)"
+        />
+      }
+
+      <label for="effect-direction" [title]="tips.direction">Direction</label>
+      <select
+        id="effect-direction"
+        [title]="tips.direction"
+        [disabled]="locked()"
+        (change)="onDirection($event)"
+      >
+        <option value="forward" [selected]="current().direction === 'forward'">Forward</option>
+        <option value="back" [selected]="current().direction === 'back'">Back</option>
+      </select>
+
+      <label for="effect-blend" [title]="blendTip()">Mixes</label>
+      <select
+        id="effect-blend"
+        [title]="blendTip()"
+        [disabled]="locked()"
+        (change)="onBlend($event)"
+      >
+        @for (item of blends(); track item.blend) {
+          <option [value]="item.blend" [selected]="item.blend === blend()">
+            {{ item.label }}
+          </option>
+        }
+      </select>
+
+      <label for="effect-offset" [title]="tips.offset">Starts at (%)</label>
+      <input
+        id="effect-offset"
+        type="number"
+        min="0"
+        max="99"
+        [title]="tips.offset"
+        [value]="value().offset"
+        [disabled]="locked()"
+        (change)="onNumber('offset', $event, 0, 99)"
+      />
+
+      <label for="effect-follows" [title]="tips.follows">Follows</label>
+      <select
+        id="effect-follows"
+        [title]="tips.follows"
+        [disabled]="locked()"
+        (change)="onFollows($event)"
+      >
+        @for (item of followsChoices; track item.follows) {
+          <option [value]="item.follows" [selected]="item.follows === value().follows">
+            {{ item.label }}
+          </option>
+        }
+      </select>
+
+      @if (value().follows !== '') {
+        <label for="effect-input" [title]="tips.input">Of the sound</label>
+        <lm-sound-input-select
+          selectId="effect-input"
+          [title]="tips.input"
+          [value]="value().input"
+          [disabled]="locked()"
+          (changed)="onInput($event)"
+        />
+
+        <label for="effect-changes" [title]="tips.changes">Changes</label>
+        <select
+          id="effect-changes"
+          [title]="tips.changes"
+          [disabled]="locked()"
+          (change)="onChanges($event)"
+        >
+          @for (item of changesChoices(); track item.changes) {
+            <option [value]="item.changes" [selected]="item.changes === value().changes">
+              {{ item.label }}
+            </option>
+          }
+        </select>
+
+        <label for="effect-depth" [title]="tips.depth">How much (%)</label>
+        <input
+          id="effect-depth"
+          type="number"
+          min="0"
+          max="100"
+          [title]="tips.depth"
+          [value]="value().depth"
+          [disabled]="locked()"
+          (change)="onNumber('depth', $event, 0, 100)"
+        />
+      }
+    </div>
+  </div>
+</div>

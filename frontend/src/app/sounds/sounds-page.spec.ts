@@ -182,7 +182,7 @@ describe('the desk page: sounds', () => {
     level.dispatchEvent(new Event('change'));
     await wait(200);
     expect((connection.last('SetSound')?.[0] as Sound).decibels).toBe(-12.3);
-    level.value = '3'; // over 0 dB: put back
+    level.value = '10.5'; // over 10 dB: put back
     level.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(level.value).toBe('-12.3');
@@ -235,23 +235,26 @@ describe('the desk page: sounds', () => {
     const sends = () => connection.methods().filter((method) => method === 'SetSound').length;
 
     // the first move goes out at once, the newest of the next ones a moment later: a sound that plays follows
-    // the level: 255 places, the gain as the place squared (254 is -0.1 dB, 250 -0.3 dB)
-    expect(slider('Level').getAttribute('aria-valuenow')).toBe('255'); // 0 dB, its file as it is
+    // the level: 255 places as on a mixer's fader, 0 dB at 195 (194 is -0.1 dB, 190 -0.7 dB), +10 dB at the end
+    expect(slider('Level').getAttribute('aria-valuenow')).toBe('195'); // 0 dB, its file as it is
     for (let time = 0; time < 5; time++) keyOn('Level', 'ArrowLeft');
     expect(sends()).toBe(1);
     expect(last().decibels).toBe(-0.1);
     await until(() => sends() === 2); // a moment later (SOUND_SEND_MS)
-    expect(last().decibels).toBe(-0.3);
+    expect(last().decibels).toBe(-0.7);
     // What the desk program says of a change before does not move the fader back. It comes while the
     // newest is sent: right after it, not after a time a slow machine may overrun.
     connection.emit('SoundsChanged', [aSound(1, { name: 'Rain', decibels: -0.1 })]);
     await fixture.whenStable();
-    expect(store.soundsByNumber().get(1)?.decibels).toBe(-0.3);
-    expect(page.querySelector<HTMLInputElement>('#sound-level')?.value).toBe('-0.3');
-    expect(slider('Level').getAttribute('aria-valuetext')).toBe('-0.3 decibels');
+    expect(store.soundsByNumber().get(1)?.decibels).toBe(-0.7);
+    expect(page.querySelector<HTMLInputElement>('#sound-level')?.value).toBe('-0.7');
+    expect(slider('Level').getAttribute('aria-valuetext')).toBe('-0.7 decibels');
     // the wheel: a notch down is 5 places
     await turn('Level', -1);
-    expect(last().decibels).toBe(-0.6);
+    expect(last().decibels).toBe(-1.5);
+    // at its end 10 dB over its file, for a file that is too quiet
+    await pressOn('Level', 'End');
+    expect(last().decibels).toBe(10);
 
     // speed: half as fast at the left, 1x in the middle, twice as fast at the right
     await pressOn('Speed', 'End');
@@ -285,6 +288,66 @@ describe('the desk page: sounds', () => {
     expect(page.querySelector('lm-sound-editor')?.textContent).not.toContain('After its end');
   });
 
+  it('the editor of a sound stands in two columns, what plays and how it sounds, and every field says what it is for', async () => {
+    connection.emit('SoundsChanged', [aSound(1, { name: 'Rain', echo: 30, reverb: 40 })]);
+    await show('/sounds');
+    await until(() => !!page.querySelector('lm-sound-editor'));
+    // its level over both columns: from nothing through 0 dB, three quarters of the way, to +10 dB at the end
+    const level = page.querySelector('lm-sound-editor > .level + .columns')?.previousElementSibling;
+    expect(level?.querySelector('label')?.textContent?.trim()).toBe('Level (dB)');
+    const marks = [...(level?.querySelectorAll<HTMLElement>('lm-fader .mark') ?? [])];
+    expect(marks.map((mark) => mark.textContent?.trim())).toEqual([
+      '+10',
+      '+5',
+      '0',
+      '-5',
+      '-10',
+      '-20',
+      '-30',
+      '-∞',
+    ]);
+    const zero = Number(marks[2].style.getPropertyValue('--at'));
+    expect(zero).toBeGreaterThan(0.75);
+    expect(zero).toBeLessThan(0.78);
+
+    const parts = [...page.querySelectorAll('lm-sound-editor .columns > .part')];
+    const names = parts.map((part) =>
+      [...part.querySelectorAll(':scope > label, :scope > .label')].map((name) =>
+        name.textContent?.trim(),
+      ),
+    );
+    expect(names).toEqual([
+      ['Name', 'File', 'Plays (s)', 'Loop', 'Fade (s)'],
+      [
+        'Pan',
+        'Speed (×)',
+        'Pitch (semitones)',
+        'Echo (%)',
+        'Its repeats',
+        'Reverb (%)',
+        'Room size (%)',
+      ],
+    ]);
+    // a tooltip on every name, on the fields that share a row, and on every slider and number
+    for (const name of page.querySelectorAll(
+      'lm-sound-editor .part > label, lm-sound-editor .label, lm-sound-editor .pair > label, lm-sound-editor .level > label',
+    ))
+      expect(name.getAttribute('title'), name.textContent ?? '').toBeTruthy();
+    for (const field of page.querySelectorAll(
+      'lm-sound-editor .part > [id], lm-sound-editor lm-fader, lm-sound-editor .pair > input[id], lm-sound-editor .level > input',
+    ))
+      expect(
+        field.getAttribute('title'),
+        field.id || (field.getAttribute('aria-label') ?? ''),
+      ).toBeTruthy();
+    expect(page.querySelector('#sound-pan')?.getAttribute('title')).toContain('all left');
+    expect(page.querySelector('#sound-room')?.getAttribute('title')).toContain('a big hall');
+    // the hints stand in the tooltips now, not beside the fields
+    const words = page.querySelector('lm-sound-editor')?.textContent ?? '';
+    expect(words).not.toContain('-100 left, 100 right');
+    expect(words).not.toContain('0 a small room');
+  });
+
   it('the wave of the Sounds view: where the sound is on the left, how long its file is on the right', async () => {
     connection.emit('SoundsChanged', [aSound(1, { name: 'Rain', start: 2.5 })]);
     await show('/sounds');
@@ -303,6 +366,45 @@ describe('the desk page: sounds', () => {
     expect(page.querySelector('lm-sound-wave')?.getAttribute('aria-label')).toBe(
       'Sound 1 plays, at 7.3 s of 12.5 s',
     );
+  });
+
+  it('Play and Pause in one key, and Stop, stand before the wave of the Sounds view', async () => {
+    connection.emit('SoundsChanged', [aSound(1, { name: 'Rain' })]);
+    await show('/sounds');
+    await until(() => !!page.querySelector('lm-sounds-view .transport'));
+    const play = () => page.querySelector<HTMLButtonElement>('lm-sounds-view .transport .play')!;
+    const stop = () => page.querySelector<HTMLButtonElement>('lm-sounds-view .transport .stop')!;
+    expect([play().getAttribute('aria-label'), stop().disabled]).toEqual(['Play', true]);
+
+    await press(play()); // as its key starts it
+    expect(connection.last('SetSoundControl')).toEqual([1, 'go', 1]);
+
+    connection.emit('SoundPlaybackChanged', {
+      ...quietPlayback(1),
+      playing: true,
+      level: 255,
+      position: 3,
+    });
+    await fixture.whenStable();
+    expect([play().getAttribute('aria-label'), stop().disabled]).toEqual(['Pause', false]);
+    await press(play());
+    expect(connection.last('SetSoundControl')).toEqual([1, 'pause', 1]);
+
+    // held where it is: Play goes on from there
+    connection.emit('SoundPlaybackChanged', {
+      ...quietPlayback(1),
+      playing: true,
+      paused: true,
+      level: 255,
+      position: 3,
+    });
+    await fixture.whenStable();
+    expect(play().getAttribute('aria-label')).toBe('Play');
+    await press(play());
+    expect(connection.last('SetSoundControl')).toEqual([1, 'pause', 0]);
+
+    await press(stop());
+    expect(connection.last('SetSoundControl')).toEqual([1, 'stop', 0]);
   });
 
   it('a step of a sequence plays a sound, and Continue is a box of the steps of sounds only', async () => {

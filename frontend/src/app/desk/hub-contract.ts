@@ -407,6 +407,7 @@ export interface Effect {
   readonly input: string;
   readonly changes: 'level' | 'size' | 'spread';
   readonly depth: number;
+  readonly disabled: boolean;
 }
 
 export interface EffectLevels {
@@ -490,6 +491,7 @@ export interface EffectSent {
   readonly input?: string;
   readonly changes?: 'level' | 'size' | 'spread';
   readonly depth?: number;
+  readonly disabled?: boolean;
 }
 
 export interface FixtureChannel {

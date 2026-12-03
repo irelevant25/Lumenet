@@ -58,8 +58,13 @@ internal sealed partial class Desk
     // How long ago a sound input must have been heard to count: older is silence.
     private const double HeardFor = 0.5;
 
-    // How fast the light of a beat fades, in seconds: to a third in this time.
+    // How fast the light of a beat fades, in seconds: to about a third in this time.
     private const double BeatFades = 0.12;
+
+    // Where the fade of a beat ends: below this share of it, it is dark. Without an end the light crept on at
+    // the lowest levels until the next beat, where the cells of an RGB light show their colors apart: a
+    // dim white came out red on one cell and green on the next. So it ends at about 0.36 seconds.
+    private const double BeatEnds = 0.05;
 
     private sealed record HeardSound(double Level, double Bass, double Mid, double Treble, double At, double? BeatAt);
 
@@ -158,7 +163,10 @@ internal sealed partial class Desk
         return SetEffect(source with { Number = to });
     }
 
-    /// <summary>Stores the live speed, size and spread of an effect's playback in the effect.</summary>
+    /// <summary>
+    /// Stores the live speed, size and spread of an effect's playback in the effect, and in its layers the
+    /// sizes and spreads the live ones give them: the effect looks the same after it as before.
+    /// </summary>
     /// <param name="number">The effect, 1-64.</param>
     /// <returns>The effect as it is now.</returns>
     /// <exception cref="DeskException">There is no such effect, or the stack is live.</exception>
@@ -166,15 +174,25 @@ internal sealed partial class Desk
     {
         RequireEffectNumber(number);
 
-        Effect effect;
-        EffectRun run;
+        Effect kept;
         lock (_lock)
         {
-            effect = _effects[number - 1] ?? throw new DeskException($"There is no effect {number}.");
-            run = _runs[number - 1];
+            Effect effect = _effects[number - 1] ?? throw new DeskException($"There is no effect {number}.");
+            EffectRun run = _runs[number - 1];
+            kept = effect with
+            {
+                Speed = run.Speed,
+                Size = run.Size,
+                Spread = run.Spread,
+                Layers = [.. effect.Layers.Select(layer => layer with
+                {
+                    Size = (int)Math.Round(Scaled(layer.Size, run.Size, effect.Size)),
+                    Spread = (int)Math.Round(Scaled(layer.Spread, run.Spread, effect.Spread)),
+                })],
+            };
         }
 
-        return SetEffect(effect with { Speed = run.Speed, Size = run.Size, Spread = run.Spread });
+        return SetEffect(kept);
     }
 
     /// <summary>Binds an effect key of the independents to an effect.</summary>
@@ -270,7 +288,8 @@ internal sealed partial class Desk
     }
 
     /// <summary>
-    /// One round of an effect (a cycle, or two when it runs there and back), sampled for the preview
+    /// One round of an effect (a cycle, two when it runs there and back, more where its colors take longer
+    /// to come round: see EffectEngine.RoundOf), sampled for the preview
     /// of the Effects view, at its full level and in a loop whatever its times: the effect as given,
     /// whether or not it is stored. A movement starts from where each head points now.
     /// </summary>
@@ -282,8 +301,10 @@ internal sealed partial class Desk
 
         lock (_lock)
         {
+            // 48 moments a cycle; a round of more than four cycles (colors that take long to come round) has
+            // fewer a cycle, to stay small
             int round = EffectEngine.RoundOf(shown);
-            int frames = 48 * round;
+            int frames = round * Math.Min(48, Math.Max(12, 192 / round));
             double CyclesAt(int frame) => EffectEngine.RunAt(shown, (double)frame / frames * round);
             EffectRig rig = EffectRig.Of(_stage, shown);
             var items = new List<EffectPreviewItem>();
@@ -298,7 +319,7 @@ internal sealed partial class Desk
                     {
                         (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(shown, rig, pixel, CyclesAt(frame), shown.Size);
                         levels[frame] = Math.Round(bright, 3);
-                        colors[frame] = color.Hex;
+                        colors[frame] = EffectEngine.Full(color).Hex;
                     }
 
                     items.Add(new EffectPreviewItem(pixel.Target.Light.Id, pixel.Cell, pixel.X, pixel.Y) { Levels = levels, Colors = colors });
@@ -338,7 +359,7 @@ internal sealed partial class Desk
                         item = item with { Levels = [.. Enumerable.Range(0, frames).Select(frame => Math.Round(EffectEngine.Intensity(shown, PhaseAt(frame), light, shown.Size), 3))] };
                         break;
                     default:
-                        item = item with { Colors = [.. Enumerable.Range(0, frames).Select(frame => EffectEngine.ColorOf(shown, PhaseAt(frame), shown.Size).Hex)] };
+                        item = item with { Colors = [.. Enumerable.Range(0, frames).Select(frame => EffectEngine.Full(EffectEngine.ColorOf(shown, PhaseAt(frame), shown.Size)).Hex)] };
                         break;
                 }
 
@@ -656,14 +677,19 @@ internal sealed partial class Desk
                 continue;
 
             EffectRig[] rigs = _rigs[index] ??= [.. effect.AllLayers.Select(layer => EffectRig.Of(_stage, layer))];
-            double cycles = EffectEngine.RunAt(effect, PhaseOf(run, now));
-            int at = 0;
+            double phase = PhaseOf(run, now);
+            int at = -1;
             foreach (Effect layer in effect.AllLayers)
             {
-                // A layer runs at its share of the effect's speed, from its own offset; the live size and
-                // spread of the effect scale its own as they do the effect's.
+                // a layer that is switched off gives nothing (its rig keeps its place among the others)
+                at++;
+                if (layer.Disabled)
+                    continue;
+
+                // A layer runs at its share of the effect's speed, from its own offset (see LayerRunAt); the
+                // live size and spread of the effect scale its own as they do the effect's.
                 bool own = at == 0;
-                double layerCycles = own ? cycles : (cycles * layer.SpeedFactor) + (layer.Offset / 100.0);
+                double layerCycles = EffectEngine.LayerRunAt(effect, layer, phase);
                 double size = own ? run.Size : Scaled(layer.Size, run.Size, effect.Size);
                 double spread = own ? run.Spread : Scaled(layer.Spread, run.Spread, effect.Spread);
                 double layerLevel = level;
@@ -686,7 +712,6 @@ internal sealed partial class Desk
                 }
 
                 (running ??= []).Add(new EffectNow(layer, rigs[at], run.Claim, layerCycles, layerLevel, (int)Math.Round(size), spread / 100.0) { Layer = at });
-                at++;
             }
         }
 
@@ -724,13 +749,16 @@ internal sealed partial class Desk
         }
     }
 
-    /// <summary>The sound inputs the effects follow (and their layers), each once: Sound to light hears them.</summary>
+    /// <summary>
+    /// The sound inputs the effects follow (and their layers that are not switched off), each once: Sound
+    /// to light hears them.
+    /// </summary>
     public string[] FollowedInputs()
     {
         lock (_lock)
         {
             return [.. _effects.OfType<Effect>().SelectMany(effect => effect.AllLayers)
-                .Where(layer => layer.Follows != "")
+                .Where(layer => layer.Follows != "" && !layer.Disabled)
                 .Select(layer => layer.Input)
                 .Distinct(StringComparer.Ordinal)];
         }
@@ -755,9 +783,16 @@ internal sealed partial class Desk
             "bass" => heard.Bass,
             "mid" => heard.Mid,
             "treble" => heard.Treble,
-            "beat" => heard.BeatAt is double at ? Math.Exp(-Math.Max(0, now - at) / BeatFades) : 0,
+            "beat" => heard.BeatAt is double at ? BeatFlash(now - at) : 0,
             _ => 0,
         };
+    }
+
+    // The light of a beat "since" seconds after it, 0 to 1: full at the beat, fading fast, and dark once the
+    // fade comes down to BeatEnds.
+    private static double BeatFlash(double since)
+    {
+        return Math.Max(0, (Math.Exp(-Math.Max(0, since) / BeatFades) - BeatEnds) / (1 - BeatEnds));
     }
 
     private static int Percent(double value, string what)

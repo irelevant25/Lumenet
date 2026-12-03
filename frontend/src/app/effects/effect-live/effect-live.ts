@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { SPEED_PLACES, speedAt, speedPlace, speedText } from '../effect-shapes';
+import { EFFECT_TIPS } from '../effect-tips';
 import { Effect, EffectPlayback } from '../effects';
 import { Fader } from '../../shared/fader/fader';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
@@ -23,6 +24,8 @@ export class EffectLive {
   readonly playback = input<EffectPlayback | undefined>(undefined);
 
   protected readonly speedPlaces = SPEED_PLACES;
+  /** What each value and key is for, as its tooltip: they change this run only, not the effect. */
+  protected readonly tips = EFFECT_TIPS;
   protected readonly number = computed(() => this.effect().number);
   protected readonly speed = computed(() => this.playback()?.speed ?? this.effect().speed);
   protected readonly size = computed(() => this.playback()?.size ?? this.effect().size);

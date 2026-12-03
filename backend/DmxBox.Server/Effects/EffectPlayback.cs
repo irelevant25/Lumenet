@@ -51,7 +51,7 @@ public sealed record EffectLevels(int[] Channels, int[] Levels);
 /// <param name="Items">The lights, or the pixels of a pixel effect, in the effect's order.</param>
 public sealed record EffectPreview(string Kind, int Frames, EffectPreviewItem[] Items)
 {
-    /// <summary>How many cycles the round takes: 1, or 2 for an effect that runs there and back.</summary>
+    /// <summary>How many cycles the round takes: 1, 2 for an effect that runs there and back, more for colors that take longer to come round.</summary>
     public int Cycles { get; init; } = 1;
 }
 

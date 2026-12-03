@@ -13,6 +13,47 @@
   <div class="heading">
     <h3 id="sound-title">Sound {{ chosen() }}</h3>
     @if (sound(); as current) {
+      <!-- Play and Pause in one key, and Stop, before its wave: the sound chosen, as its key plays it -->
+      <div class="transport" role="group" [attr.aria-label]="'Playing sound ' + current.number">
+        <button
+          lmLamp
+          type="button"
+          tone="sound"
+          class="play"
+          [level]="running() ? 3 : paused() ? 2 : 1"
+          [attr.aria-label]="running() ? 'Pause' : 'Play'"
+          [title]="
+            running()
+              ? 'Pause: it stays where it is'
+              : paused()
+                ? 'Play: on from where it is'
+                : 'Play: from its start, as its key starts it'
+          "
+          (click)="playOrPause()"
+        >
+          <!-- drawn, not letters of a font: in the middle of the key wherever the font puts its signs -->
+          <svg class="sign" viewBox="0 0 24 24" aria-hidden="true">
+            @if (running()) {
+              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+            } @else {
+              <path d="M8 5v14l11-7z" />
+            }
+          </svg>
+        </button>
+        <button
+          lmLamp
+          type="button"
+          tone="sound"
+          class="stop"
+          aria-label="Stop"
+          title="Stop: at once, and from its start next time"
+          [level]="playing() ? 2 : 1"
+          [disabled]="!playing()"
+          (click)="stop()"
+        >
+          <svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z" /></svg>
+        </button>
+      </div>
       <lm-sound-wave [sound]="current" [playback]="playback()" />
     }
   </div>

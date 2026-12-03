@@ -1,34 +1,36 @@
 <h2>General</h2>
 
 <button lmLamp type="button" tone="clear" data-action="master.clear" [level]="3" (click)="store.clear()">Clear</button>
-<!-- Lit: a key under a fader or of the independents, while it is held, puts its fader to full and every other light out. -->
-<button
-  lmLamp
-  type="button"
-  tone="solo"
-  aria-label="Solo up"
-  data-action="master.solo"
-  title="While lit, a key under a fader or of the independents puts its fader to full while it is held, and every other light out"
-  [level]="store.soloMode() === 'up' ? 3 : 1"
-  [attr.aria-pressed]="store.soloMode() === 'up'"
-  (click)="store.toggleSoloUp()"
->
-  Solo up
-</button>
-<!-- Lit: a key, while it is held, takes only its own fader down. -->
-<button
-  lmLamp
-  type="button"
-  tone="solo-down"
-  aria-label="Solo down"
-  data-action="master.solo-down"
-  title="While lit, a key under a fader or of the independents takes only its own fader down while it is held"
-  [level]="store.soloMode() === 'down' ? 3 : 1"
-  [attr.aria-pressed]="store.soloMode() === 'down'"
-  (click)="store.toggleSoloDown()"
->
-  Solo down
-</button>
+@if (solo()) {
+  <!-- Lit: a key under a fader or of the independents, while it is held, puts its fader to full and every other light out. -->
+  <button
+    lmLamp
+    type="button"
+    tone="solo"
+    aria-label="Solo up"
+    data-action="master.solo"
+    title="While lit, a key under a fader or of the independents puts its fader to full while it is held, and every other light out"
+    [level]="store.soloMode() === 'up' ? 3 : 1"
+    [attr.aria-pressed]="store.soloMode() === 'up'"
+    (click)="store.toggleSoloUp()"
+  >
+    Solo up
+  </button>
+  <!-- Lit: a key, while it is held, takes only its own fader down. -->
+  <button
+    lmLamp
+    type="button"
+    tone="solo-down"
+    aria-label="Solo down"
+    data-action="master.solo-down"
+    title="While lit, a key under a fader or of the independents takes only its own fader down while it is held"
+    [level]="store.soloMode() === 'down' ? 3 : 1"
+    [attr.aria-pressed]="store.soloMode() === 'down'"
+    (click)="store.toggleSoloDown()"
+  >
+    Solo down
+  </button>
+}
 <!-- The rate, a tempo for the sequences: RATE switches it, the fader under it and TEMPO set it. -->
 <button
   lmLamp

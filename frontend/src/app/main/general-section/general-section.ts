@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { DEFAULT_BPM, MAX_BPM, MIN_BPM } from '../../desk/tempo';
 import { Fader } from '../../shared/fader/fader';
@@ -17,11 +17,14 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
 @Component({
   imports: [Fader, LampButton],
   selector: 'lm-general-section',
+  host: { '[class.no-solo]': '!solo()' },
   styleUrl: './general-section.css',
   templateUrl: './general-section.html',
 })
 export class GeneralSection {
   protected readonly store = inject(DeskStore);
+  /** False: without Solo up and Solo down (on the Effects view; Main has them). */
+  readonly solo = input(true);
 
   /** The fader's positions: one for each beat per minute from 30 to 300. */
   protected readonly positions = MAX_BPM - MIN_BPM;

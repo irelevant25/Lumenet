@@ -69,7 +69,8 @@ internal partial class Desk
         return [.. held.Distinct().Where(number => _soundRuns[number - 1].Voice)];
     }
 
-    // Call with the lock held. The sounds Pause held go on from where they are.
+    // Call with the lock held. The sounds Pause held go on from where they are; one that Pause of the Sounds
+    // view holds as well stays held until Play there.
     private void ResumeSounds()
     {
         for (int index = 0; index < _soundRuns.Length; index++)
@@ -78,7 +79,8 @@ internal partial class Desk
                 continue;
 
             _soundRuns[index].Paused = false;
-            _player.Pause(index + 1, false);
+            if (!_soundRuns[index].HandPaused)
+                _player.Pause(index + 1, false);
         }
     }
 

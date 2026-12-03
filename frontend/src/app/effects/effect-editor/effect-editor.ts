@@ -22,7 +22,6 @@ import {
   EFFECT_NAME_LENGTH,
   Effect,
   EffectAttribute,
-  EffectBlend,
   EffectKind,
   EffectOrder,
   MAX_EFFECT_COLORS,
@@ -32,27 +31,9 @@ import {
   MIN_EFFECT_POINTS,
 } from '../effects';
 import { EffectPath } from '../effect-path/effect-path';
+import { EFFECT_TIPS, blendTip, kindTip, sizeTip } from '../effect-tips';
 import { SoundInputSelect } from '../../sounds/sound-input-select/sound-input-select';
 import { channelLabel } from '../../desk/universes';
-
-/** What each kind's Size does, and what the kind does, in a sentence for under the editor. */
-const EXPLAIN: Readonly<Record<EffectKind, string>> = {
-  movement:
-    'A movement moves each head around where it points, or around a center of its own, as big as Size of its range; its fader makes it smaller. Pan and tilt only: a dimmer it leaves to the rest.',
-  intensity:
-    'An intensity lets its lights rise and fall: a light gives the higher of the effect and the rest. Size says how deep the wave goes, 100 from dark to full.',
-  color:
-    "A color takes over the color of its lights, its fader from the color the rest gives to the effect's. A light nothing else lights it lights itself, as bright as its fader; a lit light keeps its brightness. Size says how deep the colors are, 0 white.",
-  pixel:
-    'A pattern lies on the stage plan and runs over the cells of its lights by where they are: it lights them itself, where it is black they stay as the rest has them. Size says how big it is; for sparkle how many flash, for fire how high the flames go, for rain how long the drops are.',
-};
-
-/** What an effect that does not mix as usual does, in a sentence for under the editor. */
-const BLEND_EXPLAIN: Readonly<Record<Exclude<EffectBlend, ''>, string>> = {
-  add: 'It adds its light on top of what the rest and the effects that mix as usual give.',
-  mask: 'It masks what the rest and the effects that mix as usual give: where it is white that stays, where it is dark that goes dark.',
-  subtract: 'It takes its light away from what the rest and the effects that mix as usual give.',
-};
 
 /** The fields that belong to the effect, not to a layer: a change of them on a layer goes to the effect. */
 const EFFECT_FIELDS: ReadonlySet<string> = new Set([
@@ -76,7 +57,8 @@ const EFFECT_FIELDS: ReadonlySet<string> = new Set([
 @Component({
   imports: [EffectPath, SoundInputSelect],
   selector: 'lm-effect-editor',
-  styleUrl: './effect-editor.css',
+  // the form it shares with the sound editor, and what only an effect has
+  styleUrls: ['../../shared/editor-form.css', './effect-editor.css'],
   templateUrl: './effect-editor.html',
 })
 export class EffectEditor {
@@ -90,7 +72,13 @@ export class EffectEditor {
   protected readonly runs = EFFECT_RUNS;
   protected readonly attributes = EFFECT_ATTRIBUTES;
   protected readonly followsChoices = EFFECT_FOLLOWS;
-  protected readonly changesChoices = EFFECT_CHANGES;
+  /** What the sound can change: not the spread of a pattern, which has none (unless it was chosen). */
+  protected readonly changesChoices = computed(() =>
+    EFFECT_CHANGES.filter(
+      (item) =>
+        item.changes !== 'spread' || this.kind() !== 'pixel' || this.value().changes === 'spread',
+    ),
+  );
   protected readonly speedFactors = SPEED_FACTORS;
   protected readonly maxSwings = MAX_EFFECT_SWINGS;
   protected readonly maxTimes = MAX_EFFECT_TIMES;
@@ -113,6 +101,8 @@ export class EffectEditor {
     ),
   );
   protected readonly canAddLayer = computed(() => this.layers().length < MAX_EFFECT_LAYERS);
+  /** True when the layer shown is switched off. */
+  protected readonly currentOff = computed(() => this.layerOff(this.at()));
 
   protected readonly shapes = computed(() => EFFECT_SHAPES[this.current().kind]);
   protected readonly groups = computed(() => this.store.stage().groups);
@@ -195,17 +185,20 @@ export class EffectEditor {
     };
   });
 
-  protected readonly explain = computed(() => {
-    const blend = this.blend();
-    if (this.attribute() !== '')
-      return blend === ''
-        ? 'An intensity on an attribute moves that channel of its lights between its lowest and highest: as far as its fader is up it takes the channel over from the rest. Size says how deep the wave goes.'
-        : 'An intensity on an attribute that adds swings that channel of its lights around where the rest puts it, as far as its lowest and highest are apart.';
-    if (blend === '') return EXPLAIN[this.kind()];
-    if (this.kind() === 'movement')
-      return 'It adds its movement to where the head is taken already: by the rest, or by the movements that mix as usual.';
-    return `${EXPLAIN[this.kind()]} ${BLEND_EXPLAIN[blend]}`;
-  });
+  /** The tooltips: what each field is for, some of them by the kind and shape shown. */
+  protected readonly tips = EFFECT_TIPS;
+  protected readonly kindTip = computed(() => kindTip(this.kind()));
+  protected readonly sizeTip = computed(() => sizeTip(this.kind(), this.attribute()));
+  protected readonly blendTip = computed(() => blendTip(this.kind(), this.attribute()));
+  protected readonly dutyTip = computed(() =>
+    this.shape() === 'bars' ? EFFECT_TIPS.bars : EFFECT_TIPS.pulse,
+  );
+  protected readonly angleTip = computed(() =>
+    this.kind() === 'movement' ? EFFECT_TIPS.line : EFFECT_TIPS.angle,
+  );
+  protected readonly colorsTip = computed(() =>
+    this.kind() === 'pixel' ? EFFECT_TIPS.pixelColors : EFFECT_TIPS.colors,
+  );
   protected readonly maxColors = MAX_EFFECT_COLORS;
 
   protected address(light: StageLight): string {
@@ -227,12 +220,56 @@ export class EffectEditor {
     this.layer.set(this.layers().length + 1);
   }
 
-  /** Takes the layer shown out; the one before it is shown. */
+  /**
+   * Takes the layer shown out; the one before it is shown, and an effect left alone is on again. Layer 1 is the
+   * effect itself: its next layer takes its place, with everything it has, and the effect keeps its number,
+   * name (one after its shape follows the new shape), speed, fades, runs and times; the new layer 1 runs at
+   * the effect's speed. Without other layers the effect goes, as Del takes it out.
+   */
   protected removeLayer(): void {
     const at = this.at();
-    if (this.locked() || at === 0) return;
-    this.updateEffect({ layers: this.layers().filter((_, index) => index !== at - 1) });
-    this.layer.set(at - 1);
+    if (this.locked()) return;
+    const effect = this.effect();
+    const layers = this.layers();
+    if (at > 0) {
+      const rest = layers.filter((_, index) => index !== at - 1);
+      this.updateEffect(rest.length === 0 ? { layers: rest, disabled: false } : { layers: rest });
+      this.layer.set(at - 1);
+      return;
+    }
+    if (layers.length === 0) {
+      this.store.deleteEffect(effect.number);
+      return;
+    }
+    const [next, ...rest] = layers;
+    const named = effect.name === shapeLabel(effect.kind, effect.shape) || effect.name === '';
+    this.store.setEffect({
+      ...next,
+      number: effect.number,
+      name: named ? shapeLabel(next.kind, next.shape) : effect.name,
+      speed: effect.speed,
+      fadeIn: effect.fadeIn,
+      fadeOut: effect.fadeOut,
+      run: effect.run,
+      times: effect.times,
+      speedFactor: 1,
+      layers: rest,
+      disabled: rest.length > 0 && next.disabled === true,
+    });
+    this.layer.set(0);
+  }
+
+  /** True when layer `at` (0: the effect itself) is switched off; an effect alone never is. */
+  protected layerOff(at: number): boolean {
+    const layers = this.layers();
+    if (layers.length === 0) return false;
+    return (at === 0 ? this.effect().disabled : layers[at - 1]?.disabled) === true;
+  }
+
+  /** Disabled: the layer shown stays in the effect as it is, but gives nothing while the effect plays. */
+  protected onDisabled(event: Event): void {
+    if (this.layers().length === 0) return;
+    this.update({ disabled: (event.target as HTMLInputElement).checked });
   }
 
   protected onSpeedFactor(event: Event): void {
@@ -260,6 +297,9 @@ export class EffectEditor {
         : {};
     // a way of mixing the new kind does not have goes back to the usual one; only an intensity moves an attribute
     const attribute = kind === 'intensity' ? this.attribute() : '';
+    // a pattern has no spread for the sound to change: it changes the level
+    const changes =
+      kind === 'pixel' && current.changes === 'spread' ? { changes: 'level' as const } : {};
     const blend = effectBlends(kind, attribute).some((item) => item.blend === this.blend())
       ? {}
       : { blend: '' as const };
@@ -269,6 +309,7 @@ export class EffectEditor {
       ...this.renamed(kind, EFFECT_SHAPES[kind][0].shape),
       ...center,
       ...blend,
+      ...changes,
       attribute,
     });
   }

@@ -10,6 +10,7 @@ import {
   trackText,
   tracksPlaylist,
 } from '../sounds';
+import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { RecordSection } from '../../shared/record-section/record-section';
 import { SoundEditor } from '../sound-editor/sound-editor';
 import { SoundMaster } from '../sound-master/sound-master';
@@ -19,16 +20,17 @@ import { SoundWaveStrip } from '../sound-wave/sound-wave';
 /**
  * The Sounds view: the sounds with their faders and keys at the top, as on the main view, with Copy
  * and Del beside them and the sound section (MUTE and the volume of all sounds); under them the sound
- * chosen by its name: where it is, and its editor (the device the sounds play on is in Settings). An
- * empty number takes files: chosen, or dropped onto it. While a Soundcraft Ui mixer answers, it takes
- * a track of the mixer's USB stick too: of the playlist chosen in Settings, or any of its tracks.
+ * chosen by its name: Play and Pause in one key and Stop, where it is, and its editor (the device the
+ * sounds play on is in Settings). An empty number takes files: chosen, or dropped onto it. While a
+ * Soundcraft Ui mixer answers, it takes a track of the mixer's USB stick too: of the playlist chosen in
+ * Settings, or any of its tracks.
  */
 @Component({
   host: {
     '(dragover)': 'onDragOver($event)',
     '(drop)': 'onDrop($event)',
   },
-  imports: [RecordSection, SoundEditor, SoundMaster, SoundSection, SoundWaveStrip],
+  imports: [LampButton, RecordSection, SoundEditor, SoundMaster, SoundSection, SoundWaveStrip],
   selector: 'lm-sounds-view',
   styleUrl: './sounds-view.css',
   templateUrl: './sounds-view.html',
@@ -40,6 +42,12 @@ export class SoundsView {
   protected readonly chosen = this.store.chosenSound;
   protected readonly sound = computed(() => this.store.soundsByNumber().get(this.chosen()));
   protected readonly playback = computed(() => this.store.soundPlaybacks().get(this.chosen()));
+  /** True while the chosen sound plays, also held by a pause. */
+  protected readonly playing = computed(() => this.playback()?.playing ?? false);
+  /** True while a pause (of this view, or of the stack) holds it where it is. */
+  protected readonly paused = computed(() => this.playing() && this.playback()?.paused === true);
+  /** True while it plays and is heard going on: the key says Pause then. */
+  protected readonly running = computed(() => this.playing() && !this.paused());
 
   /** The file that goes to the desk program now, as the page says it; empty while none does. */
   protected readonly sending = signal('');
@@ -100,6 +108,21 @@ export class SoundsView {
     field.value = '';
     if (name === '' || this.store.live()) return;
     this.store.setSound(newTrack(this.chosen(), this.playlist(), name));
+  }
+
+  /**
+   * Play: a sound that does not play starts as its key starts it (in its fade in, from its start); a paused
+   * one goes on from where it is. Pause: one that plays stays where it is, silent, until Play.
+   */
+  protected playOrPause(): void {
+    const number = this.chosen();
+    if (!this.playing()) this.store.soundControl(number, 'go', 1);
+    else this.store.soundControl(number, 'pause', this.paused() ? 0 : 1);
+  }
+
+  /** Stop: at once, not in its fade out, and from its start the next time it plays. */
+  protected stop(): void {
+    if (this.playing()) this.store.soundControl(this.chosen(), 'stop');
   }
 
   protected pick(): void {

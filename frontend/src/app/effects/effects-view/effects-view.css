@@ -1,8 +1,11 @@
 /* One section over the whole view: the title with a sentence about the chosen effect, the row of
    effects, and under it the chosen effect: its live values, the editor and the preview. */
 :host {
+  /* the keys of the general section get flatter on a low window, down to this, as on Main */
+  --master-key-min: 22px;
+
   display: grid;
-  grid-template-rows: auto clamp(190px, calc(45vh / var(--zoom)), 400px) minmax(0, 1fr);
+  grid-template-rows: auto clamp(190px, calc(36vh / var(--zoom)), 400px) minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   min-height: 0;
@@ -41,11 +44,11 @@ h3 {
   white-space: nowrap;
 }
 
-/* the row of effects (a section of its own, inside this one), and Copy and Del beside it: as
-   high as the row */
+/* the row of effects (a section of its own, inside this one), Copy and Del beside it, and the general
+   section at the right: as high as the row */
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--gap);
   min-height: 0;
 }
@@ -54,30 +57,50 @@ h3 {
   min-height: 0;
 }
 
+/* the title, and under it the chosen effect in the height that is left */
 .work {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  align-content: start;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
 }
 
-/* the editor at the left, the preview right beside it, each as wide as it needs (the preview up to
-   560 pixels): on a big screen the room that is left stays at the right, not between them */
+/* The editor at the left, as wide as it needs; the preview and the live values right beside it in the
+   width that is left (up to 560 pixels; on a big screen the room left over stays at the right, not
+   between them). The editor's fields scroll only when the room is too low for them; the preview stays
+   where it is, as high as the room over the live values allows. */
 .edit {
   display: grid;
-  grid-template-columns: fit-content(640px) minmax(240px, 560px);
+  grid-template-columns: max-content minmax(240px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   justify-content: start;
-  align-items: start;
   gap: 16px 28px;
   min-height: 0;
 }
 
+/* the preview, and right under it the live values; the preview lower when the room is */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  min-height: 0;
+}
+
+lm-effect-preview {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+lm-effect-live {
+  flex: none;
+}
+
+/* the kinds to make an empty effect as: right under the title, not in the middle of the room under it */
 .make {
   display: flex;
   flex-wrap: wrap;
+  align-self: start;
   align-items: center;
   gap: 8px 10px;
 }
@@ -140,9 +163,11 @@ h3 {
 }
 
 :host-context(.mobile) .work {
-  overflow: visible;
+  grid-template-rows: none;
 }
 
+/* the page scrolls, and the preview with the live values comes under the editor */
 :host-context(.mobile) .edit {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
 }

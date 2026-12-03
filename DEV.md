@@ -555,6 +555,21 @@ From the sources the desk needs the .NET 10 SDK and Node.js 22:
 run.cmd            # starts the backend and the frontend; then open http://localhost:4200
 ```
 
+The development server hands /api and /hub on to the desk program (`frontend/proxy.conf.mjs`). For /api
+it keeps its connection to the desk program open (a Node agent that keeps alive), and with it the one to the
+page: without an agent the proxy closes both after each answer, and the page's ask of /api/alive every
+second made two new connections a second. On the PC the desk was made on, now and then such new connections
+failed (ERR_NO_BUFFER_SPACE and ERR_CONNECTION_REFUSED in the console of the page), while the connections
+already open went on. That PC also runs out of ephemeral ports now and then (System log, Tcpip 4231 for TCP
+and 4266 for UDP, since long before Lumenet). Lumenet.exe serves the page itself and keeps alive anyway.
+
+"localhost" is two addresses, ::1 and 127.0.0.1, and the development server listens on one of them (Node on
+Windows puts it on ::1). A browser asks for localhost on one or both, as it sees the network at the moment (a
+VPN, WSL or a firewall coming and going change that), and on that PC now and then only on the other one: the
+page got ERR_CONNECTION_REFUSED (with the server on 127.0.0.1: ERR_NO_BUFFER_SPACE), while 1000 connections
+to a server on either address went through. So `run.mjs` opens the other address too, once the server is
+ready, and hands on what comes in there (`twinLoopback`).
+
 Ctrl+C stops both. The desk also works without a box: it shows "Outputs connected: 0" and sends the whole
 state as soon as a box answers.
 
@@ -897,7 +912,10 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   * **Following the sound:** `Follows` (level, bass, mid, treble, beat), `Input` (as a Sound to light names
     it), `Changes` (level, size, spread) and `Depth`. `SoundToLight` hears the console's inputs and
     `Desk.FollowedInputs()`, and tells the desk what each hears on every buffer (`Desk.HearSound`, under a
-    lock of its own); a beat fades with a time of 0.12 s, and nothing heard for 0.5 s is silence.
+    lock of its own); a beat fades with a time of 0.12 s and is dark from about 0.36 s on (`BeatEnds`, 5 %:
+    without an end the light crept on at the lowest levels until the next beat, where the cells of an RGB light
+    show their colors apart, a dim white red on one cell and green on the next), and nothing heard for 0.5 s is
+    silence.
 * **Time:** the phase counts cycles since the start, at the effect's speed in cycles a minute (BPM), times
   the tempo / 120 while Rate is lit. A change of the speed or of the tempo goes on from where the effect is.
   Each light runs the phase moved on by the spread times its place in the run (order, blocks, wings,
@@ -951,8 +969,11 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   of the pan faces the audience), 0.6 to 3 squares long by its tilt, in its color, dashed while it is dark.
   The plan knows neither how a head hangs nor its real ranges, so the beam is a sketch.
 * **The page's parts:** `desk/effects.ts` (the types, in the first download), `desk/effect-shapes.ts` (the
-  shapes, speeds and new effects, loaded only by the views that come later), `effects-view`,
-  `effect-editor`, `effect-live`, `effect-preview`, and `effect-section`, the row of effect faders that the
+  shapes, speeds and new effects, loaded only by the views that come later), `effect-tips.ts` (what each
+  field of the editor is for, its tooltip), `effects-view`, `effect-editor` (the effect's own fields, the
+  tabs of its layers and a card with the fields of the layer shown, in two columns of one width; the form it
+  shares with the sound editor is `shared/editor-form.css`, named in the styleUrls of both),
+  `effect-live` (under the preview), `effect-preview`, and `effect-section`, the row of effect faders that the
   Effects view and Main share. On Main it is deferred, so that the first download stays under its warning
   limit of 520 kB (`angular.json`).
 * **Project file version 7:** `effects` (the lights and the group of each by their places in the plan's
@@ -962,6 +983,16 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   `width`, `height`, `rotation`, `swings`, `points`, `smooth`, `run`, `times`, `offset`, an `attribute` with its
   `range`, `layers` (each an effect without `number`, `name` and `speed`, with its `speedFactor`), and
   `follows`, `input`, `changes` and `depth`. Only a project with one says version 15.
+* **Project file version 17:** a sound louder than its file: `"decibels"` over 0, up to
+  `Sound.MaxLevelDecibels` (10). The volume of all sounds still stops at `Sound.MaxDecibels` (0). Only a project
+  with one says version 17: an older desk would refuse the sound. The editor's slider of a sound's level goes as
+  a Soundcraft Ui fader (`soundPlaceOf` and `soundDecibelsAt` in `sounds.ts`, the law of `UiFader`): 0 dB at
+  place 195 of 255, +10 dB at 255. A track at +10 dB with the volume at 0 dB puts PLAYER L/R at the top.
+* **Project file version 16:** a layer switched off (`"disabled": true` on a layer, or on an effect whose own
+  layer is off, which `Effect.CheckedAs` keeps only while the effect has layers; `Effect.HasLayerOff`). A
+  layer that is off is left out of the frame (`EffectFrameAt`) and of the inputs that are heard
+  (`FollowedInputs`), and the page counts no flashes for it. Only a project with one says version 16: an older
+  desk would play the layer.
 * **Project file version 8:** sequences whose steps add (`"add": true`), release (`"target": "release"`,
   `"number"`: the step it takes down, counted from 1 in its sequence, no `releases`) or play an effect. A
   desk that reads versions 6 and 7 would play a step that adds as one that does not, or refuse the release
@@ -1108,7 +1139,10 @@ its own without a device, so that playing, ending and the positions work the sam
   them as resources and unpacks them into the examples' folder, and opening the example takes them in.
 * **The hub:** GetSounds, SetSound (the file must be in the store, a track needs none; a file name another
   sound uses for another file gets "(2)"), DeleteSound, CopySound, SetSoundControl ("go", "toggle", "level"
-  in per cent: also the way in for MIDI), SeekSound, SetSoundVolume (decibels, -100 to 0), SetSoundMute,
+  in per cent: also the way in for MIDI; "pause" 1 or 0 and "stop", Play, Pause and Stop of the Sounds view: a
+  pause of the hand is `SoundRun.HandPaused`, apart from the stack's `Paused`, so that GO does not let it go
+  on, and it is kept in the show state; "stop" puts the fader to zero at once and the place back to the
+  start), SeekSound, SetSoundVolume (decibels, -100 to 0), SetSoundMute,
   SetSoundListen (LISTEN, from any page), SetSoundIndependent, GetSoundOutput and SetSoundOutput (only a
   page on the PC), GetMixerPlaylists, GetMixerTracks and AddMixerTracks (any page: the tracks of a playlist
   that are no sound yet become sounds in the free numbers, one step of Undo). The pages hear SoundsChanged,
@@ -1468,7 +1502,16 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1159 tests; example 13, Layered effects: its lights of cells only, its heads
+`dotnet test backend/DmxBox.sln` (1174 tests; a sound up to 10 dB over its file, twice as loud at 6 dB, a track
+the same as PLAYER L/R goes to +10 dB, and version 17 only for a project with one; effects in combination: Keep keeps the look of the layers, a layer
+starts by its own Starts at and goes there and back over its own cycles without a jump, a ramp there and back
+stands at its end where it turns, the preview's colors at full as the lights get them, and the round of bars,
+rings and a checker of several colors as long as their colors take to come round; a layer switched off: it gives nothing and the others play
+on, the effect itself off while it has layers and never alone, no sound heard for it, version 16 only with one;
+Pause of the Sounds view holding a sound through Pause and GO of the stack until Play, and Stop at once and
+back to the start; example 14, One LED bar: its one light a square wide so that a
+pattern of full size gives each of its four cells a color of its own, every kind of effect but a movement on
+it, its showreel, its stack and its console playing every effect; example 13, Layered effects: its lights of cells only, its heads
 from the library with every attribute its effects move found on them, a gobo rotation beside a rotating gobo
 wheel, and its console playing every effect; Effects 2: the patterns wipe, checker, spiral, fire and rain,
 bars and rings in all their colors and sparkles in each, add, mask and subtract on top of the effects that mix
@@ -1553,7 +1596,15 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (398 tests of the page; the fields of Effects 2 in the editor (how it mixes,
+`npm test -- --watch=false` (403 tests of the page; the general section on the Effects view, right of Record, without the solo keys
+(`[solo]="false"`);
+a sound's level over both columns, to +10 dB with 0 dB at
+195 of 255 places as on a mixer's fader; the sound editor in two columns, what plays and how it
+sounds, a tooltip for every field and no hints beside them; the effect's own fields over its layers, each layer's in two
+columns in a card under its tab, a tooltip for every field, the live values under the preview and no long
+sentences left, no spread for the sound to change in a pattern; Take layer 1 out (the next layer in its place,
+or the effect out); Disabled of a layer and of the effect itself, the first field
+under the layers, and none for an effect alone; Play, Pause and Stop of the Sounds view; the fields of Effects 2 in the editor (how it mixes,
 rain and fire on their way, a drawn movement and its points with the mouse and the keyboard, width, runs and
 times, an intensity on a zoom, the layers with their speed and the sound they follow), and the flashes of a
 layer; the width a watcher of sizes tells an element; the window of a show that stopped (Continue, Start clean,

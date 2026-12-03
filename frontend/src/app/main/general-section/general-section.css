@@ -19,6 +19,16 @@
   background: var(--panel-raised);
 }
 
+/* without the solo keys (the Effects view): two keys over the tempo instead of four */
+:host(.no-solo) {
+  grid-template-rows:
+    auto
+    repeat(2, minmax(var(--master-key-min, var(--key-h)), var(--key-h)))
+    auto
+    minmax(50px, 1fr)
+    minmax(var(--master-key-min, var(--key-h)), var(--key-h));
+}
+
 :host > [lmLamp] {
   height: auto;
   align-self: stretch;

@@ -94,8 +94,8 @@ describe('the desk page: effects', () => {
     blend.dispatchEvent(new Event('change'));
     await wait(200);
     expect((connection.last('SetEffect')?.[0] as Effect).blend).toBe('mask');
-    expect(page.querySelector('lm-effect-editor .explain')?.textContent).toContain(
-      'where it is white that stays',
+    expect(page.querySelector('#effect-blend')?.getAttribute('title')).toContain(
+      'white keeps, black takes out',
     );
 
     // rain falls to the front of the stage at first, fire rises to its back
@@ -203,10 +203,10 @@ describe('the desk page: effects', () => {
     connection.emit('EffectsChanged', [added]);
     await fixture.whenStable();
 
-    // layer 2 is shown: no name of its own, its speed a share of the effect's
+    // layer 2 is shown: the effect's own fields stay over the tabs, its speed is a share of the effect's
     const layers = [...page.querySelectorAll<HTMLButtonElement>('lm-effect-editor button.layer')];
     expect(layers.map((one) => one.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-    expect(page.querySelector('#effect-name')).toBeNull();
+    expect(page.querySelector<HTMLInputElement>('#effect-name')?.value).toBe('Wash');
     const factor = page.querySelector<HTMLSelectElement>('#effect-speed-factor')!;
     factor.value = '2';
     factor.dispatchEvent(new Event('change'));
@@ -233,6 +233,167 @@ describe('the desk page: effects', () => {
     await press(button('Take layer 2 out'));
     await wait(200);
     expect((connection.last('SetEffect')?.[0] as Effect).layers).toEqual([]);
+  });
+
+  it('Disabled, the first field under the layers, disables a layer and the effect itself while it has layers', async () => {
+    const wash = anEffect(1, {
+      kind: 'color',
+      shape: 'fade',
+      name: 'Wash',
+      layers: [anEffect(1, { kind: 'pixel', shape: 'bars', name: '' })],
+    });
+    connection.emit('EffectsChanged', [wash]);
+    await show('/effects');
+    const tabs = () => [
+      ...page.querySelectorAll<HTMLButtonElement>('lm-effect-editor button.layer'),
+    ];
+    const disabled = () => page.querySelector<HTMLInputElement>('#effect-disabled');
+    const tick = async (on: boolean) => {
+      disabled()!.checked = on;
+      disabled()!.dispatchEvent(new Event('change'));
+      await wait(200);
+    };
+    await press(tabs()[1]);
+    expect(page.querySelector('lm-effect-editor .card .part label')?.textContent).toBe('Disabled');
+
+    await tick(true);
+    const off = connection.last('SetEffect')?.[0] as Effect;
+    expect([off.disabled ?? false, off.layers?.[0].disabled]).toEqual([false, true]);
+    connection.emit('EffectsChanged', [off]);
+    await fixture.whenStable();
+    expect(tabs()[1].textContent).toContain('Layer 2 (disabled)');
+    expect(tabs()[1].classList).toContain('off');
+    expect(disabled()!.checked).toBe(true);
+
+    await tick(false);
+    expect((connection.last('SetEffect')?.[0] as Effect).layers?.[0].disabled).toBe(false);
+
+    // the effect itself, its layer 1
+    await press(tabs()[0]);
+    await tick(true);
+    expect((connection.last('SetEffect')?.[0] as Effect).disabled).toBe(true);
+
+    // an effect alone has no such field: it is never disabled
+    connection.emit('EffectsChanged', [anEffect(1, { name: 'Alone' })]);
+    await fixture.whenStable();
+    expect(disabled()).toBeNull();
+  });
+
+  it('Take layer 1 out: the next layer takes its place, and the only layer out takes the effect out', async () => {
+    connection.emit('EffectsChanged', [
+      anEffect(1, {
+        kind: 'color',
+        shape: 'fade',
+        name: 'Fade', // the name of its shape: it follows the shape of the layer that takes its place
+        speed: 40,
+        fadeIn: 2,
+        layers: [
+          anEffect(1, {
+            kind: 'pixel',
+            shape: 'bars',
+            name: '',
+            speedFactor: 2,
+            colors: ['#ff0000'],
+            disabled: true,
+          }),
+          anEffect(1, { kind: 'intensity', shape: 'sine', name: '' }),
+        ],
+      }),
+    ]);
+    await show('/effects');
+    await press(button('Take layer 1 out'));
+    await wait(200);
+    const promoted = connection.last('SetEffect')?.[0] as Effect;
+    expect(promoted).toMatchObject({
+      number: 1,
+      kind: 'pixel',
+      shape: 'bars',
+      colors: ['#ff0000'],
+      name: 'Bars',
+      speed: 40, // the effect's speed, fades and the rest stay
+      fadeIn: 2,
+      speedFactor: 1,
+      disabled: true, // it was disabled, and a layer is left
+    });
+    expect(promoted.layers?.map((one) => one.kind)).toEqual(['intensity']);
+
+    // a name of its own stays; the only layer out takes the effect out, as Del does
+    connection.emit('EffectsChanged', [anEffect(1, { name: 'Alone' })]);
+    await fixture.whenStable();
+    await press(button('Take layer 1 out'));
+    expect(connection.last('DeleteEffect')).toEqual([1]);
+  });
+
+  it("the effect's own fields over its layers, each layer's in two columns, each saying what it is for", async () => {
+    connection.emit('EffectsChanged', [
+      anEffect(1, {
+        kind: 'pixel',
+        shape: 'bars',
+        follows: 'bass',
+        layers: [anEffect(1, { kind: 'movement', shape: 'line', name: '' })],
+      }),
+    ]);
+    await show('/effects');
+    const names = (selector: string) =>
+      [...page.querySelectorAll(selector)].map((part) =>
+        [...part.querySelectorAll(':scope > label, :scope > .label')].map((name) =>
+          name.textContent?.trim(),
+        ),
+      );
+    // the effect's: its name, fades, speed and how it runs, the same for every layer
+    expect(names('lm-effect-editor .effect > .part')).toEqual([
+      ['Name', 'Fade (s)'],
+      ['Speed (BPM)', 'Runs'],
+    ]);
+    // the layer's in a card under its tab: what it is at the left, how it runs at the right
+    const [what, how] = names('lm-effect-editor .card .fields > .part');
+    expect(what).toEqual(
+      expect.arrayContaining(['Disabled', 'Kind', 'Shape', 'Lights', 'Size (%)', 'Colors']),
+    );
+    expect(how).toEqual(
+      expect.arrayContaining(['Speed', 'Direction', 'Mixes', 'Starts at (%)', 'Follows']),
+    );
+    expect([...what, ...how]).not.toContain('Name');
+    expect(page.querySelector('lm-effect-editor .card')?.textContent).toContain("The effect's");
+    // the preview and, under it, the live values of the run, beside the editor
+    expect(
+      page.querySelector('lm-effects-view .side lm-effect-preview + lm-effect-live'),
+    ).not.toBeNull();
+    expect(page.querySelector('lm-effect-live h4')?.textContent).toBe('Live');
+
+    // every name of a field has a tooltip, and so has every field with an id
+    for (const name of page.querySelectorAll(
+      'lm-effect-editor .part > label, lm-effect-editor .label',
+    ))
+      expect(name.getAttribute('title'), name.textContent ?? '').toBeTruthy();
+    for (const field of page.querySelectorAll('lm-effect-editor .part > [id]'))
+      expect(field.getAttribute('title'), field.id).toBeTruthy();
+    for (const field of page.querySelectorAll('lm-effect-editor .pair > label'))
+      expect(field.getAttribute('title'), field.textContent ?? '').toBeTruthy();
+    // Size, Kind and the angle say what they do for the kind shown
+    expect(page.querySelector('#effect-size')?.getAttribute('title')).toContain('pattern');
+    expect(page.querySelector('#effect-kind')?.getAttribute('title')).toContain('stage plan');
+    expect(page.querySelector('#effect-duty')?.getAttribute('title')).toContain('bar');
+    for (const live of page.querySelectorAll('lm-effect-live lm-fader, lm-effect-live button'))
+      expect(live.getAttribute('title')).toBeTruthy();
+
+    // the sentences under the live values, beside Disabled and under the fields are gone
+    const words = page.querySelector('lm-effects-view .edit')?.textContent ?? '';
+    expect(words).not.toContain('this run only');
+    expect(words).not.toContain('the preview still shows it');
+    expect(words).not.toContain('A pattern lies on the stage plan');
+    expect(page.querySelector('lm-effect-editor .explain')).toBeNull();
+
+    // a pattern has no spread for the sound to change
+    const changes = page.querySelector<HTMLSelectElement>('#effect-changes')!;
+    expect([...changes.options].map((option) => option.value)).toEqual(['level', 'size']);
+
+    // the movement of the layer: its speed a share of the effect's, the angle of a line, no colors
+    await press([...page.querySelectorAll<HTMLButtonElement>('lm-effect-editor button.layer')][1]);
+    expect(page.querySelector('#effect-speed-factor')).not.toBeNull();
+    expect(page.querySelector('#effect-angle')?.getAttribute('title')).toContain('pans only');
+    expect(page.querySelector('#effect-size')?.getAttribute('title')).toContain('range');
+    expect(page.querySelector('#effect-colors')).toBeNull();
   });
 
   it('a new movement goes around a center of its own, which a press on the preview moves', async () => {
@@ -471,7 +632,7 @@ describe('the desk page: effects', () => {
     expect(connection.methods()).not.toContain('SetEffectControl');
   });
 
-  it('the Effects view has Copy and Del beside its row, and a copy made there is chosen', async () => {
+  it('the Effects view has Copy and Del beside its row, General at the right, and a copy made there is chosen', async () => {
     connection.emit('EffectsChanged', [anEffect(2, { name: 'Pulse' })]);
     await show('/effects');
     await until(() => !!page.querySelector('lm-effects-view lm-record-section'));
@@ -479,6 +640,18 @@ describe('the desk page: effects', () => {
       (item) => item.getAttribute('aria-label'),
     );
     expect(keys).toEqual(['Copy effect', 'Delete effect']);
+    // General at the far right, as on Main but without the solo keys: Clear, and Rate with its tempo, which the
+    // effects run at
+    expect(
+      [...page.querySelectorAll('lm-effects-view .top > *')].map((part) =>
+        part.tagName.toLowerCase(),
+      ),
+    ).toEqual(['lm-effect-section', 'lm-record-section', 'lm-general-section']);
+    expect(
+      [...page.querySelectorAll('lm-effects-view lm-general-section button')].map((item) =>
+        item.getAttribute('data-action'),
+      ),
+    ).toEqual(['master.clear', 'master.rate', 'master.tempo']);
     const key = (number: number) =>
       page.querySelector<HTMLButtonElement>(
         `lm-effects-view button[aria-label="Effect ${number} key"]`,

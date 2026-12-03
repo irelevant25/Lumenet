@@ -24,6 +24,8 @@ export const SOUND_NAME_LENGTH = 24;
 /** A level in decibels: from nothing at the bottom to a file as it is at the top (and at first). */
 export const MIN_DECIBELS = -100;
 export const MAX_DECIBELS = 0;
+/** A sound's own level goes on to 10 dB over its file, for a file that is too quiet, as a mixer's fader does. */
+export const MAX_SOUND_DECIBELS = 10;
 /** The volume of all sounds at first, and after a double click on its fader: well under full. */
 export const DEFAULT_SOUND_DECIBELS = -20;
 /** The places of a fader or a slider of a level: 0 at the bottom (nothing) to this at the top (0 dB). */
@@ -115,6 +117,57 @@ export const DECIBEL_MARKS: readonly FaderMark[] = [
   { at: 0, label: '-∞' },
 ];
 
+/**
+ * The gain at a place of the slider of a sound's own level, 0 to 1, as the fader of a Soundcraft Ui mixer
+ * gives it (UiFader in the desk program, from soundcraft-ui-connection, MIT): 1 (0 dB) at about three
+ * quarters of the way, about 3.16 (+10 dB) at the end, -11.6 dB half way.
+ */
+function mixerGainAt(share: number): number {
+  const v = Math.min(1, Math.max(0, share));
+  if (v === 0) return 0;
+  return (
+    (v < 0.055 ? Math.sin(28.559933214452666 * v) : 1) *
+    Math.exp(
+      (23.90844819639692 +
+        (-26.23877598214595 + (12.195249692570245 - 0.4878099877028098 * v) * v) * v) *
+        v,
+    ) *
+    2.676529517952372e-4
+  );
+}
+
+/** The decibels at a place of the slider of a sound's own level, 0 to LEVEL_TOP: to a tenth of a decibel. */
+export function soundDecibelsAt(place: number): number {
+  const gain = mixerGainAt(place / LEVEL_TOP);
+  if (gain <= 0) return MIN_DECIBELS;
+  const decibels = Math.min(MAX_SOUND_DECIBELS, 20 * Math.log10(gain));
+  return Math.max(MIN_DECIBELS, Math.round(decibels * 10) / 10) + 0; // + 0: never "minus 0"
+}
+
+/** Where the slider of a sound's own level stands for these decibels, 0 to LEVEL_TOP. */
+export function soundPlaceOf(decibels: number): number {
+  if (decibels <= MIN_DECIBELS) return 0;
+  const gain = 10 ** (Math.min(decibels, MAX_SOUND_DECIBELS) / 20);
+  if (gain >= mixerGainAt(1)) return LEVEL_TOP;
+  let low = 0;
+  let high = 1;
+  for (let round = 0; round < 40; round++) {
+    const middle = (low + high) / 2;
+    if (mixerGainAt(middle) < gain) low = middle;
+    else high = middle;
+  }
+  return Math.round(((low + high) / 2) * LEVEL_TOP);
+}
+
+/** The marks of the slider of a sound's own level: +10 dB at its end, 0 dB near it, nothing at its start. */
+export const SOUND_DECIBEL_MARKS: readonly FaderMark[] = [
+  ...[10, 5, 0, -5, -10, -20, -30].map((decibels) => ({
+    at: soundPlaceOf(decibels) / LEVEL_TOP,
+    label: decibels > 0 ? `+${decibels}` : String(decibels),
+  })),
+  { at: 0, label: '-∞' },
+];
+
 /** Decibels as the page shows them: "0 dB", "-12.5 dB", "-100 dB". */
 export function decibelText(decibels: number): string {
   const tenth = Math.round(decibels * 10) / 10 + 0;
@@ -149,8 +202,11 @@ export interface SoundPlayback {
   muted?: boolean;
 }
 
-/** What a sound's playback takes: its key, or its fader. */
-export type SoundControl = 'go' | 'toggle' | 'level';
+/**
+ * What a sound's playback takes: its key, its fader, and Play, Pause and Stop of the Sounds view
+ * ("pause" 1 holds it, 0 lets it go on; "stop" ends it at once, from its start next time).
+ */
+export type SoundControl = 'go' | 'toggle' | 'level' | 'pause' | 'stop';
 
 /** A file the desk program took in: what POST /api/sounds answers. */
 export interface SoundFileInfo {

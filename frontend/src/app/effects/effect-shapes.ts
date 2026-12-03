@@ -164,7 +164,8 @@ export const SPEED_FACTORS: readonly { readonly factor: number; readonly label: 
 
 /**
  * A layer of an effect as an effect of its own, for its preview: at its share of the effect's speed
- * (600 BPM at most), as the effect runs. Layer 0 is the effect itself.
+ * (0.5 to 600 BPM, as the desk program takes a speed), as the effect runs, as many times as it runs.
+ * Layer 0 is the effect itself.
  */
 export function layerAsEffect(effect: Effect, layer: number): Effect {
   const own = effect.layers?.[layer - 1];
@@ -174,14 +175,25 @@ export function layerAsEffect(effect: Effect, layer: number): Effect {
     ...own,
     number: effect.number,
     name: effect.name,
-    speed: Math.min(MAX_EFFECT_SPEED, Math.round(effect.speed * factor * 10) / 10),
+    speed: Math.min(
+      MAX_EFFECT_SPEED,
+      Math.max(MIN_EFFECT_SPEED, Math.round(effect.speed * factor * 10) / 10),
+    ),
     fadeIn: 0,
     fadeOut: 0,
     run: effect.run ?? 'loop',
-    times: 0,
+    times: effect.times ?? 0,
     layers: [],
     speedFactor: 1,
   };
+}
+
+/**
+ * A layer's own size or spread as the live one of its effect's run scales the effect's own, 0 to 100,
+ * as the desk program plays it: a live size of 50 for an effect of 100 halves the sizes of its layers.
+ */
+export function scaledByLive(own: number, live: number, effects: number): number {
+  return effects > 0 ? Math.min(100, Math.max(0, Math.round((own * live) / effects))) : own;
 }
 
 /** What the editor calls an attribute: "Gobo rotation". */
@@ -393,12 +405,15 @@ export function speedText(bpm: number): string {
  * a chase once for each of its colors, a pattern of bars or rings once for each that passes a
  * pixel. The Stage view never shows more than 3 flashes a second (WCAG 2.3.1): it uses this to mark
  * a faster effect and to slow its lights down on the screen. 0 for a movement, which flashes nothing.
- * An effect with layers flashes as often as its fastest layer, each at its share of the speed.
+ * An effect with layers flashes as often as its fastest layer, each at its share of the speed; a layer
+ * that is switched off flashes nothing.
  */
 export function flashesPerSecond(effect: Effect, bpm: number): number {
   return Math.max(
-    flashesOf(effect, bpm),
-    ...(effect.layers ?? []).map((layer) => flashesOf(layer, bpm * (layer.speedFactor ?? 1))),
+    effect.disabled && (effect.layers?.length ?? 0) > 0 ? 0 : flashesOf(effect, bpm),
+    ...(effect.layers ?? [])
+      .filter((layer) => !layer.disabled)
+      .map((layer) => flashesOf(layer, bpm * (layer.speedFactor ?? 1))),
   );
 }
 

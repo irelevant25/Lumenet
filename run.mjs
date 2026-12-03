@@ -13,6 +13,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { connect, createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -124,11 +125,46 @@ function run(name, command, args, options) {
 function announceWhenReady(name, line) {
   if (ready[name]) return;
   if (name === 'backend' && line.includes('Now listening on')) ready.backend = true;
-  if (name === 'frontend' && line.includes('Local:')) ready.frontend = true;
+  if (name === 'frontend' && line.includes('Local:')) {
+    ready.frontend = true;
+    twinLoopback(4200);
+  }
   if (ready.backend && ready.frontend) {
     log('run', paint('1', 'Ready: open http://localhost:4200  (Ctrl+C stops both)'));
     log('run', 'For a phone or tablet in the same network: press LAN in the page.');
   }
+}
+
+// "localhost" is two addresses of this PC: ::1 and 127.0.0.1. The development server listens on one of them
+// (Node on Windows puts "localhost" on ::1). A browser asks for localhost on one or both, as it sees the
+// network at the moment (a VPN, WSL or a firewall coming and going change that), and now and then only on the
+// other one: a page that was working then got ERR_CONNECTION_REFUSED (with the server on 127.0.0.1:
+// ERR_NO_BUFFER_SPACE). So the other address is opened as well, and what comes in there is handed on.
+function twinLoopback(port) {
+  const open = (host, target, fallback) => {
+    const twin = createServer((client) => {
+      const server = connect({ host: target, port });
+      client.pipe(server).pipe(client);
+      const end = () => {
+        client.destroy();
+        server.destroy();
+      };
+      for (const socket of [client, server]) {
+        socket.on('error', end);
+        socket.on('close', end);
+      }
+    });
+    twin.once('error', (error) => {
+      if (fallback) fallback();
+      else log('run', `localhost answers on one address only (${error.code}).`);
+    });
+    twin.listen(port, host, () => {
+      twin.unref();
+      log('run', `localhost answers on both of its addresses: ${host}:${port} is handed on to the other.`);
+    });
+  };
+  // the server on ::1, as usual: 127.0.0.1 is the twin; already taken (the server is there): ::1 is
+  open('127.0.0.1', '::1', () => open('::1', '127.0.0.1', null));
 }
 
 function onExit(name, code) {

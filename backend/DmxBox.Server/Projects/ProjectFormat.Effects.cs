@@ -59,6 +59,7 @@ internal static partial class ProjectFormat
             Input = effect.Follows == "" || effect.Input == "" ? null : effect.Input,
             Changes = effect.Follows == "" || effect.Changes == "level" ? null : effect.Changes,
             Depth = effect.Follows == "" || effect.Depth == 100 ? null : effect.Depth,
+            Disabled = effect.Disabled ? true : null,
         };
     }
 
@@ -133,6 +134,7 @@ internal static partial class ProjectFormat
             Input = entry.Input ?? "",
             Changes = entry.Changes ?? "level",
             Depth = entry.Depth ?? 100,
+            Disabled = entry.Disabled ?? false,
             Layers = [.. (entry.Layers ?? []).Select(layer => EffectOf(layer ?? throw Bad($"Effect {number} in the file has a layer that is missing."), number))],
         };
     }

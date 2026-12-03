@@ -527,6 +527,10 @@ internal sealed class ProjectFileEffect
     /// <summary>How much the sound changes it, per cent; none for 100.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Depth { get; set; }
+
+    /// <summary>True for a layer that is switched off (version 16), or an effect whose own layer is; none for on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Disabled { get; set; }
 }
 
 /// <summary>A memory that holds a sequence, as it stands in a project file.</summary>

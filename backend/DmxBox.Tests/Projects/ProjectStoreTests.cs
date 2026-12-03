@@ -499,7 +499,7 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfANewerVersionIsRefused()
     {
-        AssertRefused("version 16", """{ "format": "lumenet-project", "version": 16, "memories": [] }""");
+        AssertRefused("version 18", """{ "format": "lumenet-project", "version": 18, "memories": [] }""");
     }
 
     [Fact]
